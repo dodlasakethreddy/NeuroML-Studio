@@ -1,0 +1,20 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.neon
+dist/
+build/
+*.log
+
+# Application user data
+backend/app/storage/
+
+# Python files
+__pycache__/
+*.pyc
+
+# Environment secrets
+.env
+.env.*
+!.env.example
