@@ -86,6 +86,19 @@ export const ModelComparison = () => {
       />
 
       {/* Best Model Highlight Banner */}
+      {sortedModels.length === 0 ? (
+        <div className="text-center py-16 neu-card p-8 max-w-md mx-auto">
+          <BarChart3 className="w-12 h-12 text-slate-500 mx-auto mb-3" />
+          <h3 className="text-lg font-bold text-white">No {activeType} Models Yet</h3>
+          <p className="text-xs text-slate-400 mt-1 mb-4">
+            Train {activeType.toLowerCase()} models on a dataset to compare their metrics and confusion matrices here.
+          </p>
+          <Button variant="primary" leftIcon={Cpu} onClick={() => navigate('/model-training')}>
+            Train Models Now
+          </Button>
+        </div>
+      ) : (
+      <>
       {bestModel && (
         <div className="neu-card p-6 bg-gradient-to-r from-purple-950/40 via-[#151E32] to-[#10172A] border border-purple-500/40 flex flex-col md:flex-row items-center justify-between gap-5 shadow-xl">
           <div className="flex items-start gap-4">
@@ -280,6 +293,8 @@ export const ModelComparison = () => {
             </div>
           )}
         </div>
+      )}
+      </>
       )}
     </div>
   );

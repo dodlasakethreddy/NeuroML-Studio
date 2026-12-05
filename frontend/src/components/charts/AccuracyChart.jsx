@@ -17,13 +17,19 @@ export const AccuracyChart = ({
   metricLabel = 'Accuracy',
   isPercentage = true,
 }) => {
-  // Fallback data matching reference screenshot
-  const chartData = data && data.length > 0 ? data : [
-    { name: 'Random Forest', value: 96.8, color: '#8B5CF6' },
-    { name: 'SVM', value: 91.2, color: '#3B82F6' },
-    { name: 'KNN', value: 85.5, color: '#10B981' },
-    { name: 'Logistic Reg.', value: 82.1, color: '#F59E0B' },
-  ];
+  const chartData = data && data.length > 0 ? data : [];
+
+  if (chartData.length === 0) {
+    return (
+      <div
+        style={{ width: '100%', height }}
+        className="flex flex-col items-center justify-center text-center text-xs text-slate-500 border border-dashed border-[#27334A] rounded-xl"
+      >
+        <p className="font-semibold text-slate-400">No trained models yet</p>
+        <p className="text-[11px] mt-1">Train a classification model to visualize accuracy metrics here.</p>
+      </div>
+    );
+  }
 
   const palette = ['#8B5CF6', '#3B82F6', '#10B981', '#F59E0B', '#EC4899', '#06B6D4'];
 

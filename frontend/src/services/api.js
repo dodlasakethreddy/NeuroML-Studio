@@ -1,8 +1,7 @@
 import axios from 'axios';
 
-// Empty string = use Vite proxy (/api → http://127.0.0.1:8000/api)
-// Works for both localhost AND network IP (192.168.x.x) access
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
+// Default to deployed Render backend URL when VITE_API_BASE_URL is not set
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://neuroml-studio-backend.onrender.com';
 
 const api = axios.create({
   baseURL: `${API_BASE_URL}/api`,

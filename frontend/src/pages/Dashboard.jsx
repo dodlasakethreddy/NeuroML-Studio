@@ -16,16 +16,37 @@ import { useDataset } from '../context/DatasetContext';
 import StatCard from '../components/common/StatCard';
 import AccuracyChart from '../components/charts/AccuracyChart';
 import Badge from '../components/common/Badge';
-import { RECENT_ACTIVITIES } from '../utils/constants';
 
 export const Dashboard = () => {
   const navigate = useNavigate();
-  const { stats, datasets, models, setSelectedDatasetId, setSelectedModelId } = useDataset();
+  const { stats, datasets, models, predictions, setSelectedDatasetId } = useDataset();
 
   // Pick top 3 recent datasets
   const recentDatasets = datasets.slice(0, 3);
 
-  // Top 4 classification models for performance chart matching reference screenshot
+  // Build real recent activity items from user's datasets, models, and predictions
+  const recentActivities = [
+    ...datasets.slice(0, 2).map((ds) => ({
+      id: `ds-${ds.id}`,
+      title: `Dataset "${ds.name}" uploaded`,
+      time: ds.uploadDate || 'Uploaded',
+      color: '#8B5CF6',
+    })),
+    ...models.slice(0, 2).map((m) => ({
+      id: `mod-${m.id}`,
+      title: `${m.algorithm || m.name} model trained`,
+      time: m.trainingDate || m.createdDate || 'Trained',
+      color: '#22C55E',
+    })),
+    ...predictions.slice(0, 2).map((p, idx) => ({
+      id: `pred-${p.id || idx}`,
+      title: `Prediction generated (${p.predicted_result ?? p.prediction ?? 'Result'})`,
+      time: p.created_at ? new Date(p.created_at).toLocaleString() : 'Recent',
+      color: '#3B82F6',
+    })),
+  ].slice(0, 4);
+
+  // Top 4 classification models for performance chart
   const classificationModels = models
     .filter((m) => m.problemType === 'Classification')
     .slice(0, 4);
@@ -33,8 +54,8 @@ export const Dashboard = () => {
   const chartData = classificationModels.map((m, i) => {
     const colors = ['#8B5CF6', '#3B82F6', '#10B981', '#F59E0B'];
     return {
-      name: m.algorithm.replace(' Classifier', '').replace(' Regression', ' Reg.'),
-      value: m.accuracy || 85.0,
+      name: (m.algorithm || m.name || 'Model').replace(' Classifier', '').replace(' Regression', ' Reg.'),
+      value: m.accuracy || 0,
       color: colors[i % colors.length],
     };
   });
@@ -64,7 +85,7 @@ export const Dashboard = () => {
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-transparent hover:bg-slate-800/60 text-slate-200 border border-slate-700 hover:border-slate-500 font-semibold text-xs tracking-wide transition-all"
             >
               <Play className="w-4 h-4 text-purple-400" />
-              <span>Explore Demo</span>
+              <span>Data Explorer</span>
             </button>
           </div>
         </div>
@@ -98,14 +119,13 @@ export const Dashboard = () => {
         </div>
       </div>
 
-      {/* 2. Four Stat Cards matching reference image */}
+      {/* 2. Four Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           icon={Database}
           iconBgColor="bg-purple-600/20 text-purple-400 border border-purple-500/40"
           title="Datasets"
-          value={stats.totalDatasets || 12}
-          trend="+12%"
+          value={stats.totalDatasets ?? 0}
           onClick={() => navigate('/datasets')}
         />
 
@@ -113,8 +133,7 @@ export const Dashboard = () => {
           icon={Cpu}
           iconBgColor="bg-blue-600/20 text-blue-400 border border-blue-500/40"
           title="Models Trained"
-          value={stats.modelsTrained || 38}
-          trend="+18%"
+          value={stats.modelsTrained ?? 0}
           onClick={() => navigate('/saved-models')}
         />
 
@@ -122,8 +141,7 @@ export const Dashboard = () => {
           icon={Zap}
           iconBgColor="bg-emerald-600/20 text-emerald-400 border border-emerald-500/40"
           title="Predictions"
-          value={stats.predictionsMade?.toLocaleString() || '1,240'}
-          trend="+22%"
+          value={(stats.predictionsMade ?? 0).toLocaleString()}
           onClick={() => navigate('/predictions')}
         />
 
@@ -131,8 +149,7 @@ export const Dashboard = () => {
           icon={Trophy}
           iconBgColor="bg-amber-600/20 text-amber-400 border border-amber-500/40"
           title="Best Accuracy"
-          value={stats.bestAccuracy || '96.8%'}
-          trend="+2.1%"
+          value={stats.bestAccuracy || '0.0%'}
           onClick={() => navigate('/model-comparison')}
         />
       </div>
@@ -182,22 +199,28 @@ export const Dashboard = () => {
           </div>
 
           <div className="py-2 space-y-3.5">
-            {RECENT_ACTIVITIES.slice(0, 4).map((activity) => (
-              <div key={activity.id} className="flex items-start gap-3 text-xs">
-                <span
-                  className="w-2 h-2 rounded-full mt-1.5 shrink-0 shadow-sm"
-                  style={{ backgroundColor: activity.color, boxShadow: `0 0 6px ${activity.color}` }}
-                />
-                <div className="flex-1 min-w-0">
-                  <p className="text-slate-200 font-medium truncate leading-tight">
-                    {activity.title}
-                  </p>
-                  <span className="text-[10px] text-slate-500 mt-0.5 block">
-                    {activity.time}
-                  </span>
+            {recentActivities.length > 0 ? (
+              recentActivities.map((activity) => (
+                <div key={activity.id} className="flex items-start gap-3 text-xs">
+                  <span
+                    className="w-2 h-2 rounded-full mt-1.5 shrink-0 shadow-sm"
+                    style={{ backgroundColor: activity.color, boxShadow: `0 0 6px ${activity.color}` }}
+                  />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-slate-200 font-medium truncate leading-tight">
+                      {activity.title}
+                    </p>
+                    <span className="text-[10px] text-slate-500 mt-0.5 block">
+                      {activity.time}
+                    </span>
+                  </div>
                 </div>
+              ))
+            ) : (
+              <div className="py-8 text-center text-xs text-slate-500">
+                No recent activity yet. Upload a dataset or train a model to get started.
               </div>
-            ))}
+            )}
           </div>
         </div>
       </div>
@@ -233,32 +256,40 @@ export const Dashboard = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#27334A]/40 text-slate-200">
-                {recentDatasets.map((ds) => (
-                  <tr
-                    key={ds.id}
-                    onClick={() => {
-                      setSelectedDatasetId(ds.id);
-                      navigate('/data-explorer');
-                    }}
-                    className="hover:bg-slate-800/40 cursor-pointer transition-colors"
-                  >
-                    <td className="py-3 font-semibold text-white flex items-center gap-2">
-                      <Database className="w-3.5 h-3.5 text-purple-400 shrink-0" />
-                      <span className="truncate max-w-[150px]">{ds.name}</span>
-                    </td>
-                    <td className="py-3 font-mono">{ds.rows?.toLocaleString()}</td>
-                    <td className="py-3 font-mono">{ds.columns}</td>
-                    <td className="py-3 text-purple-300 font-semibold truncate max-w-[80px]">
-                      {ds.target || 'None'}
-                    </td>
-                    <td className="py-3 text-slate-400">{ds.uploadDate}</td>
-                    <td className="py-3">
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold">
-                        Ready
-                      </span>
+                {recentDatasets.length > 0 ? (
+                  recentDatasets.map((ds) => (
+                    <tr
+                      key={ds.id}
+                      onClick={() => {
+                        setSelectedDatasetId(ds.id);
+                        navigate('/data-explorer');
+                      }}
+                      className="hover:bg-slate-800/40 cursor-pointer transition-colors"
+                    >
+                      <td className="py-3 font-semibold text-white flex items-center gap-2">
+                        <Database className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                        <span className="truncate max-w-[150px]">{ds.name}</span>
+                      </td>
+                      <td className="py-3 font-mono">{ds.rows?.toLocaleString()}</td>
+                      <td className="py-3 font-mono">{ds.columns}</td>
+                      <td className="py-3 text-purple-300 font-semibold truncate max-w-[80px]">
+                        {ds.target || 'None'}
+                      </td>
+                      <td className="py-3 text-slate-400">{ds.uploadDate}</td>
+                      <td className="py-3">
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold">
+                          Ready
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={6} className="py-8 text-center text-slate-500">
+                      No datasets uploaded yet. Click &quot;Upload Dataset&quot; to get started.
                     </td>
                   </tr>
-                ))}
+                )}
               </tbody>
             </table>
           </div>

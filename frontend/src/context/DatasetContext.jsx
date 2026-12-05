@@ -2,7 +2,6 @@ import React, { createContext, useContext, useState, useEffect, useMemo } from '
 import datasetService from '../services/datasetService';
 import modelService from '../services/modelService';
 import predictionService from '../services/predictionService';
-import { SAMPLE_DATASETS, SAMPLE_MODELS } from '../utils/constants';
 import { useAuth } from './AuthContext';
 
 const DatasetContext = createContext();
@@ -38,19 +37,26 @@ export const DatasetProvider = ({ children }) => {
     const loadData = async () => {
       setIsLoading(true);
 
-      // If in demo mode or not authenticated yet, provide sample demonstration datasets
-      if (demoMode || !isAuthenticated) {
-        setDatasets(SAMPLE_DATASETS);
-        setSelectedDatasetId(SAMPLE_DATASETS[0]?.id || null);
-        setModels(SAMPLE_MODELS);
-        setSelectedModelId(SAMPLE_MODELS[0]?.id || null);
+      // Clear any legacy local demo cache
+      try {
+        localStorage.removeItem('neuroml_datasets');
+        localStorage.removeItem('neuroml_models');
+        localStorage.removeItem('neuroml_training_history');
+        localStorage.removeItem('neuroml_predictions');
+      } catch (e) {}
+
+      if (!isAuthenticated) {
+        setDatasets([]);
+        setSelectedDatasetId(null);
+        setModels([]);
+        setSelectedModelId(null);
         setTrainingHistory([]);
         setPredictions([]);
         setIsLoading(false);
         return;
       }
 
-      // If authenticated, load live user data from PostgreSQL backend
+      // Load live user data from PostgreSQL backend
       try {
         const [ds, mods, hist, preds] = await Promise.allSettled([
           datasetService.getAllDatasets(),
@@ -64,32 +70,22 @@ export const DatasetProvider = ({ children }) => {
         const loadedHistory = hist.status === 'fulfilled' && Array.isArray(hist.value) ? hist.value : [];
         const loadedPredictions = preds.status === 'fulfilled' && Array.isArray(preds.value) ? preds.value : [];
 
-        // If user has zero datasets yet, populate demo datasets as initial exploration helper
-        if (loadedDatasets.length === 0) {
-          setDatasets(SAMPLE_DATASETS);
-          setSelectedDatasetId(SAMPLE_DATASETS[0]?.id || null);
-        } else {
-          setDatasets(loadedDatasets);
-          setSelectedDatasetId(loadedDatasets[0]?.id || null);
-        }
+        setDatasets(loadedDatasets);
+        setSelectedDatasetId(loadedDatasets[0]?.id || null);
 
-        if (loadedModels.length === 0) {
-          setModels(SAMPLE_MODELS);
-          setSelectedModelId(SAMPLE_MODELS[0]?.id || null);
-        } else {
-          setModels(loadedModels);
-          setSelectedModelId(loadedModels[0]?.id || null);
-        }
+        setModels(loadedModels);
+        setSelectedModelId(loadedModels[0]?.id || null);
 
         setTrainingHistory(loadedHistory);
         setPredictions(loadedPredictions);
       } catch (err) {
         console.error('Error loading initial data from backend:', err);
-        // Graceful fallback to sample data
-        setDatasets(SAMPLE_DATASETS);
-        setSelectedDatasetId(SAMPLE_DATASETS[0]?.id || null);
-        setModels(SAMPLE_MODELS);
-        setSelectedModelId(SAMPLE_MODELS[0]?.id || null);
+        setDatasets([]);
+        setSelectedDatasetId(null);
+        setModels([]);
+        setSelectedModelId(null);
+        setTrainingHistory([]);
+        setPredictions([]);
       } finally {
         setIsLoading(false);
       }
@@ -117,13 +113,13 @@ export const DatasetProvider = ({ children }) => {
     const classificationModels = models.filter((m) => (m.problemType || m.problem_type) === 'Classification' && (m.accuracy || m.metrics?.accuracy));
     const bestAcc = classificationModels.length > 0
       ? Math.max(...classificationModels.map((m) => m.accuracy || m.metrics?.accuracy || 0))
-      : 96.8;
+      : 0;
 
     return {
       totalDatasets,
       modelsTrained,
       predictionsMade: totalPredictions,
-      bestAccuracy: `${Number(bestAcc).toFixed(1)}%`,
+      bestAccuracy: classificationModels.length > 0 ? `${Number(bestAcc).toFixed(1)}%` : '0.0%',
     };
   }, [datasets, models, predictions]);
 
@@ -222,11 +218,13 @@ export const DatasetProvider = ({ children }) => {
     localStorage.removeItem('neuroml_models');
     localStorage.removeItem('neuroml_training_history');
     localStorage.removeItem('neuroml_predictions');
-    setDatasets(SAMPLE_DATASETS);
-    setSelectedDatasetId(SAMPLE_DATASETS[0].id);
-    setModels(SAMPLE_MODELS);
-    setSelectedModelId(SAMPLE_MODELS[0].id);
-    addToast({ type: 'success', message: 'Demo data reset to default state.' });
+    setDatasets([]);
+    setSelectedDatasetId(null);
+    setModels([]);
+    setSelectedModelId(null);
+    setTrainingHistory([]);
+    setPredictions([]);
+    addToast({ type: 'info', message: 'Local cache cleared.' });
   };
 
   return (

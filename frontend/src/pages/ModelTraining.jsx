@@ -21,6 +21,7 @@ import Modal from '../components/common/Modal';
 import Button from '../components/common/Button';
 import Badge from '../components/common/Badge';
 import { ALGORITHMS } from '../utils/constants';
+import { inferProblemType } from '../services/datasetService';
 
 export const ModelTraining = () => {
   const navigate = useNavigate();
@@ -48,37 +49,60 @@ export const ModelTraining = () => {
   const [trainingProgress, setTrainingProgress] = useState(null);
   const [trainingLogs, setTrainingLogs] = useState([]);
 
-  // Set default target & features when dataset or problem type changes
+  const applyProblemType = (newType) => {
+    setProblemType(newType);
+    const defaultAlgos = newType === 'Classification'
+      ? ALGORITHMS.classification.slice(0, 3)
+      : ALGORITHMS.regression.slice(0, 3);
+    setSelectedAlgorithms(defaultAlgos);
+
+    const initialParams = {};
+    defaultAlgos.forEach((algo) => {
+      initialParams[algo.id] = {};
+      algo.params.forEach((p) => {
+        initialParams[algo.id][p.id] = p.default;
+      });
+    });
+    setHyperparameters(initialParams);
+  };
+
+  // Set default target & features when dataset changes
   useEffect(() => {
     if (selectedDataset) {
-      const type = selectedDataset.type || 'Classification';
-      setProblemType(type);
-
       const target = selectedDataset.target || selectedDataset.columnsList?.[selectedDataset.columnsList.length - 1]?.name || 'Target';
       setTargetColumn(target);
+
+      const targetMeta = selectedDataset.columnsList?.find((c) => c.name === target);
+      const type = targetMeta
+        ? inferProblemType(targetMeta, selectedDataset.rows || 0)
+        : (selectedDataset.type || 'Classification');
+      applyProblemType(type);
 
       const feats = selectedDataset.columnsList
         ? selectedDataset.columnsList.filter((c) => c.name !== target).map((c) => c.name)
         : [];
       setSelectedFeatures(feats);
-
-      // Default algorithms
-      const defaultAlgos = type === 'Classification'
-        ? ALGORITHMS.classification.slice(0, 3)
-        : ALGORITHMS.regression.slice(0, 3);
-      setSelectedAlgorithms(defaultAlgos);
-
-      // Init default params
-      const initialParams = {};
-      defaultAlgos.forEach((algo) => {
-        initialParams[algo.id] = {};
-        algo.params.forEach((p) => {
-          initialParams[algo.id][p.id] = p.default;
-        });
-      });
-      setHyperparameters(initialParams);
     }
   }, [selectedDataset]);
+
+  const handleTargetChange = (newTarget) => {
+    setTargetColumn(newTarget);
+    if (selectedDataset?.columnsList) {
+      const feats = selectedDataset.columnsList.filter((c) => c.name !== newTarget).map((c) => c.name);
+      setSelectedFeatures(feats);
+      const targetMeta = selectedDataset.columnsList.find((c) => c.name === newTarget);
+      if (targetMeta) {
+        const inferred = inferProblemType(targetMeta, selectedDataset.rows || 0);
+        if (inferred !== problemType) {
+          applyProblemType(inferred);
+          addToast({
+            type: 'info',
+            message: `Auto-switched Problem Type to ${inferred} for target "${newTarget}".`,
+          });
+        }
+      }
+    }
+  };
 
   if (!selectedDataset) {
     return (
@@ -228,10 +252,7 @@ export const ModelTraining = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div
-                onClick={() => {
-                  setProblemType('Classification');
-                  setSelectedAlgorithms(ALGORITHMS.classification.slice(0, 3));
-                }}
+                onClick={() => applyProblemType('Classification')}
                 className={`p-4 rounded-xl border cursor-pointer flex items-center justify-between transition-all ${
                   problemType === 'Classification'
                     ? 'bg-purple-950/40 border-purple-500 shadow-glow-purple ring-1 ring-purple-500'
@@ -254,10 +275,7 @@ export const ModelTraining = () => {
               </div>
 
               <div
-                onClick={() => {
-                  setProblemType('Regression');
-                  setSelectedAlgorithms(ALGORITHMS.regression.slice(0, 3));
-                }}
+                onClick={() => applyProblemType('Regression')}
                 className={`p-4 rounded-xl border cursor-pointer flex items-center justify-between transition-all ${
                   problemType === 'Regression'
                     ? 'bg-purple-950/40 border-purple-500 shadow-glow-purple ring-1 ring-purple-500'
@@ -296,12 +314,12 @@ export const ModelTraining = () => {
             <div className="max-w-md">
               <select
                 value={targetColumn}
-                onChange={(e) => setTargetColumn(e.target.value)}
+                onChange={(e) => handleTargetChange(e.target.value)}
                 className="neu-input w-full py-2.5 text-xs font-semibold"
               >
                 {selectedDataset.columnsList?.map((col) => (
                   <option key={col.name} value={col.name}>
-                    {col.name} ({col.type})
+                    {col.name} ({col.type}{col.unique ? ` • ${col.unique} unique` : ''})
                   </option>
                 ))}
               </select>

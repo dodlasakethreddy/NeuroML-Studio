@@ -138,7 +138,24 @@ export const Datasets = () => {
       </div>
 
       {/* Datasets View */}
-      {viewMode === 'grid' ? (
+      {filteredDatasets.length === 0 ? (
+        <div className="text-center py-16 neu-card p-8 max-w-md mx-auto">
+          <Database className="w-12 h-12 text-slate-500 mx-auto mb-3" />
+          <h3 className="text-lg font-bold text-white">
+            {datasets.length === 0 ? 'No Datasets Uploaded' : 'No Matching Datasets'}
+          </h3>
+          <p className="text-xs text-slate-400 mt-1 mb-4">
+            {datasets.length === 0
+              ? 'Upload your first CSV dataset to begin exploring, preprocessing, and training models.'
+              : 'Try adjusting your search query or problem type filter.'}
+          </p>
+          {datasets.length === 0 && (
+            <Button variant="primary" leftIcon={Plus} onClick={() => navigate('/upload-dataset')}>
+              Upload New Dataset
+            </Button>
+          )}
+        </div>
+      ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredDatasets.map((ds) => (
             <DatasetCard

@@ -6,7 +6,6 @@ import PageHeader from '../components/layout/PageHeader';
 import FileUpload from '../components/datasets/FileUpload';
 import DatasetPreview from '../components/datasets/DatasetPreview';
 import Button from '../components/common/Button';
-import { SAMPLE_DATASETS } from '../utils/constants';
 
 export const UploadDataset = () => {
   const navigate = useNavigate();
@@ -26,13 +25,6 @@ export const UploadDataset = () => {
     } catch (err) {
       console.error('Failed to add dataset:', err);
     }
-  };
-
-  const handleSelectSample = (sampleName) => {
-    const found = SAMPLE_DATASETS.find((s) => s.name.includes(sampleName)) || SAMPLE_DATASETS[0];
-    setParsedDataset(found);
-    setIsSaved(true);
-    setSelectedDatasetId(found.id);
   };
 
   const handleContinueToExplorer = () => {
@@ -69,10 +61,7 @@ export const UploadDataset = () => {
 
       {/* Main Upload Zone */}
       {!parsedDataset ? (
-        <FileUpload
-          onDatasetParsed={handleDatasetParsed}
-          onSelectSample={handleSelectSample}
-        />
+        <FileUpload onDatasetParsed={handleDatasetParsed} />
       ) : (
         <div className="flex flex-col gap-6">
           {/* Upload Success Banner */}

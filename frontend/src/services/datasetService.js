@@ -1,21 +1,46 @@
 import api from './api';
 
+export const inferProblemType = (targetCol, totalRows = 0) => {
+  if (!targetCol) return 'Classification';
+  const colType = (targetCol.type || '').toLowerCase();
+  const unique = Number(targetCol.unique ?? 0);
+  const sample = targetCol.sample;
+
+  if (colType === 'numeric' || colType === 'number' || colType === 'float' || colType === 'int') {
+    const isNonIntegerFloat = typeof sample === 'number' && !Number.isInteger(sample);
+    if (isNonIntegerFloat && unique > 10) return 'Regression';
+    if (unique > 25 && (totalRows === 0 || unique / Math.max(totalRows, 1) > 0.05)) {
+      return 'Regression';
+    }
+    if (totalRows > 0 && unique > totalRows * 0.5 && unique > 10) {
+      return 'Regression';
+    }
+  }
+  return 'Classification';
+};
+
 export const normalizeDataset = (d) => {
   if (!d) return null;
   const cols = d.columns_metadata || d.column_metadata || d.columnsList || [];
+  const totalRows = d.total_rows ?? d.rows ?? 0;
+  const defaultTarget = d.target || cols[cols.length - 1]?.name || '';
+  const targetColMeta = cols.find((c) => c.name === defaultTarget) || cols[cols.length - 1];
+  const inferredType = d.type || inferProblemType(targetColMeta, totalRows);
+
   return {
     ...d,
     id: d.id,
     name: d.dataset_name || d.name || 'Dataset.csv',
     dataset_name: d.dataset_name || d.name || 'Dataset.csv',
-    rows: d.total_rows ?? d.rows ?? 0,
-    total_rows: d.total_rows ?? d.rows ?? 0,
+    rows: totalRows,
+    total_rows: totalRows,
     columns: d.total_columns ?? d.columns ?? cols.length,
     total_columns: d.total_columns ?? d.columns ?? cols.length,
     columns_metadata: cols,
     column_metadata: cols,
     columnsList: cols,
-    type: d.type || ((d.dataset_name || d.name || '').toLowerCase().includes('housing') ? 'Regression' : 'Classification'),
+    target: defaultTarget,
+    type: inferredType,
     uploadDate: d.uploaded_at || d.uploadDate || new Date().toISOString(),
     uploaded_at: d.uploaded_at || d.uploadDate || new Date().toISOString(),
     status: 'Ready',

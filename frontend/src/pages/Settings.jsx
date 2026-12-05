@@ -29,7 +29,7 @@ export const Settings = () => {
   const [avatar, setAvatar] = useState(user?.avatar || '');
 
   // API Backend URL state
-  const [apiUrl, setApiUrl] = useState(import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000');
+  const [apiUrl, setApiUrl] = useState(import.meta.env.VITE_API_BASE_URL || 'https://neuroml-studio-backend.onrender.com');
   const [apiKey, setApiKey] = useState('nml_live_8f93e1b72a0c49d8e5f21049c');
   const [hasCopiedKey, setHasCopiedKey] = useState(false);
 
@@ -177,7 +177,7 @@ export const Settings = () => {
               className="neu-input py-2 text-xs font-mono"
             />
             <span className="text-[11px] text-slate-400">
-              Default: http://localhost:8000 (Defined via VITE_API_BASE_URL).
+              Default: https://neuroml-studio-backend.onrender.com (Defined via VITE_API_BASE_URL).
             </span>
           </div>
 
@@ -205,9 +205,9 @@ export const Settings = () => {
 
           <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#10172A] border border-[#27334A]">
             <div>
-              <div className="font-bold text-white text-xs">Reset Sample Datasets & Models</div>
+              <div className="font-bold text-white text-xs">Clear Local Workspace Cache</div>
               <div className="text-[11px] text-slate-400 mt-0.5">
-                Restore the default demo datasets, sample models, and prediction logs.
+                Clear locally cached dataset, model, and prediction state from browser storage.
               </div>
             </div>
             <Button
@@ -216,7 +216,7 @@ export const Settings = () => {
               onClick={resetToSampleData}
               leftIcon={RotateCcw}
             >
-              Reset Data
+              Clear Cache
             </Button>
           </div>
         </div>

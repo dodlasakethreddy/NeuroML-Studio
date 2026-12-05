@@ -1,6 +1,6 @@
 import api from './api';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://neuroml-studio-backend.onrender.com';
 
 export const normalizeModel = (m) => {
   if (!m) return null;

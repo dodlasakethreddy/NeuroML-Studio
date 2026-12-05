@@ -93,6 +93,24 @@ export const SavedModels = () => {
       </div>
 
       {/* Models Table */}
+      {filteredModels.length === 0 ? (
+        <div className="text-center py-16 neu-card p-8 max-w-md mx-auto">
+          <Cpu className="w-12 h-12 text-slate-500 mx-auto mb-3" />
+          <h3 className="text-lg font-bold text-white">
+            {models.length === 0 ? 'No Trained Models Yet' : 'No Matching Models'}
+          </h3>
+          <p className="text-xs text-slate-400 mt-1 mb-4">
+            {models.length === 0
+              ? 'Upload a dataset and run a training pipeline to populate your model registry.'
+              : 'Try adjusting your search term or problem type filter.'}
+          </p>
+          {models.length === 0 && (
+            <Button variant="primary" leftIcon={Cpu} onClick={() => navigate('/model-training')}>
+              Train New Model
+            </Button>
+          )}
+        </div>
+      ) : (
       <div className="neu-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
@@ -157,6 +175,7 @@ export const SavedModels = () => {
           </table>
         </div>
       </div>
+      )}
 
       {/* Model Details Modal */}
       {modelToView && (

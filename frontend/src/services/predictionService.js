@@ -4,26 +4,6 @@ export const predictionService = {
   // Make a prediction with an existing trained model
   predict: async (modelOrId, inputs) => {
     const modelId = typeof modelOrId === 'object' && modelOrId !== null ? modelOrId.id : modelOrId;
-
-    // Graceful simulation for sample/demo placeholder models
-    if (String(modelId).startsWith('mod-')) {
-      const isReg = typeof modelOrId === 'object' && modelOrId?.problemType === 'Regression';
-      const predVal = isReg ? '42.8' : 'No (Stayed)';
-      return {
-        id: `sim-${Date.now()}`,
-        model_id: modelId,
-        prediction: predVal,
-        predicted_result: predVal,
-        confidence: 0.94,
-        probabilities: isReg ? [] : [
-          { label: 'No (Stayed)', value: 0.94 },
-          { label: 'Yes (Left)', value: 0.06 },
-        ],
-        created_at: new Date().toISOString(),
-        is_simulated: true,
-      };
-    }
-
     const res = await api.post(`/predictions/${modelId}`, {
       inputs,
     });

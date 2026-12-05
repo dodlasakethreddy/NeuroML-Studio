@@ -1,9 +1,9 @@
 import React, { useState, useRef } from 'react';
-import { Upload, FileSpreadsheet, CheckCircle2, AlertCircle, Trash2, ArrowRight, Sparkles } from 'lucide-react';
+import { Upload, FileSpreadsheet, AlertCircle, Trash2 } from 'lucide-react';
 import { validateCSVFile, parseCSVPreview } from '../../utils/validators';
 import Button from '../common/Button';
 
-export const FileUpload = ({ onDatasetParsed, onSelectSample }) => {
+export const FileUpload = ({ onDatasetParsed }) => {
   const [isDragging, setIsDragging] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -208,39 +208,6 @@ export const FileUpload = ({ onDatasetParsed, onSelectSample }) => {
           <span>{errorMessage}</span>
         </div>
       )}
-
-      {/* Quick Sample Selector */}
-      <div className="bg-[#151E32] border border-[#27334A] rounded-xl p-4">
-        <div className="flex items-center gap-2 mb-3">
-          <Sparkles className="w-4 h-4 text-purple-400" />
-          <h4 className="text-xs font-bold text-white uppercase tracking-wider">
-            Or Load a Pre-configured Realistic Sample Dataset
-          </h4>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-          {[
-            { name: 'Employee Attrition', rows: '1,470 rows', type: 'Classification', target: 'Attrition' },
-            { name: 'Student Performance', rows: '1,000 rows', type: 'Classification', target: 'Grade' },
-            { name: 'Heart Disease Risk', rows: '303 rows', type: 'Classification', target: 'Outcome' },
-            { name: 'California Housing', rows: '20,640 rows', type: 'Regression', target: 'MedHouseVal' },
-          ].map((sample) => (
-            <button
-              key={sample.name}
-              type="button"
-              onClick={() => onSelectSample && onSelectSample(sample.name)}
-              className="p-3 rounded-lg bg-[#10172A] hover:bg-purple-950/30 border border-[#27334A] hover:border-purple-500/40 text-left transition-all duration-150 group"
-            >
-              <div className="font-semibold text-xs text-white group-hover:text-purple-300 flex items-center justify-between">
-                <span>{sample.name}</span>
-                <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-purple-400" />
-              </div>
-              <div className="text-[11px] text-slate-400 mt-1">
-                {sample.rows} • <span className="text-purple-400">{sample.type}</span>
-              </div>
-            </button>
-          ))}
-        </div>
-      </div>
     </div>
   );
 };

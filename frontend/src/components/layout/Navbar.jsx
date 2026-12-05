@@ -12,10 +12,12 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useDataset } from '../../context/DatasetContext';
 
 export const Navbar = ({ onOpenSearch, onToggleMobileSidebar }) => {
   const location = useLocation();
   const { user, demoMode, toggleDemoMode } = useAuth();
+  const { datasets, models } = useDataset();
   const [showNotifications, setShowNotifications] = useState(false);
 
   // Map route pathname to page title
@@ -51,30 +53,22 @@ export const Navbar = ({ onOpenSearch, onToggleMobileSidebar }) => {
   const { title, breadcrumb } = getPageMeta();
 
   const notifications = [
-    {
-      id: 1,
-      title: 'Random Forest model trained',
-      desc: 'Achieved 96.8% accuracy on Employee Attrition.csv',
-      time: '5m ago',
+    ...models.slice(0, 2).map((m) => ({
+      id: `mod-${m.id}`,
+      title: `${m.algorithm || m.name} model trained`,
+      desc: `${m.datasetName || 'Dataset'} (${m.problemType || 'ML'})`,
+      time: m.trainingDate || 'Trained',
       icon: Cpu,
       color: 'text-purple-400',
-    },
-    {
-      id: 2,
+    })),
+    ...datasets.slice(0, 2).map((ds) => ({
+      id: `ds-${ds.id}`,
       title: 'Dataset ready for exploration',
-      desc: 'Heart Disease.csv was parsed with 14 features',
-      time: '45m ago',
+      desc: `${ds.name} (${ds.rows || 0} rows, ${ds.columns || 0} columns)`,
+      time: ds.uploadDate || 'Uploaded',
       icon: Upload,
       color: 'text-blue-400',
-    },
-    {
-      id: 3,
-      title: 'GPU Cluster auto-scaled',
-      desc: '2 instances idle, scaled down to conserve quota',
-      time: '2h ago',
-      icon: CheckCircle2,
-      color: 'text-emerald-400',
-    },
+    })),
   ];
 
   return (
@@ -140,9 +134,11 @@ export const Navbar = ({ onOpenSearch, onToggleMobileSidebar }) => {
             className="relative p-2 rounded-xl bg-[#151E32] hover:bg-[#1A253E] border border-[#27334A] text-slate-300 hover:text-white transition-colors"
           >
             <Bell className="w-4 h-4" />
-            <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-[#0B1020]">
-              3
-            </span>
+            {notifications.length > 0 && (
+              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-[#0B1020]">
+                {notifications.length}
+              </span>
+            )}
           </button>
 
           {/* Notifications Dropdown */}
@@ -151,28 +147,34 @@ export const Navbar = ({ onOpenSearch, onToggleMobileSidebar }) => {
               <div className="flex items-center justify-between pb-2 border-b border-[#27334A] px-1">
                 <span className="font-bold text-white text-sm">Notifications</span>
                 <span className="text-[10px] text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded-full border border-purple-500/30">
-                  3 unread
+                  {notifications.length} items
                 </span>
               </div>
               <div className="divide-y divide-[#27334A]/50 max-h-72 overflow-y-auto mt-1">
-                {notifications.map((n) => {
-                  const Icon = n.icon;
-                  return (
-                    <div
-                      key={n.id}
-                      className="p-2.5 hover:bg-slate-800/40 rounded-xl transition-colors flex items-start gap-3 cursor-pointer"
-                    >
-                      <div className={`p-1.5 rounded-lg bg-slate-800 shrink-0 ${n.color}`}>
-                        <Icon className="w-4 h-4" />
+                {notifications.length > 0 ? (
+                  notifications.map((n) => {
+                    const Icon = n.icon;
+                    return (
+                      <div
+                        key={n.id}
+                        className="p-2.5 hover:bg-slate-800/40 rounded-xl transition-colors flex items-start gap-3 cursor-pointer"
+                      >
+                        <div className={`p-1.5 rounded-lg bg-slate-800 shrink-0 ${n.color}`}>
+                          <Icon className="w-4 h-4" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="font-semibold text-slate-200">{n.title}</div>
+                          <div className="text-slate-400 text-[11px] truncate mt-0.5">{n.desc}</div>
+                          <div className="text-[10px] text-slate-500 mt-1">{n.time}</div>
+                        </div>
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="font-semibold text-slate-200">{n.title}</div>
-                        <div className="text-slate-400 text-[11px] truncate mt-0.5">{n.desc}</div>
-                        <div className="text-[10px] text-slate-500 mt-1">{n.time}</div>
-                      </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                ) : (
+                  <div className="py-6 text-center text-slate-500">
+                    No notifications yet.
+                  </div>
+                )}
               </div>
               <div className="pt-2 border-t border-[#27334A] text-center">
                 <button
