@@ -34,18 +34,10 @@ class Settings:
     # Database
     DATABASE_URL: str = os.getenv("DATABASE_URL", "")
 
-    # Storage Paths
-    STORAGE_DIR: str = str(
-        BASE_DIR / os.getenv("STORAGE_DIR", "app/storage")
-    )
-
-    DATASETS_DIR: str = str(
-        Path(STORAGE_DIR) / "datasets"
-    )
-
-    MODELS_DIR: str = str(
-        Path(STORAGE_DIR) / "trained_models"
-    )
+    # Supabase Storage (Private Bucket)
+    SUPABASE_URL: str = os.getenv("SUPABASE_URL", "").rstrip("/")
+    SUPABASE_SECRET_KEY: str = os.getenv("SUPABASE_SECRET_KEY", "")
+    SUPABASE_BUCKET_NAME: str = os.getenv("SUPABASE_BUCKET_NAME", "ai-hub-storage")
 
     MAX_UPLOAD_SIZE_MB: int = int(
         os.getenv("MAX_UPLOAD_SIZE_MB", "50")
@@ -72,9 +64,9 @@ class Settings:
     @property
     def cors_origins(self) -> List[str]:
         origins = [
-            self.FRONTEND_URL.strip(),
+            self.FRONTEND_URL.strip().rstrip("/"),
             *[
-                origin.strip()
+                origin.strip().rstrip("/")
                 for origin in self.ALLOWED_ORIGINS.split(",")
                 if origin.strip()
             ]
@@ -85,8 +77,3 @@ class Settings:
 
 
 settings = Settings()
-
-
-# Create storage directories if they do not exist
-os.makedirs(settings.DATASETS_DIR, exist_ok=True)
-os.makedirs(settings.MODELS_DIR, exist_ok=True)

@@ -1,3 +1,4 @@
+import io
 import os
 import uuid
 from typing import List, Dict, Any, Optional
@@ -7,6 +8,7 @@ from fastapi import UploadFile, HTTPException, status
 from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.database.models import Dataset, User
+from app.services.storage_service import StorageService
 
 def format_file_size(size_bytes: int) -> str:
     for unit in ['B', 'KB', 'MB', 'GB']:
@@ -37,35 +39,30 @@ class DatasetService:
                 detail=f"File exceeds maximum allowed size of {settings.MAX_UPLOAD_SIZE_MB} MB."
             )
 
-        # User directory
-        user_dir = os.path.join(settings.DATASETS_DIR, f"user_{user.id}")
-        os.makedirs(user_dir, exist_ok=True)
-
-        dataset_id = str(uuid.uuid4())
-        safe_filename = f"{dataset_id}_{filename.replace(' ', '_')}"
-        file_path = os.path.join(user_dir, safe_filename)
-
-        with open(file_path, "wb") as f:
-            f.write(content)
-
-        # Parse with Pandas to extract metadata and validate CSV
+        # Parse with Pandas in memory first to validate CSV before uploading
         try:
-            df = pd.read_csv(file_path)
+            df = pd.read_csv(io.BytesIO(content))
         except Exception as e:
-            if os.path.exists(file_path):
-                os.remove(file_path)
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Malformed CSV file. Could not parse table: {str(e)}"
             )
 
         if df.empty or len(df.columns) == 0:
-            if os.path.exists(file_path):
-                os.remove(file_path)
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="The uploaded CSV file is empty or has no columns."
             )
+
+        # Upload CSV directly to private Supabase Storage under user namespace
+        dataset_id = str(uuid.uuid4())
+        safe_filename = os.path.basename(filename).replace(" ", "_")
+        storage_path = f"datasets/user_{user.id}/{dataset_id}_{safe_filename}"
+        StorageService.upload_bytes(
+            object_path=storage_path,
+            data=content,
+            content_type="text/csv",
+        )
 
         # Extract column metadata
         columns_meta = []
@@ -87,21 +84,38 @@ class DatasetService:
                 "sample": sample_val
             })
 
-        # Save to DB
+        # Save to DB (clean up uploaded object if DB write fails)
         db_dataset = Dataset(
             id=dataset_id,
             user_id=user.id,
             dataset_name=filename,
-            file_path=file_path,
+            file_path=storage_path,
             rows=len(df),
             columns=len(df.columns),
             column_metadata=columns_meta
         )
-        db.add(db_dataset)
-        db.commit()
-        db.refresh(db_dataset)
+        try:
+            db.add(db_dataset)
+            db.commit()
+            db.refresh(db_dataset)
+        except Exception:
+            db.rollback()
+            StorageService.delete_object(storage_path, ignore_errors=True)
+            raise
 
         return db_dataset
+
+    @staticmethod
+    def load_dataframe(dataset: Dataset, nrows: Optional[int] = None) -> pd.DataFrame:
+        """Download a dataset CSV from Supabase Storage and load it into a DataFrame."""
+        csv_bytes = StorageService.download_bytes(dataset.file_path)
+        try:
+            return pd.read_csv(io.BytesIO(csv_bytes), nrows=nrows)
+        except Exception as exc:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Failed to parse stored dataset CSV: {exc}",
+            )
 
     @staticmethod
     def get_user_datasets(user: User, db: Session) -> List[Dataset]:
@@ -119,12 +133,10 @@ class DatasetService:
     @staticmethod
     def delete_dataset(dataset_id: str, user: User, db: Session) -> bool:
         dataset = DatasetService.get_dataset(dataset_id, user, db)
-        # Delete file on disk
-        if os.path.exists(dataset.file_path):
-            try:
-                os.remove(dataset.file_path)
-            except Exception:
-                pass
+        # Delete associated trained model artifacts and dataset file from Supabase Storage
+        for trained_model in list(dataset.trained_models or []):
+            StorageService.delete_object(trained_model.model_path)
+        StorageService.delete_object(dataset.file_path)
         db.delete(dataset)
         db.commit()
         return True
@@ -132,10 +144,7 @@ class DatasetService:
     @staticmethod
     def get_preview(dataset_id: str, user: User, db: Session, n_rows: int = 15) -> Dict[str, Any]:
         dataset = DatasetService.get_dataset(dataset_id, user, db)
-        if not os.path.exists(dataset.file_path):
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Dataset file missing on disk")
-        
-        df = pd.read_csv(dataset.file_path, nrows=n_rows)
+        df = DatasetService.load_dataframe(dataset, nrows=n_rows)
         # Replace NaN with None for valid JSON serialization
         preview_data = df.replace({np.nan: None}).to_dict(orient="records")
 
@@ -152,7 +161,7 @@ class DatasetService:
     @staticmethod
     def get_statistics(dataset_id: str, user: User, db: Session) -> Dict[str, Any]:
         dataset = DatasetService.get_dataset(dataset_id, user, db)
-        df = pd.read_csv(dataset.file_path)
+        df = DatasetService.load_dataframe(dataset)
 
         # Missing values & duplicates
         missing_total = int(df.isna().sum().sum())
@@ -202,7 +211,7 @@ class DatasetService:
     @staticmethod
     def get_correlation(dataset_id: str, user: User, db: Session) -> Dict[str, Any]:
         dataset = DatasetService.get_dataset(dataset_id, user, db)
-        df = pd.read_csv(dataset.file_path)
+        df = DatasetService.load_dataframe(dataset)
         num_df = df.select_dtypes(include=[np.number])
 
         if num_df.empty or len(num_df.columns) < 2:
@@ -221,7 +230,7 @@ class DatasetService:
     @staticmethod
     def get_distribution(dataset_id: str, column: str, user: User, db: Session) -> Dict[str, Any]:
         dataset = DatasetService.get_dataset(dataset_id, user, db)
-        df = pd.read_csv(dataset.file_path)
+        df = DatasetService.load_dataframe(dataset)
 
         if column not in df.columns:
             raise HTTPException(status_code=400, detail=f"Column '{column}' does not exist in dataset.")
@@ -252,7 +261,7 @@ class DatasetService:
     @staticmethod
     def get_column_statistics(dataset_id: str, column: str, user: User, db: Session) -> Dict[str, Any]:
         dataset = DatasetService.get_dataset(dataset_id, user, db)
-        df = pd.read_csv(dataset.file_path)
+        df = DatasetService.load_dataframe(dataset)
 
         if column not in df.columns:
             raise HTTPException(status_code=400, detail=f"Column '{column}' does not exist in dataset.")

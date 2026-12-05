@@ -190,6 +190,21 @@ export const modelService = {
   getModelDownloadUrl: (modelId) => {
     return `${API_BASE_URL}/api/models/${modelId}/download`;
   },
+
+  // Authenticated model artifact download from backend (Supabase Storage)
+  downloadModel: async (modelId, filename) => {
+    const blob = await api.get(`/models/${modelId}/download`, {
+      responseType: 'blob',
+    });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', filename || `${modelId}.joblib`);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  },
 };
 
 export default modelService;

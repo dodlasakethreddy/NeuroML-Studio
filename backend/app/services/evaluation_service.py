@@ -1,4 +1,4 @@
-from typing import Dict, Any, List
+from typing import Dict, Any
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from app.database.models import User, TrainingJob, TrainedModel

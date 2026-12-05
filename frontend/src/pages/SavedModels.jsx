@@ -7,12 +7,14 @@ import {
   Filter,
   Eye,
   Zap,
+  Download,
   Trash2,
   Calendar,
   Layers,
   Award,
 } from 'lucide-react';
 import { useDataset } from '../context/DatasetContext';
+import modelService from '../services/modelService';
 import PageHeader from '../components/layout/PageHeader';
 import Modal from '../components/common/Modal';
 import Button from '../components/common/Button';
@@ -20,7 +22,7 @@ import Badge from '../components/common/Badge';
 
 export const SavedModels = () => {
   const navigate = useNavigate();
-  const { models, setSelectedModelId, deleteModel } = useDataset();
+  const { models, setSelectedModelId, deleteModel, addToast } = useDataset();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
@@ -39,6 +41,15 @@ export const SavedModels = () => {
   const handleUseForPrediction = (model) => {
     setSelectedModelId(model.id);
     navigate('/predictions');
+  };
+
+  const handleDownloadModel = async (model) => {
+    try {
+      await modelService.downloadModel(model.id, `${model.id}.joblib`);
+      addToast({ type: 'success', message: `Downloaded ${model.name}.` });
+    } catch (err) {
+      addToast({ type: 'error', title: 'Download Failed', message: err.message });
+    }
   };
 
   const confirmDelete = () => {
@@ -159,6 +170,13 @@ export const SavedModels = () => {
                         title="Use for Prediction"
                       >
                         <Zap className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={() => handleDownloadModel(m)}
+                        className="p-1.5 rounded-lg bg-slate-800 hover:bg-blue-600/30 text-slate-300 hover:text-blue-300 transition-colors"
+                        title="Download Model (.joblib)"
+                      >
+                        <Download className="w-3.5 h-3.5" />
                       </button>
                       <button
                         onClick={() => setModelToDelete(m)}

@@ -1,7 +1,7 @@
-import os
+import io
 from typing import List
 from fastapi import APIRouter, Depends
-from fastapi.responses import FileResponse
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from app.database.connection import get_db
 from app.database.models import User
@@ -70,10 +70,9 @@ def download_model_artifact(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    file_path = ModelService.get_download_path(model_id, current_user, db)
-    filename = os.path.basename(file_path)
-    return FileResponse(
-        path=file_path,
-        filename=filename,
-        media_type="application/octet-stream"
+    filename, model_bytes = ModelService.get_model_download(model_id, current_user, db)
+    return StreamingResponse(
+        io.BytesIO(model_bytes),
+        media_type="application/octet-stream",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )

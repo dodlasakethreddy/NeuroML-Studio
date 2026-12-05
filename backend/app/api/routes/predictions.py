@@ -13,6 +13,14 @@ from app.services.prediction_service import PredictionService
 
 router = APIRouter(prefix="/predictions", tags=["Predictions"])
 
+@router.get("/history", response_model=List[PredictionHistoryItem])
+def get_prediction_history(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    history = PredictionService.get_user_prediction_history(current_user, db)
+    return [PredictionHistoryItem(**item) for item in history]
+
 @router.post("/{model_id}", response_model=PredictionResponse, status_code=status.HTTP_200_OK)
 def make_prediction(
     model_id: str,
@@ -27,11 +35,3 @@ def make_prediction(
         db=db
     )
     return PredictionResponse(**result)
-
-@router.get("/history", response_model=List[PredictionHistoryItem])
-def get_prediction_history(
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
-):
-    history = PredictionService.get_user_prediction_history(current_user, db)
-    return [PredictionHistoryItem(**item) for item in history]

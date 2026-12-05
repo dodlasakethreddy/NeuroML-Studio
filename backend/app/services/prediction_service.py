@@ -1,7 +1,6 @@
-import os
+import io
 import time
 import uuid
-from datetime import datetime, timezone
 from typing import Dict, Any, List
 import pandas as pd
 import numpy as np
@@ -9,6 +8,7 @@ import joblib
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 from app.database.models import User, TrainedModel, Prediction
+from app.services.storage_service import StorageService
 
 class PredictionService:
 
@@ -28,18 +28,15 @@ class PredictionService:
         if model.user_id != user.id:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied to this model")
 
-        # 2. Verify artifact existence on disk
-        if not os.path.exists(model.model_path):
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Trained model artifact (.joblib) not found on server disk."
-            )
+        # 2. Download serialized model + preprocessing artifact from Supabase Storage
+        model_bytes = StorageService.download_bytes(model.model_path)
 
-        # 3. Load trusted joblib artifact bundle
+        # 3. Load trusted joblib artifact bundle from memory
         try:
-            artifact = joblib.load(model.model_path)
+            artifact = joblib.load(io.BytesIO(model_bytes))
             pipeline = artifact["pipeline"]
             expected_features = artifact["feature_columns"]
+            numerical_features = set(artifact.get("numerical_columns", []))
             problem_type = artifact.get("problem_type", model.problem_type)
             class_labels = artifact.get("class_labels", None)
         except Exception as e:
@@ -52,9 +49,17 @@ class PredictionService:
         row_dict = {}
         for feat in expected_features:
             val = input_data.get(feat)
-            if val is None or val == "":
+            if val is None or (isinstance(val, str) and val.strip() == ""):
                 # If feature is omitted in input_data, supply NaN so imputer in pipeline handles it
                 row_dict[feat] = np.nan
+            elif feat in numerical_features:
+                try:
+                    row_dict[feat] = float(val)
+                except (TypeError, ValueError):
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail=f"Invalid numeric value '{val}' for feature '{feat}'.",
+                    )
             else:
                 row_dict[feat] = val
 

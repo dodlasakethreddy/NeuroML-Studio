@@ -43,10 +43,15 @@ async def add_process_time_and_log_middleware(request: Request, call_next):
         return response
     except Exception as exc:
         process_time = time.time() - start_time
-        logger.error(f"Unhandled exception in request {request.method} {request.url.path}: {exc}")
+        logger.error(
+            f"Unhandled exception in request {request.method} {request.url.path}: {type(exc).__name__}: {exc}",
+            exc_info=True,
+        )
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            content={"detail": "An internal server error occurred. Please check backend logs."},
+            content={
+                "detail": f"Server error in {request.method} {request.url.path}: {type(exc).__name__}: {exc}"
+            },
             headers={
                 "X-Process-Time": f"{process_time:.4f}s",
                 "Access-Control-Allow-Origin": request.headers.get("origin", "*"),
@@ -54,14 +59,15 @@ async def add_process_time_and_log_middleware(request: Request, call_next):
             }
         )
 
-# 2. CORS Middleware (Strict configuration with credentials)
+# 2. CORS Middleware (Allow localhost dev, LAN IPs, and Vercel deployments)
 cors_allowed_origins = list(set(
-    (settings.cors_origins if settings.cors_origins else [
+    settings.cors_origins + [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
         "http://localhost:3000",
-        "http://127.0.0.1:3000"
-    ]) + ["https://neuro-ml-studio.vercel.app"]
+        "http://127.0.0.1:3000",
+        "https://neuro-ml-studio.vercel.app",
+    ]
 ))
 
 app.add_middleware(

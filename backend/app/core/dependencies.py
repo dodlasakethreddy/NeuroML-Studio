@@ -19,11 +19,8 @@ def get_current_user(
         headers={"WWW-Authenticate": "Bearer"},
     )
 
-    # 1. Check HTTP-only cookie first
-    token = request.cookies.get("access_token")
-    # 2. Fall back to Authorization: Bearer header
-    if not token and token_from_header:
-        token = token_from_header
+    # 1. Prefer explicit Authorization: Bearer header, fall back to HTTP-only cookie
+    token = token_from_header or request.cookies.get("access_token")
 
     if not token:
         raise credentials_exception
@@ -56,7 +53,7 @@ def get_optional_user(
     token_from_header: Optional[str] = Depends(oauth2_scheme),
     db: Session = Depends(get_db)
 ) -> Optional[User]:
-    token = request.cookies.get("access_token") or token_from_header
+    token = token_from_header or request.cookies.get("access_token")
     if not token:
         return None
 

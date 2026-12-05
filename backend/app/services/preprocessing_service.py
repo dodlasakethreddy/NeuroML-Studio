@@ -18,7 +18,7 @@ class PreprocessingService:
         db: Session
     ) -> Dict[str, Any]:
         dataset = DatasetService.get_dataset(dataset_id, user, db)
-        df = pd.read_csv(dataset.file_path)
+        df = DatasetService.load_dataframe(dataset)
 
         original_rows = len(df)
         original_cols = len(df.columns)

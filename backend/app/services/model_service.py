@@ -1,8 +1,9 @@
-import os
-from typing import List, Dict, Any
+import posixpath
+from typing import List, Tuple
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 from app.database.models import User, TrainedModel
+from app.services.storage_service import StorageService
 
 class ModelService:
 
@@ -22,21 +23,14 @@ class ModelService:
     @staticmethod
     def delete_model(model_id: str, user: User, db: Session) -> bool:
         model = ModelService.get_model(model_id, user, db)
-        
-        # Remove file on disk safely
-        if os.path.exists(model.model_path):
-            try:
-                os.remove(model.model_path)
-            except Exception:
-                pass
-
+        StorageService.delete_object(model.model_path)
         db.delete(model)
         db.commit()
         return True
 
     @staticmethod
-    def get_download_path(model_id: str, user: User, db: Session) -> str:
+    def get_model_download(model_id: str, user: User, db: Session) -> Tuple[str, bytes]:
         model = ModelService.get_model(model_id, user, db)
-        if not os.path.exists(model.model_path):
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Model artifact missing from storage")
-        return model.model_path
+        model_bytes = StorageService.download_bytes(model.model_path)
+        filename = posixpath.basename(model.model_path) or f"{model.id}.joblib"
+        return filename, model_bytes

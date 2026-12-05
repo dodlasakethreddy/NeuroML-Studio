@@ -1,11 +1,10 @@
-import os
+import io
 import time
 import uuid
 import logging
 from datetime import datetime, timezone
 from typing import List, Dict, Any, Optional
 import pandas as pd
-import numpy as np
 import joblib
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
@@ -13,10 +12,11 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import LabelEncoder
 
-from app.core.config import settings
 from app.database.connection import get_session
 from app.database.models import User, Dataset, TrainingJob, TrainedModel
 from app.schemas.training import TrainingRequest
+from app.services.dataset_service import DatasetService
+from app.services.storage_service import StorageService
 from app.ml.preprocessing import separate_feature_types, build_preprocessor
 from app.ml.model_factory import create_model
 from app.ml.evaluation import evaluate_classification, evaluate_regression
@@ -67,13 +67,17 @@ class TrainingService:
         db.commit()
 
         try:
-            # 1. Validate dataset
-            dataset = db.query(Dataset).filter(Dataset.id == req.dataset_id).first()
-            if not dataset or not os.path.exists(dataset.file_path):
-                raise ValueError("Dataset not found or CSV file missing from storage.")
+            # 1. Validate dataset ownership and load CSV from Supabase Storage
+            dataset = (
+                db.query(Dataset)
+                .filter(Dataset.id == req.dataset_id, Dataset.user_id == user_id)
+                .first()
+            )
+            if not dataset:
+                raise ValueError("Dataset not found or access denied.")
 
-            # 2. Load CSV
-            df = pd.read_csv(dataset.file_path)
+            # 2. Load CSV from Supabase Storage
+            df = DatasetService.load_dataframe(dataset)
 
             # 3. Validate target column
             if req.target_column not in df.columns:
@@ -185,10 +189,6 @@ class TrainingService:
                 )
                 y_test = y_test_eval
 
-            # Storage directory for this user
-            user_models_dir = os.path.join(settings.MODELS_DIR, f"user_{user_id}")
-            os.makedirs(user_models_dir, exist_ok=True)
-
             trained_results = []
 
             # 8-12. Loop through selected algorithms
@@ -255,10 +255,10 @@ class TrainingService:
 
                 metrics["training_duration"] = duration_str
 
-                # 12. Save full fitted pipeline artifact with Joblib
+                # 12. Serialize full fitted pipeline + preprocessing artifact and upload to Supabase Storage
                 model_id = str(uuid.uuid4())
                 model_filename = f"{model_id}.joblib"
-                model_path = os.path.join(user_models_dir, model_filename)
+                model_storage_path = f"trained_models/user_{user_id}/{model_filename}"
 
                 artifact_bundle = {
                     "pipeline": full_pipeline,
@@ -279,9 +279,15 @@ class TrainingService:
                     "created_at": datetime.now(timezone.utc).isoformat()
                 }
 
-                joblib.dump(artifact_bundle, model_path, compress=3)
+                model_buffer = io.BytesIO()
+                joblib.dump(artifact_bundle, model_buffer, compress=3)
+                StorageService.upload_bytes(
+                    object_path=model_storage_path,
+                    data=model_buffer.getvalue(),
+                    content_type="application/octet-stream",
+                )
 
-                # 13. Save in PostgreSQL
+                # 13. Save metadata and Supabase storage path in PostgreSQL
                 db_model = TrainedModel(
                     id=model_id,
                     user_id=user_id,
@@ -292,12 +298,17 @@ class TrainingService:
                     problem_type=req.problem_type,
                     target_column=req.target_column,
                     feature_columns=features,
-                    model_path=model_path,
+                    model_path=model_storage_path,
                     metrics=metrics
                 )
-                db.add(db_model)
-                db.commit()
-                db.refresh(db_model)
+                try:
+                    db.add(db_model)
+                    db.commit()
+                    db.refresh(db_model)
+                except Exception:
+                    db.rollback()
+                    StorageService.delete_object(model_storage_path, ignore_errors=True)
+                    raise
 
                 trained_results.append({
                     "id": db_model.id,
@@ -311,7 +322,7 @@ class TrainingService:
                     "feature_columns": db_model.feature_columns,
                     "metrics": metrics,
                     "duration": duration_str,
-                    "model_path": model_path
+                    "model_path": model_storage_path
                 })
 
             # Update job status
@@ -335,6 +346,12 @@ class TrainingService:
         user: User,
         db: Session
     ) -> TrainingJob:
+        dataset = db.query(Dataset).filter(Dataset.id == req.dataset_id).first()
+        if not dataset:
+            raise HTTPException(status_code=404, detail="Dataset not found")
+        if dataset.user_id != user.id:
+            raise HTTPException(status_code=403, detail="Access denied to this dataset")
+
         job_id = str(uuid.uuid4())
         job = TrainingJob(
             id=job_id,
