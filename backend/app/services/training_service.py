@@ -34,16 +34,22 @@ class TrainingService:
             TrainingService.execute_training_job(job_id=job_id, user_id=user_id, req=req, db=db)
         except Exception as e:
             logger.error(f"Background training failed for job {job_id}: {e}", exc_info=True)
-            if db is not None:
-                try:
-                    job = db.query(TrainingJob).filter(TrainingJob.id == job_id).first()
-                    if job:
-                        job.status = "Failed"
-                        job.completed_at = datetime.now(timezone.utc)
-                        job.error_message = str(e)
-                        db.commit()
-                except Exception as inner_e:
-                    logger.error(f"Failed to record training error status: {inner_e}")
+            err_db: Optional[Session] = None
+            try:
+                if db is not None:
+                    db.rollback()
+                err_db = get_session()
+                job = err_db.query(TrainingJob).filter(TrainingJob.id == job_id).first()
+                if job and job.status != "Completed":
+                    job.status = "Failed"
+                    job.completed_at = datetime.now(timezone.utc)
+                    job.error_message = str(e)
+                    err_db.commit()
+            except Exception as inner_e:
+                logger.error(f"Failed to record training error status: {inner_e}")
+            finally:
+                if err_db is not None:
+                    err_db.close()
         finally:
             if db is not None:
                 db.close()
@@ -67,7 +73,7 @@ class TrainingService:
         db.commit()
 
         try:
-            # 1. Validate dataset ownership and load CSV from Supabase Storage
+            # 1. Validate dataset ownership and capture metadata, then close read transaction
             dataset = (
                 db.query(Dataset)
                 .filter(Dataset.id == req.dataset_id, Dataset.user_id == user_id)
@@ -75,6 +81,9 @@ class TrainingService:
             )
             if not dataset:
                 raise ValueError("Dataset not found or access denied.")
+            dataset_id_val = dataset.id
+            dataset_name_val = dataset.dataset_name
+            db.commit()  # End transaction before downloading from Supabase & training
 
             # 2. Load CSV from Supabase Storage
             df = DatasetService.load_dataframe(dataset)
@@ -264,8 +273,8 @@ class TrainingService:
                     "pipeline": full_pipeline,
                     "model_id": model_id,
                     "user_id": user_id,
-                    "dataset_id": dataset.id,
-                    "dataset_name": dataset.dataset_name,
+                    "dataset_id": dataset_id_val,
+                    "dataset_name": dataset_name_val,
                     "algorithm": algo_identifier,
                     "problem_type": req.problem_type,
                     "target_column": req.target_column,
@@ -291,9 +300,9 @@ class TrainingService:
                 db_model = TrainedModel(
                     id=model_id,
                     user_id=user_id,
-                    dataset_id=dataset.id,
-                    training_job_id=job.id,
-                    model_name=f"{algo_identifier} ({dataset.dataset_name.replace('.csv', '')})",
+                    dataset_id=dataset_id_val,
+                    training_job_id=job_id,
+                    model_name=f"{algo_identifier} ({dataset_name_val.replace('.csv', '')})",
                     algorithm=algo_identifier,
                     problem_type=req.problem_type,
                     target_column=req.target_column,
@@ -318,26 +327,30 @@ class TrainingService:
                     "problem_type": db_model.problem_type,
                     "target_column": db_model.target_column,
                     "dataset_id": db_model.dataset_id,
-                    "dataset_name": dataset.dataset_name,
+                    "dataset_name": dataset_name_val,
                     "feature_columns": db_model.feature_columns,
                     "metrics": metrics,
                     "duration": duration_str,
                     "model_path": model_storage_path
                 })
 
-            # Update job status
-            job.status = "Completed"
-            job.completed_at = datetime.now(timezone.utc)
-            db.commit()
+            # Update job status on a fresh transaction
+            job_row = db.query(TrainingJob).filter(TrainingJob.id == job_id).first()
+            if job_row:
+                job_row.status = "Completed"
+                job_row.completed_at = datetime.now(timezone.utc)
+                db.commit()
 
             return trained_results
 
         except Exception as e:
             db.rollback()
-            job.status = "Failed"
-            job.completed_at = datetime.now(timezone.utc)
-            job.error_message = str(e)
-            db.commit()
+            job_row = db.query(TrainingJob).filter(TrainingJob.id == job_id).first()
+            if job_row:
+                job_row.status = "Failed"
+                job_row.completed_at = datetime.now(timezone.utc)
+                job_row.error_message = str(e)
+                db.commit()
             raise e
 
     @staticmethod

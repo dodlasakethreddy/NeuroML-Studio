@@ -40,7 +40,7 @@ def get_random_forest_classifier(params: Dict[str, Any]) -> RandomForestClassifi
         min_samples_split=min_samples_split,
         criterion=criterion,
         random_state=42,
-        n_jobs=-1
+        n_jobs=1
     )
 
 def get_svc(params: Dict[str, Any]) -> SVC:
@@ -76,5 +76,6 @@ def get_xgboost_classifier(params: Dict[str, Any]) -> xgb.XGBClassifier:
         max_depth=max_depth,
         subsample=subsample,
         random_state=42,
+        n_jobs=1,
         eval_metric="logloss"
     )

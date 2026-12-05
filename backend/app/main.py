@@ -20,8 +20,28 @@ logger = logging.getLogger("uvicorn.error")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: Initialize Database Tables and check connection
+    # Startup: Initialize Database Tables and clean any interrupted training jobs
     init_db()
+    try:
+        from datetime import datetime, timezone
+        from app.database.connection import get_session
+        from app.database.models import TrainingJob
+
+        db = get_session()
+        try:
+            stale_jobs = db.query(TrainingJob).filter(
+                TrainingJob.status.in_(["Running", "Pending"])
+            ).all()
+            for j in stale_jobs:
+                j.status = "Failed"
+                j.completed_at = datetime.now(timezone.utc)
+                j.error_message = "Server restarted while training was in progress."
+            if stale_jobs:
+                db.commit()
+        finally:
+            db.close()
+    except Exception as exc:
+        logger.warning(f"Startup stale job cleanup skipped: {exc}")
     yield
     # Shutdown logic if any
 

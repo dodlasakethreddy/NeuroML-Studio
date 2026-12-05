@@ -47,7 +47,7 @@ def get_random_forest_regressor(params: Dict[str, Any]) -> RandomForestRegressor
         max_depth=max_depth,
         min_samples_split=min_samples_split,
         random_state=42,
-        n_jobs=-1
+        n_jobs=1
     )
 
 def get_svr(params: Dict[str, Any]) -> SVR:
@@ -77,5 +77,6 @@ def get_xgboost_regressor(params: Dict[str, Any]) -> xgb.XGBRegressor:
         learning_rate=learning_rate,
         max_depth=max_depth,
         subsample=subsample,
+        n_jobs=1,
         random_state=42
     )

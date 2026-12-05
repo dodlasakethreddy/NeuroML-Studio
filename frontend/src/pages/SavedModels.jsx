@@ -22,7 +22,7 @@ import Badge from '../components/common/Badge';
 
 export const SavedModels = () => {
   const navigate = useNavigate();
-  const { models, setSelectedModelId, deleteModel, addToast } = useDataset();
+  const { models, setSelectedModelId, deleteModel, addToast, isLoading } = useDataset();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
@@ -104,7 +104,15 @@ export const SavedModels = () => {
       </div>
 
       {/* Models Table */}
-      {filteredModels.length === 0 ? (
+      {isLoading && models.length === 0 ? (
+        <div className="text-center py-16 neu-card p-8 max-w-md mx-auto">
+          <Cpu className="w-12 h-12 text-purple-400 mx-auto mb-3 animate-pulse" />
+          <h3 className="text-lg font-bold text-white">Loading Models...</h3>
+          <p className="text-xs text-slate-400 mt-1">
+            Fetching your trained models from Neon &amp; Supabase Storage.
+          </p>
+        </div>
+      ) : filteredModels.length === 0 ? (
         <div className="text-center py-16 neu-card p-8 max-w-md mx-auto">
           <Cpu className="w-12 h-12 text-slate-500 mx-auto mb-3" />
           <h3 className="text-lg font-bold text-white">

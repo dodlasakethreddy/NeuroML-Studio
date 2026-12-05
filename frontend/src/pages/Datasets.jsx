@@ -26,6 +26,7 @@ export const Datasets = () => {
     selectedDatasetId,
     setSelectedDatasetId,
     deleteDataset,
+    isLoading,
   } = useDataset();
 
   const [viewMode, setViewMode] = useState('grid'); // 'grid' or 'table'
@@ -138,7 +139,15 @@ export const Datasets = () => {
       </div>
 
       {/* Datasets View */}
-      {filteredDatasets.length === 0 ? (
+      {isLoading && datasets.length === 0 ? (
+        <div className="text-center py-16 neu-card p-8 max-w-md mx-auto">
+          <Database className="w-12 h-12 text-purple-400 mx-auto mb-3 animate-pulse" />
+          <h3 className="text-lg font-bold text-white">Loading Datasets...</h3>
+          <p className="text-xs text-slate-400 mt-1">
+            Fetching your datasets from Neon &amp; Supabase Storage.
+          </p>
+        </div>
+      ) : filteredDatasets.length === 0 ? (
         <div className="text-center py-16 neu-card p-8 max-w-md mx-auto">
           <Database className="w-12 h-12 text-slate-500 mx-auto mb-3" />
           <h3 className="text-lg font-bold text-white">

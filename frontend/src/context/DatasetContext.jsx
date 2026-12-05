@@ -56,8 +56,8 @@ export const DatasetProvider = ({ children }) => {
         return;
       }
 
-      // Load live user data from PostgreSQL backend
-      try {
+      // Load live user data from PostgreSQL backend (with automatic retry for Render cold-start)
+      const fetchUserData = async () => {
         const [ds, mods, hist, preds] = await Promise.allSettled([
           datasetService.getAllDatasets(),
           modelService.getAllModels(),
@@ -65,8 +65,13 @@ export const DatasetProvider = ({ children }) => {
           predictionService.getPredictionHistory(),
         ]);
 
-        const loadedDatasets = ds.status === 'fulfilled' && Array.isArray(ds.value) ? ds.value : [];
-        const loadedModels = mods.status === 'fulfilled' && Array.isArray(mods.value) ? mods.value : [];
+        const failedCall = [ds, mods].find((res) => res.status === 'rejected');
+        if (failedCall) {
+          throw failedCall.reason;
+        }
+
+        const loadedDatasets = Array.isArray(ds.value) ? ds.value : [];
+        const loadedModels = Array.isArray(mods.value) ? mods.value : [];
         const loadedHistory = hist.status === 'fulfilled' && Array.isArray(hist.value) ? hist.value : [];
         const loadedPredictions = preds.status === 'fulfilled' && Array.isArray(preds.value) ? preds.value : [];
 
@@ -78,14 +83,26 @@ export const DatasetProvider = ({ children }) => {
 
         setTrainingHistory(loadedHistory);
         setPredictions(loadedPredictions);
-      } catch (err) {
-        console.error('Error loading initial data from backend:', err);
-        setDatasets([]);
-        setSelectedDatasetId(null);
-        setModels([]);
-        setSelectedModelId(null);
-        setTrainingHistory([]);
-        setPredictions([]);
+      };
+
+      try {
+        await fetchUserData();
+      } catch (firstErr) {
+        if (firstErr?.status === 401) {
+          setIsLoading(false);
+          return;
+        }
+        try {
+          await new Promise((resolve) => setTimeout(resolve, 4000));
+          await fetchUserData();
+        } catch (err) {
+          console.error('Error loading initial data from backend:', err);
+          addToast({
+            type: 'error',
+            title: 'Backend Connection Timeout',
+            message: err?.message || 'Could not load your datasets and models from the server. Please refresh in a few seconds.',
+          });
+        }
       } finally {
         setIsLoading(false);
       }
