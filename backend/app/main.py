@@ -55,16 +55,19 @@ async def add_process_time_and_log_middleware(request: Request, call_next):
         )
 
 # 2. CORS Middleware (Strict configuration with credentials)
-cors_allowed_origins = settings.cors_origins if settings.cors_origins else [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-    "http://localhost:3000",
-    "http://127.0.0.1:3000"
-]
+cors_allowed_origins = list(set(
+    (settings.cors_origins if settings.cors_origins else [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000"
+    ]) + ["https://neuro-ml-studio.vercel.app"]
+))
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_allowed_origins,
+    allow_origin_regex=r"^https://[a-zA-Z0-9-]+\.vercel\.app$|^https?://(localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(:\d+)?$",
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
     allow_headers=["*"],
