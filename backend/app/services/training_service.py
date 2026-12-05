@@ -97,28 +97,93 @@ class TrainingService:
             # 6. Detect numerical and categorical columns
             num_cols, cat_cols = separate_feature_types(df, features)
 
-            # 7. Encode target for classification and split data
+            # 7. Validate problem type vs target and split data
             is_classification = req.problem_type.lower() == "classification"
             label_encoder = None
             class_labels = None
 
             if is_classification:
+                unique_count = int(y.nunique())
+                total_count = len(y)
+                is_numeric_target = pd.api.types.is_numeric_dtype(y)
+                is_continuous_float = (
+                    pd.api.types.is_float_dtype(y)
+                    and unique_count > 25
+                    and not (y.dropna() % 1 == 0).all()
+                )
+                if is_numeric_target and (
+                    is_continuous_float or (unique_count > 50 and unique_count > 0.5 * total_count)
+                ):
+                    raise ValueError(
+                        f"Target column '{req.target_column}' has {unique_count} continuous numeric values "
+                        f"out of {total_count} rows, which represents a Regression problem, not Classification. "
+                        f"Please select 'Regression' as the Problem Type."
+                    )
+
+                if unique_count < 2:
+                    raise ValueError(
+                        f"Target column '{req.target_column}' must have at least 2 distinct classes for Classification."
+                    )
+
+                # Separate rare singleton classes (count == 1) into train so all classes appear in y_train
+                value_counts = y.value_counts()
+                rare_classes = value_counts[value_counts < 2].index
+                if len(rare_classes) > 0:
+                    rare_mask = y.isin(rare_classes)
+                    X_rare, y_rare = X[rare_mask], y[rare_mask]
+                    X_common, y_common = X[~rare_mask], y[~rare_mask]
+
+                    if len(X_common) >= 2 and y_common.nunique() >= 2:
+                        X_tr, X_test, y_tr, y_test_raw = train_test_split(
+                            X_common, y_common,
+                            test_size=req.test_size,
+                            random_state=req.random_state,
+                            stratify=y_common
+                        )
+                        X_train = pd.concat([X_tr, X_rare], axis=0)
+                        y_train_raw = pd.concat([y_tr, y_rare], axis=0)
+                    else:
+                        X_train, X_test, y_train_raw, y_test_raw = train_test_split(
+                            X, y,
+                            test_size=req.test_size,
+                            random_state=req.random_state,
+                            stratify=None
+                        )
+                else:
+                    X_train, X_test, y_train_raw, y_test_raw = train_test_split(
+                        X, y,
+                        test_size=req.test_size,
+                        random_state=req.random_state,
+                        stratify=y
+                    )
+
                 label_encoder = LabelEncoder()
-                # Fit on all values of y so y_test never contains unseen labels
-                y_encoded = label_encoder.fit_transform(y)
+                y_train_fit = label_encoder.fit_transform(y_train_raw)
+                # Filter any test rows whose label wasn't seen in training (edge case)
+                seen_mask = y_test_raw.isin(label_encoder.classes_)
+                if not seen_mask.all():
+                    X_test = X_test[seen_mask]
+                    y_test_raw = y_test_raw[seen_mask]
+                y_test_eval = label_encoder.transform(y_test_raw)
                 class_labels = [str(c) for c in label_encoder.classes_]
+                y_test = y_test_eval
             else:
-                y_encoded = y.to_numpy() if hasattr(y, 'to_numpy') else np.array(y)
+                # Regression: ensure numeric target
+                y_numeric = pd.to_numeric(y, errors="coerce")
+                valid_mask = y_numeric.notna()
+                if not valid_mask.all():
+                    X = X[valid_mask]
+                    y_numeric = y_numeric[valid_mask]
+                if len(y_numeric) < 2:
+                    raise ValueError(f"Target column '{req.target_column}' does not have enough valid numeric values for Regression.")
 
-            stratify = y_encoded if (is_classification and pd.Series(y_encoded).nunique() > 1 and pd.Series(y_encoded).value_counts().min() >= 2) else None
-
-            X_train, X_test, y_train_fit, y_test_eval = train_test_split(
-                X, y_encoded,
-                test_size=req.test_size,
-                random_state=req.random_state,
-                stratify=stratify
-            )
-            y_test = y_test_eval
+                y_encoded = y_numeric.to_numpy()
+                X_train, X_test, y_train_fit, y_test_eval = train_test_split(
+                    X, y_encoded,
+                    test_size=req.test_size,
+                    random_state=req.random_state,
+                )
+                y_test = y_test_eval
 
             # Storage directory for this user
             user_models_dir = os.path.join(settings.MODELS_DIR, f"user_{user_id}")
@@ -237,7 +302,13 @@ class TrainingService:
                 trained_results.append({
                     "id": db_model.id,
                     "name": db_model.model_name,
+                    "model_name": db_model.model_name,
                     "algorithm": db_model.algorithm,
+                    "problem_type": db_model.problem_type,
+                    "target_column": db_model.target_column,
+                    "dataset_id": db_model.dataset_id,
+                    "dataset_name": dataset.dataset_name,
+                    "feature_columns": db_model.feature_columns,
                     "metrics": metrics,
                     "duration": duration_str,
                     "model_path": model_path
@@ -292,15 +363,23 @@ class TrainingService:
         if job.user_id != user.id:
             raise HTTPException(status_code=403, detail="Access denied to this training job")
 
+        dataset_name = job.dataset.dataset_name if job.dataset else "Dataset"
         models = db.query(TrainedModel).filter(TrainedModel.training_job_id == job_id).all()
         models_data = []
         for m in models:
             models_data.append({
                 "id": m.id,
                 "name": m.model_name,
+                "model_name": m.model_name,
                 "algorithm": m.algorithm,
+                "problem_type": m.problem_type,
+                "target_column": m.target_column,
+                "dataset_id": m.dataset_id,
+                "dataset_name": dataset_name,
+                "feature_columns": m.feature_columns,
                 "metrics": m.metrics,
                 "duration": m.metrics.get("training_duration", "1.5s"),
+                "created_at": m.created_at.isoformat() if m.created_at else None,
                 "is_best": False
             })
 
@@ -308,7 +387,7 @@ class TrainingService:
             "job_id": job.id,
             "status": job.status,
             "dataset_id": job.dataset_id,
-            "dataset_name": job.dataset.dataset_name if job.dataset else "Dataset",
+            "dataset_name": dataset_name,
             "problem_type": job.problem_type,
             "target_column": job.target_column,
             "selected_algorithms": job.algorithms,

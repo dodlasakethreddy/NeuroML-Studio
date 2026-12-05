@@ -22,6 +22,7 @@ import Badge from '../components/common/Badge';
 export const Predictions = () => {
   const navigate = useNavigate();
   const {
+    datasets,
     models,
     selectedModel,
     selectedModelId,
@@ -50,6 +51,8 @@ export const Predictions = () => {
   }
 
   const activeModel = selectedModel || models[0];
+  const activeDataset =
+    datasets.find((d) => d.id === activeModel?.datasetId) || selectedDataset;
 
   const handlePredictSubmit = async (formData) => {
     setIsPredicting(true);
@@ -111,7 +114,7 @@ export const Predictions = () => {
             <div>
               <h3 className="font-bold text-white text-sm">Feature Input Payload</h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                Model: <strong className="text-purple-400">{activeModel.name}</strong> • Target: <span className="text-amber-400 font-semibold">{activeModel.target}</span>
+                Model: <strong className="text-purple-400">{activeModel.name}</strong> • Target: <span className="text-amber-400 font-semibold">{activeModel.target || activeDataset?.target || 'N/A'}</span>
               </p>
             </div>
             <Badge variant={activeModel.problemType === 'Classification' ? 'purple' : 'blue'} size="xs">
@@ -121,7 +124,7 @@ export const Predictions = () => {
 
           <PredictionForm
             model={activeModel}
-            dataset={selectedDataset}
+            dataset={activeDataset}
             onPredict={handlePredictSubmit}
             isLoading={isPredicting}
           />

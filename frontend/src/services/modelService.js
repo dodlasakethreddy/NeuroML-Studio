@@ -131,8 +131,23 @@ export const modelService = {
 
     // Retrieve models for this completed job or user models
     const allModels = await api.get('/models/');
+    const allModelsById = new Map(
+      (Array.isArray(allModels) ? allModels : []).map((m) => [m.id, m])
+    );
+
     const jobModels = (jobDetails?.models && jobDetails.models.length > 0)
-      ? jobDetails.models.map(normalizeModel)
+      ? jobDetails.models.map((jm) => {
+          const fullModel = allModelsById.get(jm.id) || {};
+          return normalizeModel({
+            dataset_id: jobDetails.dataset_id ?? datasetId,
+            dataset_name: jobDetails.dataset_name,
+            problem_type: jobDetails.problem_type ?? problemType,
+            target_column: jobDetails.target_column ?? targetColumn,
+            feature_columns: selectedFeatures,
+            ...fullModel,
+            ...jm,
+          });
+        })
       : (Array.isArray(allModels) ? allModels.map(normalizeModel) : []);
 
     return jobModels;
