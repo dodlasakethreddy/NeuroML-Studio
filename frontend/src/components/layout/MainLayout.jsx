@@ -10,7 +10,7 @@ export const MainLayout = () => {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-[#0B1020] text-[#F8FAFC] flex flex-col font-sans">
+    <div className="min-h-screen bg-[#090E1A] text-[#F8FAFC] flex flex-col font-sans">
       {/* Fixed Left Sidebar */}
       <Sidebar isMobileOpen={isMobileOpen} setIsMobileOpen={setIsMobileOpen} />
 

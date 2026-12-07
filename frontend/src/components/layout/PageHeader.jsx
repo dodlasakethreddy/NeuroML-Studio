@@ -8,15 +8,15 @@ export const PageHeader = ({
   className = '',
 }) => {
   return (
-    <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 mb-6 border-b border-[#27334A]/80 ${className}`}>
+    <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#1F2A44] ${className}`}>
       <div>
         <div className="flex items-center gap-3">
-          <h2 className="text-2xl font-extrabold tracking-tight text-white">{title}</h2>
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">{title}</h2>
           {badge}
         </div>
-        {subtitle && <p className="text-xs text-slate-400 mt-1 max-w-2xl">{subtitle}</p>}
+        {subtitle && <p className="text-xs text-slate-400 mt-1 max-w-2xl leading-relaxed">{subtitle}</p>}
       </div>
-      {actions && <div className="flex items-center gap-3 shrink-0">{actions}</div>}
+      {actions && <div className="flex items-center gap-2.5 shrink-0">{actions}</div>}
     </div>
   );
 };

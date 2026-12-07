@@ -15,7 +15,7 @@ import {
 import { useDataset } from '../context/DatasetContext';
 import StatCard from '../components/common/StatCard';
 import AccuracyChart from '../components/charts/AccuracyChart';
-import Badge from '../components/common/Badge';
+import { formatDate } from '../utils/formatters';
 
 export const Dashboard = () => {
   const navigate = useNavigate();
@@ -29,19 +29,19 @@ export const Dashboard = () => {
     ...datasets.slice(0, 2).map((ds) => ({
       id: `ds-${ds.id}`,
       title: `Dataset "${ds.name}" uploaded`,
-      time: ds.uploadDate || 'Uploaded',
+      time: formatDate(ds.uploadDate),
       color: '#8B5CF6',
     })),
     ...models.slice(0, 2).map((m) => ({
       id: `mod-${m.id}`,
-      title: `${m.algorithm || m.name} model trained`,
-      time: m.trainingDate || m.createdDate || 'Trained',
+      title: `${m.algorithm || m.name} trained`,
+      time: formatDate(m.createdDate || m.trainingDate),
       color: '#22C55E',
     })),
     ...predictions.slice(0, 2).map((p, idx) => ({
       id: `pred-${p.id || idx}`,
-      title: `Prediction generated (${p.predicted_result ?? p.prediction ?? 'Result'})`,
-      time: p.created_at ? new Date(p.created_at).toLocaleString() : 'Recent',
+      title: `Prediction (${p.predicted_result ?? p.prediction ?? 'Result'})`,
+      time: formatDate(p.created_at || p.timestamp),
       color: '#3B82F6',
     })),
   ].slice(0, 4);
@@ -62,60 +62,57 @@ export const Dashboard = () => {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* 1. Welcome Hero Banner matching reference image */}
-      <div className="relative rounded-2xl overflow-hidden border border-[#27334A] bg-gradient-to-r from-purple-950/50 via-[#151E32] to-[#0E1526] p-6 md:p-8 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-6">
-        <div className="max-w-xl z-10 text-center md:text-left">
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-tight">
-            Welcome to <span className="bg-gradient-to-r from-white via-purple-200 to-purple-400 bg-clip-text text-transparent">NeuroML Studio</span>
+      {/* 1. Clean Hero Workspace Header */}
+      <div className="relative rounded-2xl overflow-hidden border border-[#1F2A44] bg-gradient-to-br from-[#131B2E] via-[#10172A] to-[#0D1323] p-6 md:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="absolute -top-24 -right-24 w-72 h-72 bg-purple-600/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="max-w-2xl relative z-10">
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-purple-500/10 border border-purple-500/25 text-[11px] font-semibold text-purple-300 mb-3">
+            <span className="w-1.5 h-1.5 rounded-full bg-purple-400" />
+            <span>End-to-End AutoML Pipeline</span>
+          </div>
+          <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight leading-tight">
+            NeuroML Studio
           </h2>
-          <p className="text-sm text-slate-300 mt-2 font-medium">
-            Train. Compare. Predict. — Your Complete ML Workspace
+          <p className="text-xs sm:text-sm text-slate-400 mt-1.5 leading-relaxed">
+            Upload tabular CSVs, inspect feature distributions, train Scikit-learn &amp; XGBoost pipelines, and run cloud-backed real-time predictions.
           </p>
 
-          <div className="flex flex-wrap items-center justify-center md:justify-start gap-3 mt-6">
+          <div className="flex flex-wrap items-center gap-3 mt-5">
             <button
               onClick={() => navigate('/upload-dataset')}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs tracking-wide shadow-lg shadow-purple-600/30 transition-all transform active:scale-95"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs transition-all shadow-lg shadow-purple-600/20 active:scale-[0.98]"
             >
               <Upload className="w-4 h-4" />
               <span>Upload Dataset</span>
             </button>
             <button
-              onClick={() => navigate('/data-explorer')}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-transparent hover:bg-slate-800/60 text-slate-200 border border-slate-700 hover:border-slate-500 font-semibold text-xs tracking-wide transition-all"
+              onClick={() => navigate('/model-training')}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0D1323] hover:bg-[#18223B] text-slate-200 border border-[#1F2A44] hover:border-[#2D3D63] font-semibold text-xs transition-all"
             >
-              <Play className="w-4 h-4 text-purple-400" />
-              <span>Data Explorer</span>
+              <Cpu className="w-4 h-4 text-purple-400" />
+              <span>Train Model</span>
             </button>
           </div>
         </div>
 
-        {/* Brain Illustration on the Right */}
-        <div className="relative w-48 h-36 sm:w-64 sm:h-44 shrink-0 flex items-center justify-center">
-          <div className="absolute inset-0 bg-purple-600/20 blur-3xl rounded-full pointer-events-none" />
-          <svg className="w-full h-full relative z-10 drop-shadow-[0_0_25px_rgba(139,92,246,0.5)]" viewBox="0 0 200 150" fill="none">
-            <defs>
-              <linearGradient id="glowG" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#C084FC" />
-                <stop offset="50%" stopColor="#8B5CF6" />
-                <stop offset="100%" stopColor="#3B82F6" />
-              </linearGradient>
-            </defs>
-            {/* Holographic brain contours */}
-            <path d="M70 30 C45 30 30 50 30 75 C30 95 45 115 65 125 C80 135 100 135 115 125 C135 115 150 95 150 75 C150 50 135 30 110 30 C100 30 90 35 90 40 C90 35 80 30 70 30 Z" stroke="url(#glowG)" strokeWidth="2.5" fill="none" opacity="0.8" />
-            <path d="M50 65 C60 45 80 45 90 60 C100 45 120 45 130 65" stroke="#A855F7" strokeWidth="2" strokeDasharray="3 3" />
-            <path d="M45 85 C65 80 85 95 90 85 C95 95 115 80 135 85" stroke="#60A5FA" strokeWidth="2" strokeDasharray="2 2" />
-            <circle cx="65" cy="55" r="3" fill="#C084FC" />
-            <circle cx="115" cy="55" r="3" fill="#60A5FA" />
-            <circle cx="90" cy="75" r="4" fill="#E879F9" />
-            <circle cx="55" cy="95" r="3" fill="#38BDF8" />
-            <circle cx="125" cy="95" r="3" fill="#A855F7" />
-            <circle cx="90" cy="115" r="3" fill="#818CF8" />
-            {/* Wave lines right */}
-            <path d="M160 50 L185 50" stroke="#8B5CF6" strokeWidth="2" opacity="0.6" />
-            <path d="M155 70 L195 70" stroke="#3B82F6" strokeWidth="2" opacity="0.8" />
-            <path d="M160 90 L180 90" stroke="#22C55E" strokeWidth="2" opacity="0.5" />
-          </svg>
+        {/* Workflow Pipeline Summary */}
+        <div className="relative z-10 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5 shrink-0">
+          {[
+            { step: '01', label: 'Upload CSV', sub: 'Supabase Storage', path: '/upload-dataset' },
+            { step: '02', label: 'Explore & Clean', sub: 'EDA & Transforms', path: '/data-explorer' },
+            { step: '03', label: 'Train & Compare', sub: '17 Algorithms', path: '/model-training' },
+            { step: '04', label: 'Live Inference', sub: 'Real-time Scoring', path: '/predictions' },
+          ].map((item) => (
+            <button
+              key={item.step}
+              onClick={() => navigate(item.path)}
+              className="text-left px-3.5 py-2.5 rounded-xl bg-[#0D1323]/90 hover:bg-[#18223B] border border-[#1F2A44] hover:border-purple-500/40 transition-all group"
+            >
+              <div className="text-[10px] font-mono font-semibold text-purple-400">{item.step}</div>
+              <div className="text-xs font-semibold text-white mt-0.5 group-hover:text-purple-200">{item.label}</div>
+              <div className="text-[10px] text-slate-500">{item.sub}</div>
+            </button>
+          ))}
         </div>
       </div>
 
@@ -275,7 +272,7 @@ export const Dashboard = () => {
                       <td className="py-3 text-purple-300 font-semibold truncate max-w-[80px]">
                         {ds.target || 'None'}
                       </td>
-                      <td className="py-3 text-slate-400">{ds.uploadDate}</td>
+                      <td className="py-3 text-slate-400">{formatDate(ds.uploadDate)}</td>
                       <td className="py-3">
                         <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold">
                           Ready
@@ -295,39 +292,54 @@ export const Dashboard = () => {
           </div>
         </div>
 
-        {/* Quick Actions Card matching reference image */}
+        {/* Quick Actions Card */}
         <div className="neu-card p-5 flex flex-col justify-between">
-          <div className="flex items-center gap-2 pb-3 border-b border-[#27334A]/80">
+          <div className="flex items-center gap-2 pb-3 border-b border-[#1F2A44]">
             <Zap className="w-4 h-4 text-purple-400" />
             <h3 className="font-bold text-white text-sm">Quick Actions</h3>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-3 gap-2.5 py-3">
-            {/* Upload Dataset Button (Purple) */}
+          <div className="flex flex-col gap-2.5 py-3">
             <button
               onClick={() => navigate('/upload-dataset')}
-              className="p-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white flex flex-col items-center justify-center text-center gap-2 shadow-lg shadow-purple-600/30 transition-all transform active:scale-95"
+              className="p-3 rounded-xl bg-[#0D1323] hover:bg-[#18223B] border border-[#1F2A44] hover:border-purple-500/40 flex items-center gap-3 text-left transition-all group"
             >
-              <Upload className="w-5 h-5" />
-              <span className="text-[11px] font-bold leading-tight">Upload Dataset</span>
+              <div className="w-9 h-9 rounded-lg bg-purple-600/15 border border-purple-500/30 text-purple-400 flex items-center justify-center shrink-0">
+                <Upload className="w-4 h-4" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-xs font-semibold text-white group-hover:text-purple-200">Upload Dataset</div>
+                <div className="text-[11px] text-slate-400 truncate">Import CSV to Supabase Storage</div>
+              </div>
+              <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-purple-400 transition-colors" />
             </button>
 
-            {/* Train Model Button (Blue) */}
             <button
               onClick={() => navigate('/model-training')}
-              className="p-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white flex flex-col items-center justify-center text-center gap-2 shadow-lg shadow-blue-600/30 transition-all transform active:scale-95"
+              className="p-3 rounded-xl bg-[#0D1323] hover:bg-[#18223B] border border-[#1F2A44] hover:border-blue-500/40 flex items-center gap-3 text-left transition-all group"
             >
-              <Cpu className="w-5 h-5" />
-              <span className="text-[11px] font-bold leading-tight">Train Model</span>
+              <div className="w-9 h-9 rounded-lg bg-blue-600/15 border border-blue-500/30 text-blue-400 flex items-center justify-center shrink-0">
+                <Cpu className="w-4 h-4" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-xs font-semibold text-white group-hover:text-blue-200">Train Models</div>
+                <div className="text-[11px] text-slate-400 truncate">Benchmark 17 ML algorithms</div>
+              </div>
+              <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-blue-400 transition-colors" />
             </button>
 
-            {/* Make Prediction Button (Green) */}
             <button
               onClick={() => navigate('/predictions')}
-              className="p-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white flex flex-col items-center justify-center text-center gap-2 shadow-lg shadow-emerald-600/30 transition-all transform active:scale-95"
+              className="p-3 rounded-xl bg-[#0D1323] hover:bg-[#18223B] border border-[#1F2A44] hover:border-emerald-500/40 flex items-center gap-3 text-left transition-all group"
             >
-              <Zap className="w-5 h-5" />
-              <span className="text-[11px] font-bold leading-tight">Make Prediction</span>
+              <div className="w-9 h-9 rounded-lg bg-emerald-600/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0">
+                <Zap className="w-4 h-4" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-xs font-semibold text-white group-hover:text-emerald-200">Make Prediction</div>
+                <div className="text-[11px] text-slate-400 truncate">Run live inference on saved models</div>
+              </div>
+              <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-emerald-400 transition-colors" />
             </button>
           </div>
         </div>

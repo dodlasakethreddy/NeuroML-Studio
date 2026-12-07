@@ -38,11 +38,11 @@ export const Modal = ({
 
       {/* Modal Dialog */}
       <div
-        className={`relative w-full ${maxWidth} bg-[#151E32] border border-[#27334A] rounded-2xl shadow-2xl shadow-black/80 flex flex-col max-h-[90vh] z-10 animate-in fade-in zoom-in-95 duration-200 overflow-hidden`}
+        className={`relative w-full ${maxWidth} bg-[#131B2E] border border-[#1F2A44] rounded-2xl shadow-2xl shadow-black/80 flex flex-col max-h-[90vh] z-10 overflow-hidden`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#27334A] bg-[#10172A]/50">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#1F2A44] bg-[#0D1323]/60">
           <div>
             <h3 className="text-lg font-bold text-white tracking-tight">{title}</h3>
             {subtitle && <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>}
@@ -62,7 +62,7 @@ export const Modal = ({
 
         {/* Footer */}
         {footer && (
-          <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-[#27334A] bg-[#10172A]/50">
+          <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-[#1F2A44] bg-[#0D1323]/60">
             {footer}
           </div>
         )}

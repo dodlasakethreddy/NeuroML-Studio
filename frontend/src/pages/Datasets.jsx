@@ -18,6 +18,7 @@ import DatasetCard from '../components/datasets/DatasetCard';
 import Button from '../components/common/Button';
 import Modal from '../components/common/Modal';
 import Badge from '../components/common/Badge';
+import { formatDate } from '../utils/formatters';
 
 export const Datasets = () => {
   const navigate = useNavigate();
@@ -210,7 +211,7 @@ export const Datasets = () => {
                     <td className="p-3.5 font-mono">{ds.rows?.toLocaleString()}</td>
                     <td className="p-3.5 font-mono">{ds.columns}</td>
                     <td className="p-3.5 text-purple-300 font-semibold">{ds.target || 'None'}</td>
-                    <td className="p-3.5 text-slate-400">{ds.uploadDate}</td>
+                    <td className="p-3.5 text-slate-400">{formatDate(ds.uploadDate)}</td>
                     <td className="p-3.5">
                       <Badge variant="green" size="xs">Ready</Badge>
                     </td>

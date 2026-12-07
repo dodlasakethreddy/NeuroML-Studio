@@ -19,6 +19,7 @@ import PageHeader from '../components/layout/PageHeader';
 import Modal from '../components/common/Modal';
 import Button from '../components/common/Button';
 import Badge from '../components/common/Badge';
+import { formatDate } from '../utils/formatters';
 
 export const SavedModels = () => {
   const navigate = useNavigate();
@@ -162,7 +163,7 @@ export const SavedModels = () => {
                   <td className="p-3.5 font-mono font-bold text-purple-300">
                     {m.problemType === 'Classification' ? `${m.accuracy}% Acc` : `R² ${m.r2Score}`}
                   </td>
-                  <td className="p-3.5 text-slate-400">{m.trainingDate}</td>
+                  <td className="p-3.5 text-slate-400">{formatDate(m.createdDate || m.trainingDate)}</td>
                   <td className="p-3.5 text-right">
                     <div className="flex items-center justify-end gap-1.5">
                       <button

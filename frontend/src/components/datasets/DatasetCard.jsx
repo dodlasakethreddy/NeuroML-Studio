@@ -1,6 +1,7 @@
 import React from 'react';
 import { Database, Calendar, Layers, Sparkles, Sliders, Cpu, Trash2 } from 'lucide-react';
 import Badge from '../common/Badge';
+import { formatDate } from '../../utils/formatters';
 
 export const DatasetCard = ({
   dataset,
@@ -46,10 +47,10 @@ export const DatasetCard = ({
               <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-400">
                 <span className="flex items-center gap-1">
                   <Calendar className="w-3 h-3" />
-                  {uploadDate}
+                  {formatDate(uploadDate)}
                 </span>
                 <span>•</span>
-                <span>{fileSize || '120 KB'}</span>
+                <span>{fileSize || type || 'CSV'}</span>
               </div>
             </div>
           </div>

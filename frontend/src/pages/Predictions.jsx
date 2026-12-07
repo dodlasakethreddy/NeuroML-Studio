@@ -79,33 +79,27 @@ export const Predictions = () => {
   return (
     <div className="flex flex-col gap-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#27334A]/80">
-        <div>
-          <div className="flex items-center gap-3">
-            <h2 className="text-2xl font-extrabold tracking-tight text-white">Inference & Prediction Studio</h2>
-            <Badge variant="green" size="sm">Live Scoring</Badge>
+      <PageHeader
+        title="Inference & Prediction Studio"
+        subtitle="Generate real-time inferences with dynamic feature forms and confidence intervals."
+        badge={<Badge variant="green" size="sm">Live Scoring</Badge>}
+        actions={
+          <div className="flex items-center gap-2 bg-[#131B2E] px-2.5 py-1.5 rounded-xl border border-[#1F2A44]">
+            <Cpu className="w-4 h-4 text-purple-400" />
+            <select
+              value={activeModel.id}
+              onChange={(e) => setSelectedModelId(e.target.value)}
+              className="bg-transparent text-xs text-white font-semibold pr-2 py-0.5 focus:outline-none cursor-pointer max-w-xs truncate"
+            >
+              {models.map((m) => (
+                <option key={m.id} value={m.id} className="bg-[#0D1323] text-slate-200">
+                  {m.name} ({m.algorithm})
+                </option>
+              ))}
+            </select>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
-            Generate real-time inferences with dynamic feature forms and confidence intervals.
-          </p>
-        </div>
-
-        {/* Model Switcher */}
-        <div className="flex items-center gap-2 bg-[#151E32] p-1.5 rounded-xl border border-[#27334A]">
-          <Cpu className="w-4 h-4 text-purple-400 ml-2" />
-          <select
-            value={activeModel.id}
-            onChange={(e) => setSelectedModelId(e.target.value)}
-            className="bg-transparent text-xs text-white font-semibold pr-4 py-1 focus:outline-none cursor-pointer max-w-xs truncate"
-          >
-            {models.map((m) => (
-              <option key={m.id} value={m.id} className="bg-[#10172A] text-slate-200">
-                {m.name} ({m.algorithm})
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+        }
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left 2 Cols: Form Input Panel */}
@@ -132,16 +126,16 @@ export const Predictions = () => {
 
         {/* Right Col: Prediction Result Showcase */}
         <div className="flex flex-col gap-5">
-          <div className="neu-card p-5 bg-gradient-to-br from-purple-950/40 via-[#151E32] to-[#10172A] border border-purple-500/40 flex flex-col justify-between shadow-2xl">
+          <div className="neu-card p-5 bg-gradient-to-br from-[#161F36] via-[#131B2E] to-[#0D1323] border border-purple-500/30 flex flex-col justify-between shadow-xl">
             <div>
-              <div className="flex items-center justify-between pb-3 border-b border-[#27334A]/80 mb-4">
+              <div className="flex items-center justify-between pb-3 border-b border-[#1F2A44] mb-4">
                 <div className="flex items-center gap-2">
                   <Zap className="w-4 h-4 text-emerald-400" />
                   <h3 className="font-bold text-white text-sm">Prediction Output</h3>
                 </div>
                 {latestPrediction && (
                   <span className="text-[10px] text-slate-400 font-mono">
-                    {latestPrediction.latency || '22ms'}
+                    {latestPrediction.latency || latestPrediction.latency_ms || '—'}
                   </span>
                 )}
               </div>
@@ -192,10 +186,10 @@ export const Predictions = () => {
                   )}
 
                   {/* Timestamp & Metadata */}
-                  <div className="text-[11px] text-slate-400 pt-2 border-t border-[#27334A] space-y-1">
-                    <div className="flex justify-between">
+                  <div className="text-[11px] text-slate-400 pt-2 border-t border-[#1F2A44] space-y-1">
+                    <div className="flex justify-between gap-2">
                       <span>Evaluated Model:</span>
-                      <strong className="text-slate-200">{latestPrediction.modelName}</strong>
+                      <strong className="text-slate-200 truncate">{latestPrediction.modelName || latestPrediction.model_name || activeModel.name}</strong>
                     </div>
                     <div className="flex justify-between">
                       <span>Timestamp:</span>
@@ -254,13 +248,13 @@ export const Predictions = () => {
               {predictions.map((p) => (
                 <tr key={p.id} className="hover:bg-slate-800/30 transition-colors">
                   <td className="p-3.5 font-mono text-slate-400">{p.timestamp}</td>
-                  <td className="p-3.5 font-semibold text-white">{p.modelName}</td>
-                  <td className="p-3.5 text-slate-400">{p.datasetName}</td>
-                  <td className="p-3.5 font-bold text-purple-300">{p.prediction}</td>
+                  <td className="p-3.5 font-semibold text-white">{p.modelName || p.model_name || '-'}</td>
+                  <td className="p-3.5 text-slate-400">{p.datasetName || p.dataset_name || '-'}</td>
+                  <td className="p-3.5 font-bold text-purple-300">{p.prediction ?? p.predicted_result}</td>
                   <td className="p-3.5 font-mono">
                     {p.confidence ? `${(p.confidence * 100).toFixed(1)}%` : '-'}
                   </td>
-                  <td className="p-3.5 font-mono text-slate-400">{p.latency || '21ms'}</td>
+                  <td className="p-3.5 font-mono text-slate-400">{p.latency || p.latency_ms || '-'}</td>
                   <td className="p-3.5">
                     <Badge variant="green" size="xs">Success</Badge>
                   </td>

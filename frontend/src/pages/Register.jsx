@@ -28,10 +28,10 @@ export const Register = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#0B1020] text-[#F8FAFC] flex items-center justify-center p-4 relative overflow-hidden">
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-96 h-96 bg-purple-600/15 rounded-full blur-3xl pointer-events-none" />
+    <div className="min-h-screen bg-[#090E1A] text-[#F8FAFC] flex items-center justify-center p-4 relative overflow-hidden">
+      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[28rem] h-[28rem] bg-purple-600/10 rounded-full blur-3xl pointer-events-none" />
 
-      <div className="w-full max-w-md bg-[#151E32] border border-[#27334A] rounded-2xl shadow-2xl p-8 relative z-10 flex flex-col gap-6">
+      <div className="w-full max-w-md bg-[#131B2E] border border-[#1F2A44] rounded-2xl shadow-2xl p-8 relative z-10 flex flex-col gap-6">
         <div className="flex flex-col items-center text-center gap-2">
           <div className="w-12 h-12 rounded-2xl bg-purple-600/20 border border-purple-500/40 flex items-center justify-center text-purple-400 shadow-glow-purple">
             <BrainCircuit className="w-7 h-7" />
