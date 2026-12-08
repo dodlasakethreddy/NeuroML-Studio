@@ -105,7 +105,7 @@ const Login = () => {
   `;
 
   return (
-    <div className="w-screen h-screen min-h-screen bg-[#111019] p-2 sm:p-3 lg:p-4 overflow-hidden">
+    <div className="w-screen h-screen min-h-screen bg-[#111019] overflow-hidden">
 
       <style>{`
         .neuroml-input:-webkit-autofill,
@@ -128,10 +128,6 @@ const Login = () => {
         min-h-0
         grid grid-cols-1 lg:grid-cols-2
         bg-[#211e2c]
-        rounded-2xl
-        border border-[#383148]
-        ring-1 ring-white/[0.04]
-        shadow-[0_24px_80px_rgba(0,0,0,0.65)]
         overflow-hidden
       ">
 
@@ -145,9 +141,6 @@ const Login = () => {
             className="
               relative w-full h-full
               rounded-xl overflow-hidden
-              border border-white/15
-              ring-1 ring-purple-400/15
-              shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]
               bg-cover bg-center
             "
             style={{
@@ -266,24 +259,14 @@ const Login = () => {
         ====================================== */}
 
         <div className="
-          flex justify-center
+          flex items-center justify-center
           w-full h-full min-h-0
-          px-4 sm:px-10 lg:px-12 xl:px-16
+          px-6 sm:px-12 lg:px-14 xl:px-20
           py-6
-          lg:border-l lg:border-[#322c40]
           overflow-y-auto
         ">
 
-          <div className="
-            my-auto
-            w-full max-w-[430px] shrink-0
-            rounded-2xl
-            bg-[#272335]/85
-            border border-[#3d364d]
-            ring-1 ring-white/[0.04]
-            shadow-[0_18px_50px_rgba(0,0,0,0.45)]
-            p-6 sm:p-8
-          ">
+          <div className="w-full max-w-[410px] shrink-0">
 
             {/* MOBILE BRAND */}
             <Link
