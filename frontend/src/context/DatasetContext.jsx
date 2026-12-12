@@ -52,6 +52,7 @@ export const DatasetProvider = ({ children }) => {
   const [selectedModelId, setSelectedModelId] = useState(null);
   const [trainingHistory, setTrainingHistory] = useState([]);
   const [predictions, setPredictions] = useState([]);
+  const [preprocessingConfigs, setPreprocessingConfigs] = useState({});
   const [isLoading, setIsLoading] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [fetchError, setFetchError] = useState(null);
@@ -164,6 +165,7 @@ export const DatasetProvider = ({ children }) => {
       setSelectedModelId(null);
       setTrainingHistory([]);
       setPredictions([]);
+      setPreprocessingConfigs({});
       setFetchError(null);
       setIsLoading(false);
       setIsSyncing(false);
@@ -180,6 +182,11 @@ export const DatasetProvider = ({ children }) => {
       setSelectedModelId(cachedMods[0]?.id || null);
       setTrainingHistory(Array.isArray(cached.trainingHistory) ? cached.trainingHistory : []);
       setPredictions(Array.isArray(cached.predictions) ? cached.predictions : []);
+      setPreprocessingConfigs(
+        cached.preprocessingConfigs && typeof cached.preprocessingConfigs === 'object'
+          ? cached.preprocessingConfigs
+          : {}
+      );
       setIsLoading(false);
       refreshData({ silent: true });
     } else {
@@ -250,6 +257,13 @@ export const DatasetProvider = ({ children }) => {
         if (selectedDatasetId === id) {
           setSelectedDatasetId(next[0]?.id || null);
         }
+        return next;
+      });
+      setPreprocessingConfigs((prev) => {
+        if (!prev[id]) return prev;
+        const next = { ...prev };
+        delete next[id];
+        writeWorkspaceCache(user?.id, { preprocessingConfigs: next });
         return next;
       });
       // Refresh models because deleting a dataset cascades to its associated models
@@ -412,6 +426,7 @@ export const DatasetProvider = ({ children }) => {
     setSelectedModelId(null);
     setTrainingHistory([]);
     setPredictions([]);
+    setPreprocessingConfigs({});
     addToast({ type: 'info', message: 'Local cache cleared.' });
   };
 
@@ -424,8 +439,29 @@ export const DatasetProvider = ({ children }) => {
     setSelectedModelId(null);
     setTrainingHistory([]);
     setPredictions([]);
+    setPreprocessingConfigs({});
     return result;
   };
+
+  const savePreprocessingConfig = useCallback(
+    (datasetId, config) => {
+      if (!datasetId) return;
+      setPreprocessingConfigs((prev) => {
+        const next = {
+          ...prev,
+          [datasetId]: { ...config, savedAt: new Date().toISOString() },
+        };
+        writeWorkspaceCache(user?.id, { preprocessingConfigs: next });
+        return next;
+      });
+    },
+    [user?.id]
+  );
+
+  const getPreprocessingConfig = useCallback(
+    (datasetId) => (datasetId ? preprocessingConfigs[datasetId] || null : null),
+    [preprocessingConfigs]
+  );
 
   return (
     <DatasetContext.Provider
@@ -455,6 +491,9 @@ export const DatasetProvider = ({ children }) => {
         makePrediction,
         makeBatchPrediction,
         deletePrediction,
+        preprocessingConfigs,
+        savePreprocessingConfig,
+        getPreprocessingConfig,
         resetToSampleData,
         clearAllCloudData,
       }}

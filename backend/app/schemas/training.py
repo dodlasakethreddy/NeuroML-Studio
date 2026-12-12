@@ -11,6 +11,11 @@ class TrainingRequest(BaseModel):
     test_size: float = Field(default=0.2, ge=0.05, le=0.5)
     random_state: int = Field(default=42)
     hyperparameters: Optional[Dict[str, Dict[str, Any]]] = Field(default_factory=dict)
+    missing_values: str = Field(default="median", description="mean, median, mode, drop, or constant")
+    remove_duplicates: bool = Field(default=False)
+    encoding: str = Field(default="one_hot", description="one_hot or label")
+    scaling: str = Field(default="standard", description="standard, minmax, robust, or none")
+    balance_classes: bool = Field(default=False, description="Apply class balancing for imbalanced classification")
 
 class TrainingJobResponse(BaseModel):
     job_id: str

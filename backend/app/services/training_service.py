@@ -99,16 +99,24 @@ class TrainingService:
             # Drop rows where target is NaN
             df = df.dropna(subset=[req.target_column])
 
-            # 4. Separate X and y
-            y = df[req.target_column]
-            
-            # 5. Validate selected features
+            # 4. Validate selected features and apply preprocessing row filters
             features = [f for f in req.selected_features if f in df.columns and f != req.target_column]
             if not features:
                 features = [col for col in df.columns if col != req.target_column]
             if not features:
                 raise ValueError("No valid features selected for training.")
 
+            if getattr(req, "remove_duplicates", False):
+                df = df.drop_duplicates(subset=features + [req.target_column])
+
+            missing_strategy = (getattr(req, "missing_values", "median") or "median").lower()
+            if missing_strategy == "drop":
+                df = df.dropna(subset=features + [req.target_column])
+
+            if len(df) < 4:
+                raise ValueError("Not enough rows remain after duplicate/missing-value removal for training.")
+
+            y = df[req.target_column]
             X = df[features]
 
             # 6. Detect numerical and categorical columns
@@ -204,18 +212,36 @@ class TrainingService:
 
             trained_results = []
 
+            encoding_method = getattr(req, "encoding", "one_hot") or "one_hot"
+            scaling_method = getattr(req, "scaling", "standard") or "standard"
+            balance_classes = bool(getattr(req, "balance_classes", False)) and is_classification
+
+            xgb_scale_pos_weight = 1.0
+            if balance_classes and label_encoder is not None and len(label_encoder.classes_) == 2:
+                neg_count = int((y_train_fit == 0).sum())
+                pos_count = int((y_train_fit == 1).sum())
+                if pos_count > 0 and neg_count > 0:
+                    xgb_scale_pos_weight = round(neg_count / pos_count, 4)
+
             # 8-12. Loop through selected algorithms
             for algo_identifier in req.algorithms:
                 start_time = time.time()
-                algo_params = (req.hyperparameters or {}).get(algo_identifier, {})
+                algo_params = dict((req.hyperparameters or {}).get(algo_identifier, {}))
 
-                # 8. Build preprocessor for this pipeline
+                if balance_classes:
+                    algo_key = algo_identifier.strip().lower()
+                    if "xgboost" in algo_key:
+                        algo_params.setdefault("scale_pos_weight", xgb_scale_pos_weight)
+                    elif any(k in algo_key for k in ("logistic", "decision", "random_forest", "random forest", "svc", "svm", "support")):
+                        algo_params.setdefault("class_weight", "balanced")
+
+                # 8. Build preprocessor for this pipeline using user's preprocessing recipe
                 preprocessor = build_preprocessor(
                     numerical_cols=num_cols,
                     categorical_cols=cat_cols,
-                    missing_strategy="median",
-                    encoding_method="one_hot",
-                    scaling_method="standard"
+                    missing_strategy=missing_strategy,
+                    encoding_method=encoding_method,
+                    scaling_method=scaling_method,
                 )
 
                 # 9. Initialize algorithm estimator
@@ -271,6 +297,14 @@ class TrainingService:
                 )
                 metrics["hyperparameters"] = algo_params
                 metrics["training_duration"] = duration_str
+                metrics["preprocessing"] = {
+                    "missing_values": missing_strategy,
+                    "remove_duplicates": bool(getattr(req, "remove_duplicates", False)),
+                    "encoding": encoding_method,
+                    "scaling": scaling_method,
+                    "test_size": req.test_size,
+                    "balance_classes": balance_classes,
+                }
 
                 # 12. Serialize full fitted pipeline + preprocessing artifact and upload to Supabase Storage
                 model_id = str(uuid.uuid4())

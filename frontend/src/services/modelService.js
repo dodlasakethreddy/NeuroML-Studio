@@ -84,6 +84,12 @@ export const modelService = {
     const rawAlgorithms = config.algorithms || [];
     const algorithms = rawAlgorithms.map((a) => (typeof a === 'string' ? a : (a.id || a.name)));
     const hyperparameters = config.hyperparameters || {};
+    const testSize = config.testSize ?? config.test_size ?? 0.2;
+    const missingValues = config.missingValues || config.missing_values || 'median';
+    const removeDuplicates = config.removeDuplicates ?? config.remove_duplicates ?? false;
+    const encoding = config.encoding || 'one_hot';
+    const scaling = config.scaling || 'standard';
+    const balanceClasses = Boolean(config.balanceClasses ?? config.balance_classes ?? false);
 
     if (onProgress) {
       onProgress({ percent: 10, stage: 'Queuing job...', log: `Dispatched ${algorithms.length} algorithm pipelines to background queue...` });
@@ -95,9 +101,14 @@ export const modelService = {
       target_column: targetColumn,
       selected_features: selectedFeatures,
       algorithms,
-      test_size: 0.2,
+      test_size: testSize,
       random_state: 42,
       hyperparameters,
+      missing_values: missingValues,
+      remove_duplicates: removeDuplicates,
+      encoding,
+      scaling,
+      balance_classes: balanceClasses,
     });
 
     const jobId = startRes.job_id || startRes.id;

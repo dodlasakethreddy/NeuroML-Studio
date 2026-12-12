@@ -10,6 +10,7 @@ import {
   Target,
   Layers,
   SlidersHorizontal,
+  Scale,
 } from 'lucide-react';
 import { useDataset } from '../context/DatasetContext';
 import AlgorithmCard from '../components/models/AlgorithmCard';
@@ -29,6 +30,7 @@ export const ModelTraining = () => {
     selectedDataset,
     setSelectedDatasetId,
     setSelectedModelId,
+    getPreprocessingConfig,
     trainModels,
     addToast,
   } = useDataset();
@@ -38,6 +40,7 @@ export const ModelTraining = () => {
   const [selectedFeatures, setSelectedFeatures] = useState([]);
   const [selectedAlgorithms, setSelectedAlgorithms] = useState([]);
   const [hyperparameters, setHyperparameters] = useState({});
+  const [balanceClasses, setBalanceClasses] = useState(false);
   const [activeParamModalAlgo, setActiveParamModalAlgo] = useState(null);
 
   const [isTraining, setIsTraining] = useState(false);
@@ -65,24 +68,40 @@ export const ModelTraining = () => {
     setHyperparameters(buildDefaultHyperparams(pool));
   };
 
+  const savedPreproc = selectedDataset ? getPreprocessingConfig(selectedDataset.id) : null;
+  const activeTrainPct = savedPreproc?.trainSplit || 80;
+  const activeTestSize = Number(((100 - activeTrainPct) / 100).toFixed(2));
+  const activeMissingValues = savedPreproc?.missingValues || 'median';
+  const activeRemoveDuplicates = savedPreproc?.removeDuplicates ?? false;
+  const activeEncoding = savedPreproc?.encoding || 'one_hot';
+  const activeScaling = savedPreproc?.scaling || 'standard';
+
   useEffect(() => {
     if (selectedDataset) {
+      const cols = selectedDataset.columnsList || [];
+      const preproc = getPreprocessingConfig(selectedDataset.id);
       const target =
+        (preproc?.targetColumn && cols.some((c) => c.name === preproc.targetColumn) && preproc.targetColumn) ||
         selectedDataset.target ||
-        selectedDataset.columnsList?.[selectedDataset.columnsList.length - 1]?.name ||
+        cols[cols.length - 1]?.name ||
         'Target';
       setTargetColumn(target);
 
-      const targetMeta = selectedDataset.columnsList?.find((c) => c.name === target);
+      const targetMeta = cols.find((c) => c.name === target);
       const type = targetMeta
         ? inferProblemType(targetMeta, selectedDataset.rows || 0)
         : selectedDataset.type || 'Classification';
       applyProblemType(type, false);
 
-      const feats = selectedDataset.columnsList
-        ? selectedDataset.columnsList.filter((c) => c.name !== target).map((c) => c.name)
-        : [];
-      setSelectedFeatures(feats);
+      if (preproc?.selectedFeatures?.length) {
+        const validSaved = preproc.selectedFeatures.filter(
+          (name) => name !== target && cols.some((c) => c.name === name)
+        );
+        setSelectedFeatures(validSaved);
+      } else {
+        const feats = cols.filter((c) => c.name !== target).map((c) => c.name);
+        setSelectedFeatures(feats);
+      }
     }
   }, [selectedDataset]);
 
@@ -179,6 +198,7 @@ export const ModelTraining = () => {
     setTrainingLogs([
       `[INIT] Training pipeline started for dataset: ${selectedDataset.name}`,
       `[TASK] Mode: ${algosToRun.length === currentAvailableAlgos.length ? 'AutoML Full Benchmark' : 'Custom Pipeline'} | ${problemType} | Target: ${targetColumn}`,
+      `[PREPROC] Impute=${activeMissingValues}, Dedup=${activeRemoveDuplicates}, Encode=${activeEncoding}, Scale=${activeScaling}, Split=${activeTrainPct}/${100 - activeTrainPct}${problemType === 'Classification' && balanceClasses ? ' | Class Balancing=ON' : ''}`,
       `[FEATURES] ${selectedFeatures.length} input columns selected`,
       `[QUEUE] Dispatching ${algosToRun.length} algorithms to worker...`,
     ]);
@@ -192,6 +212,12 @@ export const ModelTraining = () => {
           features: selectedFeatures,
           algorithms: algosToRun,
           hyperparameters,
+          testSize: activeTestSize,
+          missingValues: activeMissingValues,
+          removeDuplicates: activeRemoveDuplicates,
+          encoding: activeEncoding,
+          scaling: activeScaling,
+          balanceClasses: problemType === 'Classification' ? balanceClasses : false,
         },
         (progressEvent) => {
           setTrainingProgress(progressEvent);
@@ -351,6 +377,38 @@ export const ModelTraining = () => {
                   </select>
                 </div>
               </div>
+
+              {problemType === 'Classification' && (
+                <div className="mt-4 p-3.5 rounded-xl bg-[#0D1323] border border-[#1F2A44] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-start gap-2.5">
+                    <Scale className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-white">Balance Imbalanced Classes</span>
+                        <Badge variant="purple" size="xs">Fraud / Rare Events</Badge>
+                      </div>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        Applies <code className="text-purple-300">class_weight="balanced"</code> and XGBoost{' '}
+                        <code className="text-purple-300">scale_pos_weight</code> to improve minority-class recall.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setBalanceClasses((prev) => !prev)}
+                    aria-pressed={balanceClasses}
+                    className={`w-12 h-6 rounded-full transition-colors relative p-0.5 shrink-0 ${
+                      balanceClasses ? 'bg-purple-600' : 'bg-[#131B2E] border border-[#27334A]'
+                    }`}
+                  >
+                    <div
+                      className={`w-5 h-5 rounded-full bg-white transition-transform ${
+                        balanceClasses ? 'translate-x-6' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Step 2: Feature Selection */}
@@ -472,8 +530,31 @@ export const ModelTraining = () => {
                 </div>
                 <div className="flex items-center justify-between py-1.5 border-b border-[#1F2A44]/60">
                   <span className="text-slate-400">Train / Test Split</span>
-                  <span className="font-mono text-slate-200">80% / 20%</span>
+                  <span className="font-mono text-slate-200">
+                    {activeTrainPct}% / {100 - activeTrainPct}%
+                  </span>
                 </div>
+                <div className="flex items-center justify-between py-1.5 border-b border-[#1F2A44]/60">
+                  <span className="text-slate-400">Preprocessing Recipe</span>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/preprocessing')}
+                    className="text-right font-semibold text-purple-300 hover:text-purple-200 underline-offset-2 hover:underline"
+                    title="Customize preprocessing recipe"
+                  >
+                    {savedPreproc
+                      ? `${activeMissingValues} • ${activeEncoding} • ${activeScaling}`
+                      : 'Default (click to edit)'}
+                  </button>
+                </div>
+                {problemType === 'Classification' && (
+                  <div className="flex items-center justify-between py-1.5 border-b border-[#1F2A44]/60">
+                    <span className="text-slate-400">Class Balancing</span>
+                    <span className={`font-semibold ${balanceClasses ? 'text-emerald-400' : 'text-slate-400'}`}>
+                      {balanceClasses ? 'Balanced Weights' : 'Off (Standard)'}
+                    </span>
+                  </div>
+                )}
                 <div className="flex items-center justify-between py-1.5">
                   <span className="text-slate-400">Explainability</span>
                   <span className="text-emerald-400 font-semibold">Feature Importance + ROC</span>
