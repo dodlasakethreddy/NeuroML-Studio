@@ -14,10 +14,13 @@ import {
   RefreshCw,
   ArrowUpDown,
   X,
+  LayoutGrid,
+  Table as TableIcon,
 } from 'lucide-react';
 import { useDataset } from '../context/DatasetContext';
 import modelService from '../services/modelService';
 import PageHeader from '../components/layout/PageHeader';
+import ModelCard from '../components/models/ModelCard';
 import FeatureImportanceChart from '../components/charts/FeatureImportanceChart';
 import Modal from '../components/common/Modal';
 import Button from '../components/common/Button';
@@ -28,6 +31,7 @@ export const SavedModels = () => {
   const navigate = useNavigate();
   const {
     models,
+    selectedModelId,
     setSelectedModelId,
     deleteModel,
     addToast,
@@ -36,6 +40,7 @@ export const SavedModels = () => {
     refreshData,
   } = useDataset();
 
+  const [viewMode, setViewMode] = useState('grid'); // 'grid' or 'table'
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
   const [datasetFilter, setDatasetFilter] = useState('all');
@@ -239,6 +244,29 @@ export const SavedModels = () => {
               <option value="name">Name (A–Z)</option>
             </select>
           </div>
+
+          <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-xl border border-[#27334A]">
+            <button
+              type="button"
+              onClick={() => setViewMode('grid')}
+              className={`p-1.5 rounded-lg transition-colors ${
+                viewMode === 'grid' ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
+              }`}
+              title="Grid View"
+            >
+              <LayoutGrid className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('table')}
+              className={`p-1.5 rounded-lg transition-colors ${
+                viewMode === 'table' ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
+              }`}
+              title="Table View"
+            >
+              <TableIcon className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -277,8 +305,23 @@ export const SavedModels = () => {
             </Button>
           )}
         </div>
+      ) : viewMode === 'grid' ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {sortedModels.map((m) => (
+            <ModelCard
+              key={m.id}
+              model={m}
+              isSelected={selectedModelId === m.id}
+              onSelect={() => setSelectedModelId(m.id)}
+              onInspect={() => setModelToView(m)}
+              onPredict={() => handleUseForPrediction(m)}
+              onDownload={() => handleDownloadModel(m)}
+              onDelete={() => setModelToDelete(m)}
+            />
+          ))}
+        </div>
       ) : (
-        <div className="rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 overflow-hidden">
+        <div className="neu-card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead className="bg-[#0D1323] border-b border-[#1F2A44] text-slate-400 font-semibold uppercase text-[10px]">
