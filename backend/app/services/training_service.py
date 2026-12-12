@@ -6,6 +6,7 @@ import logging
 from datetime import datetime, timezone
 from typing import List, Dict, Any, Optional
 import pandas as pd
+import numpy as np
 import joblib
 from fastapi import HTTPException
 from sqlalchemy.orm import Session, joinedload
@@ -332,26 +333,48 @@ class TrainingService:
             top_candidates = []
             evaluated_entries: List[Dict[str, Any]] = []
 
+            # Fit preprocessor ONCE across the training split instead of repeating for every algorithm
+            preprocessor = build_preprocessor(
+                numerical_cols=num_cols,
+                categorical_cols=cat_cols,
+                missing_strategy=missing_strategy,
+                encoding_method=encoding_method,
+                scaling_method=scaling_method,
+            )
+            X_train_proc = preprocessor.fit_transform(X_train)
+            X_test_proc = preprocessor.transform(X_test)
+            if hasattr(X_train_proc, "toarray"):
+                X_train_proc = X_train_proc.toarray()
+            if hasattr(X_test_proc, "toarray"):
+                X_test_proc = X_test_proc.toarray()
+
+            # Precompute bounded subsample for O(n^2) kernel SVM/SVR on large datasets
+            X_train_svm, y_train_svm = X_train_proc, y_train_fit
+            if len(X_train_proc) > 3500:
+                try:
+                    strat_arg = y_train_fit if (is_classification and len(np.unique(y_train_fit)) > 1) else None
+                    X_train_svm, _, y_train_svm, _ = train_test_split(
+                        X_train_proc,
+                        y_train_fit,
+                        train_size=3500,
+                        random_state=req.random_state,
+                        stratify=strat_arg,
+                    )
+                except Exception:
+                    X_train_svm = X_train_proc[:3500]
+                    y_train_svm = y_train_fit[:3500]
+
             # 8-12. Loop through selected algorithms
             for algo_identifier in req.algorithms:
                 start_time = time.time()
                 algo_params = dict((req.hyperparameters or {}).get(algo_identifier, {}))
+                algo_key = algo_identifier.strip().lower()
 
                 if balance_classes:
-                    algo_key = algo_identifier.strip().lower()
                     if "xgboost" in algo_key:
                         algo_params.setdefault("scale_pos_weight", xgb_scale_pos_weight)
                     elif any(k in algo_key for k in ("logistic", "decision", "random_forest", "random forest", "svc", "svm", "support")):
                         algo_params.setdefault("class_weight", "balanced")
-
-                # 8. Build preprocessor for this pipeline using user's preprocessing recipe
-                preprocessor = build_preprocessor(
-                    numerical_cols=num_cols,
-                    categorical_cols=cat_cols,
-                    missing_strategy=missing_strategy,
-                    encoding_method=encoding_method,
-                    scaling_method=scaling_method,
-                )
 
                 # 9. Initialize algorithm estimator
                 estimator = create_model(
@@ -360,23 +383,29 @@ class TrainingService:
                     hyperparameters=algo_params
                 )
 
-                # Assemble unified Scikit-Learn Pipeline
+                # 10. Train estimator directly on pre-transformed features
+                is_svm_algo = algo_key in (
+                    "svc", "svm", "support vector machine", "support_vector_machine",
+                    "svr", "support_vector_regressor", "support vector regressor",
+                )
+                if is_svm_algo and len(X_train_proc) > 3500:
+                    estimator.fit(X_train_svm, y_train_svm)
+                else:
+                    estimator.fit(X_train_proc, y_train_fit)
+
+                # Assemble fitted Pipeline for unified inference & artifact serialization
                 full_pipeline = Pipeline(steps=[
                     ("preprocessor", preprocessor),
                     ("model", estimator)
                 ])
 
-                # 10. Train model with encoded target
-                full_pipeline.fit(X_train, y_train_fit)
+                # 11. Evaluate estimator on pre-transformed test split
+                y_pred = estimator.predict(X_test_proc)
 
-                # 11. Evaluate model
-                y_pred = full_pipeline.predict(X_test)
-                
-                # Check for prediction probabilities if classification
                 y_prob = None
-                if is_classification and hasattr(full_pipeline, "predict_proba"):
+                if is_classification and hasattr(estimator, "predict_proba"):
                     try:
-                        y_prob = full_pipeline.predict_proba(X_test)
+                        y_prob = estimator.predict_proba(X_test_proc)
                     except Exception:
                         y_prob = None
 
@@ -401,9 +430,10 @@ class TrainingService:
                 else:
                     metrics = evaluate_regression(y_test, y_pred)
 
-                metrics["feature_importance"] = compute_feature_importance(
-                    full_pipeline, X_test, y_test, features
-                )
+                if not use_top_k:
+                    metrics["feature_importance"] = compute_feature_importance(
+                        full_pipeline, X_test, y_test, features
+                    )
                 metrics["hyperparameters"] = algo_params
                 metrics["training_duration"] = duration_str
                 metrics["preprocessing"] = {
@@ -472,6 +502,9 @@ class TrainingService:
 
             if use_top_k:
                 for _, algo_identifier, full_pipeline, metrics, algo_params, duration_str, eval_summary in top_candidates:
+                    metrics["feature_importance"] = compute_feature_importance(
+                        full_pipeline, X_test, y_test, features
+                    )
                     saved_info = TrainingService._persist_trained_model(
                         db=db,
                         user_id=user_id,

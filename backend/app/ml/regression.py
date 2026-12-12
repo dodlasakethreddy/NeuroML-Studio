@@ -1,3 +1,4 @@
+import os
 from typing import Dict, Any
 from sklearn.linear_model import LinearRegression, Ridge, Lasso
 from sklearn.preprocessing import PolynomialFeatures
@@ -6,6 +7,9 @@ from sklearn.tree import DecisionTreeRegressor
 from sklearn.ensemble import RandomForestRegressor, GradientBoostingRegressor
 from sklearn.svm import SVR
 import xgboost as xgb
+
+def _worker_jobs() -> int:
+    return min(4, max(1, os.cpu_count() or 2))
 
 def _parse_bool(val: Any, default: bool = True) -> bool:
     if isinstance(val, bool):
@@ -56,14 +60,14 @@ def get_random_forest_regressor(params: Dict[str, Any]) -> RandomForestRegressor
         max_depth=max_depth,
         min_samples_split=min_samples_split,
         random_state=42,
-        n_jobs=1
+        n_jobs=_worker_jobs()
     )
 
 def get_svr(params: Dict[str, Any]) -> SVR:
     c_val = float(params.get("C", 1.0))
     epsilon = float(params.get("epsilon", 0.1))
     kernel = str(params.get("kernel", "rbf"))
-    return SVR(C=c_val, epsilon=epsilon, kernel=kernel)
+    return SVR(C=c_val, epsilon=epsilon, kernel=kernel, cache_size=500, tol=1e-3, max_iter=2000)
 
 def get_gradient_boosting_regressor(params: Dict[str, Any]) -> GradientBoostingRegressor:
     n_estimators = int(params.get("n_estimators", 100))
@@ -73,6 +77,9 @@ def get_gradient_boosting_regressor(params: Dict[str, Any]) -> GradientBoostingR
         n_estimators=n_estimators,
         learning_rate=learning_rate,
         max_depth=max_depth,
+        n_iter_no_change=5,
+        validation_fraction=0.1,
+        tol=1e-3,
         random_state=42
     )
 
@@ -86,6 +93,7 @@ def get_xgboost_regressor(params: Dict[str, Any]) -> xgb.XGBRegressor:
         learning_rate=learning_rate,
         max_depth=max_depth,
         subsample=subsample,
-        n_jobs=1,
+        tree_method="hist",
+        n_jobs=_worker_jobs(),
         random_state=42
     )

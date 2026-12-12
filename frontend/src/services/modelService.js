@@ -120,8 +120,9 @@ export const modelService = {
 
     // Polling loop
     let attempts = 0;
-    const maxAttempts = 120;
+    const maxAttempts = 180;
     let jobDetails = null;
+    let jobCompleted = false;
 
     while (attempts < maxAttempts) {
       await new Promise((resolve) => setTimeout(resolve, 1200));
@@ -140,6 +141,7 @@ export const modelService = {
       }
 
       if (status === 'completed') {
+        jobCompleted = true;
         if (onProgress) {
           onProgress({ percent: 100, stage: 'Completed', log: 'All models trained and evaluated successfully!' });
         }
@@ -149,6 +151,10 @@ export const modelService = {
       if (status === 'failed') {
         throw new Error(jobDetails.error_message || 'Training job encountered an execution error.');
       }
+    }
+
+    if (!jobCompleted) {
+      throw new Error('Training job timed out while waiting for the worker. Please check Training History or retry.');
     }
 
     // Retrieve models for this completed job or user models

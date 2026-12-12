@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Cpu,
@@ -11,6 +11,8 @@ import {
   Layers,
   SlidersHorizontal,
   Scale,
+  AlertTriangle,
+  AlertCircle,
 } from 'lucide-react';
 import { useDataset } from '../context/DatasetContext';
 import AlgorithmCard from '../components/models/AlgorithmCard';
@@ -22,6 +24,23 @@ import Button from '../components/common/Button';
 import Badge from '../components/common/Badge';
 import { ALGORITHMS } from '../utils/constants';
 import { inferProblemType } from '../services/datasetService';
+
+const ID_NAME_REGEX = /^(id|.*_id|.*id$|transaction_?id|card_?(num|number)|timestamp|date|datetime|uuid)$/i;
+
+const detectIdLikeColumns = (columnsList = [], totalRows = 0, targetColumn = '') => {
+  if (!Array.isArray(columnsList) || totalRows < 20) return [];
+  return columnsList
+    .filter((col) => {
+      if (!col?.name || col.name === targetColumn) return false;
+      const unique = Number(col.unique ?? 0);
+      const ratio = unique / Math.max(totalRows, 1);
+      const isCategorical = (col.type || '').toLowerCase() !== 'numeric';
+      if (isCategorical && ratio >= 0.85) return true;
+      if (ID_NAME_REGEX.test(col.name) && ratio >= 0.5) return true;
+      return false;
+    })
+    .map((c) => c.name);
+};
 
 export const ModelTraining = () => {
   const navigate = useNavigate();
@@ -47,6 +66,7 @@ export const ModelTraining = () => {
   const [trainingComplete, setTrainingComplete] = useState(false);
   const [trainingProgress, setTrainingProgress] = useState(null);
   const [trainingLogs, setTrainingLogs] = useState([]);
+  const [trainingError, setTrainingError] = useState(null);
   const [lastTrainedModels, setLastTrainedModels] = useState([]);
   const [lastLeaderboard, setLastLeaderboard] = useState([]);
 
@@ -103,8 +123,19 @@ export const ModelTraining = () => {
         const feats = cols.filter((c) => c.name !== target).map((c) => c.name);
         setSelectedFeatures(feats);
       }
+      setTrainingError(null);
     }
-  }, [selectedDataset]);
+  }, [selectedDataset?.id]);
+
+  const idLikeColumns = useMemo(
+    () => detectIdLikeColumns(selectedDataset?.columnsList, selectedDataset?.rows || 0, targetColumn),
+    [selectedDataset, targetColumn]
+  );
+
+  const selectedIdLikeColumns = useMemo(
+    () => idLikeColumns.filter((name) => selectedFeatures.includes(name)),
+    [idLikeColumns, selectedFeatures]
+  );
 
   const handleTargetChange = (newTarget) => {
     setTargetColumn(newTarget);
@@ -196,6 +227,7 @@ export const ModelTraining = () => {
 
     setLastTrainedModels([]);
     setLastLeaderboard([]);
+    setTrainingError(null);
     setIsTraining(true);
     setTrainingComplete(false);
     setTrainingProgress({ percent: 8, stage: 'Preparing training job...' });
@@ -247,6 +279,7 @@ export const ModelTraining = () => {
       ]);
     } catch (err) {
       setTrainingLogs((prev) => [...prev, `[ERROR] Training interrupted: ${err.message}`]);
+      setTrainingError(err.message || 'Training failed. Please check your configuration and retry.');
       setIsTraining(false);
     } finally {
       setIsTraining(false);
@@ -301,6 +334,26 @@ export const ModelTraining = () => {
           )}
         </div>
       </div>
+
+      {/* Error Alert Banner if last run failed */}
+      {trainingError && !isTraining && !trainingComplete && (
+        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/35 flex items-start justify-between gap-3 text-xs">
+          <div className="flex items-start gap-2.5">
+            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+            <div>
+              <div className="font-bold text-rose-300">Training Failed</div>
+              <p className="text-slate-300 mt-0.5">{trainingError}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setTrainingError(null)}
+            className="text-slate-400 hover:text-white text-xs font-semibold shrink-0"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Training In Progress / Completion View */}
       {isTraining || trainingComplete ? (
@@ -413,11 +466,11 @@ export const ModelTraining = () => {
                     onClick={() => setBalanceClasses((prev) => !prev)}
                     aria-pressed={balanceClasses}
                     className={`w-12 h-6 rounded-full transition-colors relative p-0.5 shrink-0 ${
-                      balanceClasses ? 'bg-purple-600' : 'bg-[#131B2E] border border-[#27334A]'
+                      balanceClasses ? 'bg-purple-600' : 'bg-slate-600/40 border border-[#27334A]'
                     }`}
                   >
                     <div
-                      className={`w-5 h-5 rounded-full bg-white transition-transform ${
+                      className={`w-5 h-5 rounded-full bg-white shadow-sm transition-transform ${
                         balanceClasses ? 'translate-x-6' : 'translate-x-0'
                       }`}
                     />
@@ -444,6 +497,41 @@ export const ModelTraining = () => {
                   {selectedFeatures.length} Active
                 </Badge>
               </div>
+
+              {selectedIdLikeColumns.length > 0 && (
+                <div className="mb-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                  <div className="flex items-start gap-2.5">
+                    <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                    <div>
+                      <span className="font-bold text-amber-300">
+                        ID/Timestamp column(s) included:
+                      </span>{' '}
+                      <span className="text-slate-300 font-mono">
+                        {selectedIdLikeColumns.join(', ')}
+                      </span>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        Excluding unique identifiers speeds up training and prevents overfitting.
+                      </p>
+                    </div>
+                  </div>
+                  <Button
+                    variant="secondary"
+                    size="xs"
+                    onClick={() => {
+                      setSelectedFeatures((prev) =>
+                        prev.filter((name) => !idLikeColumns.includes(name))
+                      );
+                      addToast({
+                        type: 'info',
+                        message: `Excluded ${selectedIdLikeColumns.length} ID/timestamp column(s).`,
+                      });
+                    }}
+                    className="shrink-0 border-amber-500/40 text-amber-300 hover:bg-amber-500/20"
+                  >
+                    Exclude ID Columns ({selectedIdLikeColumns.length})
+                  </Button>
+                </div>
+              )}
 
               <ColumnSelector
                 columns={selectedDataset.columnsList || []}

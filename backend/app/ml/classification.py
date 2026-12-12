@@ -1,3 +1,4 @@
+import os
 from typing import Dict, Any
 from sklearn.linear_model import LogisticRegression
 from sklearn.neighbors import KNeighborsClassifier
@@ -8,6 +9,9 @@ from sklearn.naive_bayes import GaussianNB
 # pyrefly: ignore[missing-import]
 import xgboost as xgb
 
+def _worker_jobs() -> int:
+    return min(4, max(1, os.cpu_count() or 2))
+
 def get_logistic_regression(params: Dict[str, Any]) -> LogisticRegression:
     c_val = float(params.get("C", 1.0))
     max_iter = int(params.get("max_iter", 200))
@@ -17,6 +21,7 @@ def get_logistic_regression(params: Dict[str, Any]) -> LogisticRegression:
         C=c_val,
         max_iter=max_iter,
         solver=solver,
+        tol=1e-3,
         class_weight=class_weight,
         random_state=42,
     )
@@ -25,7 +30,7 @@ def get_knn(params: Dict[str, Any]) -> KNeighborsClassifier:
     n_neighbors = int(params.get("n_neighbors", 5))
     weights = str(params.get("weights", "uniform"))
     metric = str(params.get("metric", "minkowski"))
-    return KNeighborsClassifier(n_neighbors=n_neighbors, weights=weights, metric=metric)
+    return KNeighborsClassifier(n_neighbors=n_neighbors, weights=weights, metric=metric, n_jobs=_worker_jobs())
 
 def get_decision_tree_classifier(params: Dict[str, Any]) -> DecisionTreeClassifier:
     max_depth = params.get("max_depth")
@@ -57,7 +62,7 @@ def get_random_forest_classifier(params: Dict[str, Any]) -> RandomForestClassifi
         criterion=criterion,
         class_weight=class_weight,
         random_state=42,
-        n_jobs=1
+        n_jobs=_worker_jobs()
     )
 
 def get_svc(params: Dict[str, Any]) -> SVC:
@@ -65,8 +70,18 @@ def get_svc(params: Dict[str, Any]) -> SVC:
     kernel = str(params.get("kernel", "rbf"))
     gamma = str(params.get("gamma", "scale"))
     class_weight = params.get("class_weight")
-    # probability=True is essential for predicting class probabilities
-    return SVC(C=c_val, kernel=kernel, gamma=gamma, class_weight=class_weight, probability=True, random_state=42)
+    # probability=True is essential for predicting class probabilities; cache_size/tol/max_iter keep it fast
+    return SVC(
+        C=c_val,
+        kernel=kernel,
+        gamma=gamma,
+        class_weight=class_weight,
+        probability=True,
+        cache_size=500,
+        tol=1e-3,
+        max_iter=2000,
+        random_state=42,
+    )
 
 def get_gaussian_nb(params: Dict[str, Any]) -> GaussianNB:
     var_smoothing = float(params.get("var_smoothing", 1e-9))
@@ -80,6 +95,9 @@ def get_gradient_boosting_classifier(params: Dict[str, Any]) -> GradientBoosting
         n_estimators=n_estimators,
         learning_rate=learning_rate,
         max_depth=max_depth,
+        n_iter_no_change=5,
+        validation_fraction=0.1,
+        tol=1e-3,
         random_state=42
     )
 
@@ -95,7 +113,8 @@ def get_xgboost_classifier(params: Dict[str, Any]) -> xgb.XGBClassifier:
         max_depth=max_depth,
         subsample=subsample,
         scale_pos_weight=scale_pos_weight,
+        tree_method="hist",
         random_state=42,
-        n_jobs=1,
+        n_jobs=_worker_jobs(),
         eval_metric="logloss"
     )
