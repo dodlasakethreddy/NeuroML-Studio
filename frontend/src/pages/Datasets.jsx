@@ -95,7 +95,7 @@ export const Datasets = () => {
       />
 
       {/* Filter and View Controls Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#151E32]/90 px-4 py-3 rounded-xl border border-[#27334A]">
+      <div className="neu-card flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3">
         {/* Search */}
         <div className="relative flex-1 min-w-[220px]">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
