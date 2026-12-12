@@ -93,7 +93,7 @@ export const DatasetSelector = ({
 
       {/* Rich Floating Popover Menu */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-[#27334A] bg-[#0D1323] shadow-2xl shadow-black/80 z-50 overflow-hidden animate-in fade-in duration-150">
+        <div className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-[min(calc(100vw-2rem),24rem)] rounded-2xl border border-[#27334A] bg-[#0D1323] shadow-2xl shadow-black/80 z-50 overflow-hidden animate-in fade-in duration-150">
           {/* Header + Quick Search */}
           <div className="p-3 border-b border-[#1F2A44] bg-[#131B2E]">
             <div className="flex items-center justify-between mb-2">

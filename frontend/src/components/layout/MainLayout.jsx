@@ -10,20 +10,20 @@ export const MainLayout = () => {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-[#090E1A] text-[#F8FAFC] flex flex-col font-sans">
+    <div className="min-h-screen w-full overflow-x-hidden bg-[#090E1A] text-[#F8FAFC] flex flex-col font-sans">
       {/* Fixed Left Sidebar */}
       <Sidebar isMobileOpen={isMobileOpen} setIsMobileOpen={setIsMobileOpen} />
 
       {/* Main Content Area */}
-      <div className="lg:pl-64 flex flex-col min-h-screen">
+      <div className="lg:pl-64 flex flex-col min-h-screen min-w-0">
         {/* Top Navbar */}
         <Navbar
           onOpenSearch={() => setIsSearchOpen(true)}
-          onToggleMobileSidebar={() => setIsMobileOpen(!isMobileOpen)}
+          onToggleMobileSidebar={() => setIsMobileOpen((prev) => !prev)}
         />
 
         {/* Dynamic Page Content */}
-        <main className="flex-1 p-4 md:p-6 lg:p-8 max-w-7xl w-full mx-auto animate-in fade-in duration-200">
+        <main className="flex-1 min-w-0 p-3.5 sm:p-5 lg:p-8 max-w-7xl w-full mx-auto animate-in fade-in duration-200">
           <Outlet />
         </main>
       </div>

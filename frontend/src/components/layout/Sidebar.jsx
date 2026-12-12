@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -14,6 +14,7 @@ import {
   Settings,
   LogOut,
   Cloud,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useDataset } from '../../context/DatasetContext';
@@ -68,6 +69,20 @@ export const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
     if (setIsMobileOpen) setIsMobileOpen(false);
   };
 
+  useEffect(() => {
+    if (!isMobileOpen) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && setIsMobileOpen) setIsMobileOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isMobileOpen, setIsMobileOpen]);
+
   const handleLogout = async () => {
     await logout();
     navigate('/login');
@@ -84,23 +99,33 @@ export const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
       )}
 
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-40 w-64 bg-[#0B1020] border-r border-[#1F2A44] flex flex-col justify-between transition-transform duration-300 ease-in-out lg:translate-x-0 ${
+        className={`fixed top-0 bottom-0 left-0 z-50 w-64 max-w-[85vw] bg-[#0B1020] border-r border-[#1F2A44] flex flex-col justify-between transition-transform duration-300 ease-in-out lg:translate-x-0 ${
           isMobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         {/* Top: Logo & Nav items */}
         <div className="flex flex-col flex-1 overflow-y-auto">
           {/* Logo Brand */}
-          <div className="px-5 h-16 flex items-center gap-3 border-b border-[#1F2A44] shrink-0 bg-gradient-to-r from-[#131B2E]/60 to-transparent">
-            <BrandLogo size={36} />
-            <div>
-              <div className="font-display text-base font-bold tracking-tight text-white">
-                NeuroML <span className="text-purple-400">Studio</span>
-              </div>
-              <div className="text-[10px] text-slate-400 tracking-wider uppercase font-semibold">
-                AutoML Workbench
+          <div className="px-4 h-16 flex items-center justify-between gap-2 border-b border-[#1F2A44] shrink-0 bg-gradient-to-r from-[#131B2E]/60 to-transparent">
+            <div className="flex items-center gap-3 min-w-0">
+              <BrandLogo size={36} />
+              <div className="min-w-0">
+                <div className="font-display text-base font-bold tracking-tight text-white truncate">
+                  NeuroML <span className="text-purple-400">Studio</span>
+                </div>
+                <div className="text-[10px] text-slate-400 tracking-wider uppercase font-semibold">
+                  AutoML Workbench
+                </div>
               </div>
             </div>
+            <button
+              type="button"
+              onClick={() => setIsMobileOpen && setIsMobileOpen(false)}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#131B2E] lg:hidden shrink-0"
+              aria-label="Close navigation"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
 
           {/* Navigation Sections */}
