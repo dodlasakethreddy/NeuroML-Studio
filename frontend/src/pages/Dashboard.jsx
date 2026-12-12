@@ -279,7 +279,7 @@ export const Dashboard = () => {
       {/* 3. Middle Row: Ranked Performance Chart + #1 Champion Spotlight */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Top Ranked Model Performance Chart (7 cols) */}
-        <div className="lg:col-span-7 rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-5 flex flex-col justify-between">
+        <div className="lg:col-span-7 rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-5 flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#1F2A44]">
             <div className="flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-purple-400" />
@@ -334,7 +334,7 @@ export const Dashboard = () => {
         </div>
 
         {/* #1 Champion Model & Feature Drivers Spotlight (5 cols) */}
-        <div className="lg:col-span-5 rounded-2xl border border-[#1F2A44] bg-gradient-to-br from-[#131B2E] via-[#10172A] to-[#0D1323] p-5 flex flex-col justify-between gap-4">
+        <div className="lg:col-span-5 rounded-2xl border border-[#1F2A44] bg-gradient-to-br from-[#131B2E] via-[#10172A] to-[#0D1323] p-5 flex flex-col gap-4">
           <div className="flex items-center justify-between pb-3 border-b border-[#1F2A44]">
             <div className="flex items-center gap-2">
               <Award className="w-4 h-4 text-amber-400" />
@@ -488,7 +488,7 @@ export const Dashboard = () => {
       {/* 4. Bottom Row: Recent Datasets (with quick actions) & Interactive Recent Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Recent Datasets Table (7 cols) */}
-        <div className="lg:col-span-7 rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-5 flex flex-col justify-between">
+        <div className="lg:col-span-7 rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-5 flex flex-col gap-2">
           <div className="flex items-center justify-between pb-3 border-b border-[#1F2A44]">
             <div className="flex items-center gap-2">
               <Database className="w-4 h-4 text-purple-400" />
@@ -585,7 +585,7 @@ export const Dashboard = () => {
         </div>
 
         {/* Clickable Recent Activity Feed (5 cols) */}
-        <div className="lg:col-span-5 rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-5 flex flex-col justify-between">
+        <div className="lg:col-span-5 rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-5 flex flex-col gap-2">
           <div className="flex items-center justify-between pb-3 border-b border-[#1F2A44]">
             <div className="flex items-center gap-2">
               <Zap className="w-4 h-4 text-amber-400" />
