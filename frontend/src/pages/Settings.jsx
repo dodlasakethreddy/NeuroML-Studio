@@ -13,9 +13,13 @@ import {
   Copy,
   Check,
   ShieldCheck,
+  Sun,
+  Moon,
+  Palette,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useDataset } from '../context/DatasetContext';
+import { useTheme } from '../context/ThemeContext';
 import Button from '../components/common/Button';
 import Modal from '../components/common/Modal';
 import UserAvatar from '../components/common/UserAvatar';
@@ -23,6 +27,7 @@ import UserAvatar from '../components/common/UserAvatar';
 export const Settings = () => {
   const navigate = useNavigate();
   const { user, updateProfile, deleteAccount } = useAuth();
+  const { theme, setTheme } = useTheme();
   const {
     datasets,
     models,
@@ -247,8 +252,61 @@ export const Settings = () => {
           </div>
         </div>
 
-        {/* Right Column: Cloud Infrastructure & Cache */}
+        {/* Right Column: Appearance, Cloud Infrastructure & Cache */}
         <div className="lg:col-span-5 flex flex-col gap-6">
+          {/* Appearance / Theme Card */}
+          <div className="rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#1F2A44]">
+              <div className="flex items-center gap-2">
+                <Palette className="w-4 h-4 text-purple-400" />
+                <h3 className="font-bold text-white text-sm">Appearance &amp; Theme</h3>
+              </div>
+              <span className="text-[10px] font-semibold uppercase text-purple-400">
+                {theme === 'light' ? 'White Theme' : 'Dark Studio'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <button
+                type="button"
+                onClick={() => setTheme('dark')}
+                className={`p-3.5 rounded-xl border text-left transition-all ${
+                  theme === 'dark'
+                    ? 'border-purple-500 bg-purple-500/10 ring-1 ring-purple-500/40'
+                    : 'border-[#1F2A44] bg-[#0D1323] hover:border-purple-500/40'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <div className="w-7 h-7 rounded-lg bg-[#090E1A] border border-[#27334A] flex items-center justify-center">
+                    <Moon className="w-3.5 h-3.5 text-purple-400" />
+                  </div>
+                  {theme === 'dark' && <Check className="w-3.5 h-3.5 text-purple-400" />}
+                </div>
+                <div className="font-bold text-white">Dark Studio</div>
+                <div className="text-[10px] text-slate-400 mt-0.5">Deep cosmic navy</div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setTheme('light')}
+                className={`p-3.5 rounded-xl border text-left transition-all ${
+                  theme === 'light'
+                    ? 'border-purple-500 bg-purple-500/10 ring-1 ring-purple-500/40'
+                    : 'border-[#1F2A44] bg-[#0D1323] hover:border-purple-500/40'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <div className="w-7 h-7 rounded-lg bg-white border border-slate-300 flex items-center justify-center">
+                    <Sun className="w-3.5 h-3.5 text-amber-500" />
+                  </div>
+                  {theme === 'light' && <Check className="w-3.5 h-3.5 text-purple-400" />}
+                </div>
+                <div className="font-bold text-white">White Theme</div>
+                <div className="text-[10px] text-slate-400 mt-0.5">Crisp daylight canvas</div>
+              </button>
+            </div>
+          </div>
+
           {/* Cloud Stack Card */}
           <div className="rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#1F2A44]">

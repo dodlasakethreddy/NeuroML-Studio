@@ -1,5 +1,6 @@
 import React from 'react';
-import { BrainCircuit, ShieldCheck, Layers, Database, Zap } from 'lucide-react';
+import { BrainCircuit, ShieldCheck, Layers, Database, Zap, Sun, Moon } from 'lucide-react';
+import { useTheme } from '../../context/ThemeContext';
 
 const HIGHLIGHTS = [
   {
@@ -20,8 +21,18 @@ const HIGHLIGHTS = [
 ];
 
 export const AuthLayout = ({ title, subtitle, children }) => {
+  const { isDark, toggleTheme } = useTheme();
   return (
     <div className="min-h-screen bg-[#090E1A] text-[#F8FAFC] grid grid-cols-1 lg:grid-cols-2 relative overflow-hidden">
+      {/* Top-right Theme Toggle */}
+      <button
+        type="button"
+        onClick={toggleTheme}
+        title={isDark ? 'Switch to White Theme' : 'Switch to Dark Theme'}
+        className="fixed top-4 right-4 z-50 p-2.5 rounded-xl bg-[#131B2E] border border-[#1F2A44] hover:border-purple-500/40 text-slate-300 shadow-lg transition-all"
+      >
+        {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-purple-400" />}
+      </button>
       {/* Subtle background glow */}
       <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(139,92,246,0.10),transparent_45%),radial-gradient(ellipse_at_bottom_right,rgba(59,130,246,0.08),transparent_45%)]" />
 

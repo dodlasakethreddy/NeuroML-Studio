@@ -178,7 +178,7 @@ export const Dashboard = () => {
   return (
     <div className="flex flex-col gap-6">
       {/* 1. Futuristic 3D Hero Banner */}
-      <div className="relative rounded-2xl overflow-hidden border border-[#1F2A44] bg-[#090E1A] min-h-[225px] flex items-center p-6 md:p-8 shadow-2xl">
+      <div className="hero-dark-banner relative rounded-2xl overflow-hidden border border-[#1F2A44] bg-[#090E1A] min-h-[225px] flex items-center p-6 md:p-8 shadow-2xl">
         {/* Right-aligned 3D AI Brain & CPU Artwork */}
         <img
           src="/hero-brain.jpg"

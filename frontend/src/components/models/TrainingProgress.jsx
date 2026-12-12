@@ -255,7 +255,7 @@ export const TrainingProgress = ({
         )}
 
         {/* Console Log Terminal Window */}
-        <div className="rounded-xl bg-[#090E1A] border border-[#1F2A44] overflow-hidden">
+        <div className="hero-dark-banner rounded-xl bg-[#090E1A] border border-[#1F2A44] overflow-hidden">
           <div className="flex items-center justify-between px-4 py-2 bg-[#0D1323] border-b border-[#1F2A44] text-xs">
             <div className="flex items-center gap-2 text-slate-300 font-mono">
               <Terminal className="w-3.5 h-3.5 text-purple-400" />

@@ -12,9 +12,12 @@ import {
   LogOut,
   Database,
   AlertCircle,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useDataset } from '../../context/DatasetContext';
+import { useTheme } from '../../context/ThemeContext';
 import { formatDate } from '../../utils/formatters';
 import UserAvatar from '../common/UserAvatar';
 
@@ -23,6 +26,7 @@ export const Navbar = ({ onOpenSearch, onToggleMobileSidebar }) => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { datasets, models, isSyncing, fetchError, refreshData } = useDataset();
+  const { isDark, toggleTheme } = useTheme();
   const [showNotifications, setShowNotifications] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const notifRef = useRef(null);
@@ -184,6 +188,17 @@ export const Navbar = ({ onOpenSearch, onToggleMobileSidebar }) => {
               <RefreshCw className="w-2.5 h-2.5 opacity-60 ml-0.5" />
             </>
           )}
+        </button>
+
+        {/* Theme Switch (Dark / Light) */}
+        <button
+          type="button"
+          onClick={toggleTheme}
+          title={isDark ? 'Switch to Light (White) Theme' : 'Switch to Dark Theme'}
+          aria-label={isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
+          className="p-2 rounded-xl bg-[#0D1323] hover:bg-[#131B2E] border border-[#1F2A44] hover:border-purple-500/40 text-slate-300 hover:text-purple-400 transition-colors"
+        >
+          {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-purple-400" />}
         </button>
 
         {/* Notification Bell */}

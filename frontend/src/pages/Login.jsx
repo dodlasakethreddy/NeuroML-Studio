@@ -12,13 +12,17 @@ import {
   Loader2,
   BrainCircuit,
   ChevronLeft,
+  Sun,
+  Moon,
 } from 'lucide-react';
 
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 
 const Login = () => {
   const navigate = useNavigate();
   const { login, register } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
 
   const [email, setEmail] = useState(
     () => localStorage.getItem('neuroml:remembered-email') || ''
@@ -139,6 +143,7 @@ const Login = () => {
 
           <div
             className="
+              hero-dark-banner
               relative w-full h-full
               rounded-xl overflow-hidden
               bg-cover bg-center
@@ -259,12 +264,20 @@ const Login = () => {
         ====================================== */}
 
         <div className="
-          flex items-center justify-center
+          relative flex items-center justify-center
           w-full h-full min-h-0
           px-6 sm:px-12 lg:px-14 xl:px-20
           py-6
           overflow-y-auto
         ">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            title={isDark ? 'Switch to White Theme' : 'Switch to Dark Theme'}
+            className="absolute top-4 right-4 p-2.5 rounded-xl bg-[#302c3b] border border-[#484253] hover:border-purple-500/50 text-white transition-all"
+          >
+            {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-purple-400" />}
+          </button>
 
           <div className="w-full max-w-[410px] shrink-0">
 
