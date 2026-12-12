@@ -213,10 +213,15 @@ html.light .bg-\[\#131B2E\]\/70,
 html.light .bg-\[\#131B2E\]\/60,
 html.light .bg-\[\#131B2E\]\/50,
 html.light .bg-\[\#151E32\],
+html.light .bg-\[\#151E32\]\/50,
+html.light .bg-\[\#151E32\]\/95,
 html.light .bg-\[\#211e2c\],
 html.light .bg-\[\#1A253E\] {
   background-color: #FFFFFF !important;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px -6px rgba(79, 70, 229, 0.07);
+}
+html.light .hover\:bg-\[\#151E32\]:hover {
+  background-color: #FAF9FF !important;
 }
 html.light .bg-\[\#1A1F38\] {
   background-color: #F5F3FF !important;
@@ -231,9 +236,23 @@ html.light .bg-\[\#0D1323\]\/80,
 html.light .bg-\[\#0D1323\]\/70,
 html.light .bg-\[\#0D1323\]\/60,
 html.light .bg-\[\#10172A\],
+html.light .bg-\[\#10172A\]\/40,
 html.light .bg-\[\#10172A\]\/50,
+html.light .bg-\[\#10172A\]\/60,
+html.light .bg-\[\#10172A\]\/70,
+html.light .bg-\[\#10172A\]\/80,
 html.light .bg-\[\#302c3b\] {
   background-color: #F8FAFC !important;
+}
+html.light .bg-\[\#18223B\],
+html.light .bg-\[\#18223B\]\/60,
+html.light .bg-\[\#18233D\],
+html.light .bg-\[\#3b3548\],
+html.light .bg-\[\#403b4b\],
+html.light .bg-slate-800\/30,
+html.light .bg-slate-800\/40,
+html.light .bg-slate-800\/60 {
+  background-color: #F1F5F9 !important;
 }
 html.light thead.bg-\[\#0D1323\],
 html.light thead.bg-\[\#10172A\] {
