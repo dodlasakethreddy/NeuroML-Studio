@@ -85,24 +85,38 @@ export const formatAlgorithmName = (raw) => {
 };
 
 export const sortModelsByRank = (models = []) => {
+  const clsComposite = (m) => {
+    const acc = Number(m.accuracy ?? 0);
+    const f1 = Number(m.f1Score ?? 0);
+    const auc = m.rocAuc != null ? Number(m.rocAuc) : acc;
+    return Number((0.4 * f1 + 0.4 * auc + 0.2 * acc).toFixed(4));
+  };
+
   return [...models].sort((a, b) => {
     const aIsCls = (a.problemType || a.problem_type || '').toLowerCase() === 'classification';
     const bIsCls = (b.problemType || b.problem_type || '').toLowerCase() === 'classification';
 
     if (aIsCls === bIsCls) {
-      const aPrimary = aIsCls ? Number(a.accuracy ?? 0) : Number(a.r2Score ?? -9999);
-      const bPrimary = bIsCls ? Number(b.accuracy ?? 0) : Number(b.r2Score ?? -9999);
-      if (bPrimary !== aPrimary) return bPrimary - aPrimary;
-
       if (aIsCls) {
-        const aF1 = Number(a.f1Score ?? 0);
+        const diff = clsComposite(b) - clsComposite(a);
+        if (diff !== 0) return diff;
+
         const bF1 = Number(b.f1Score ?? 0);
+        const aF1 = Number(a.f1Score ?? 0);
         if (bF1 !== aF1) return bF1 - aF1;
 
-        const aAuc = Number(a.rocAuc ?? 0);
         const bAuc = Number(b.rocAuc ?? 0);
+        const aAuc = Number(a.rocAuc ?? 0);
         if (bAuc !== aAuc) return bAuc - aAuc;
+
+        const bAcc = Number(b.accuracy ?? 0);
+        const aAcc = Number(a.accuracy ?? 0);
+        if (bAcc !== aAcc) return bAcc - aAcc;
       } else {
+        const bR2 = Number(b.r2Score ?? -9999);
+        const aR2 = Number(a.r2Score ?? -9999);
+        if (bR2 !== aR2) return bR2 - aR2;
+
         const aRmse = Number(a.rmse ?? 999999);
         const bRmse = Number(b.rmse ?? 999999);
         if (aRmse !== bRmse) return aRmse - bRmse;

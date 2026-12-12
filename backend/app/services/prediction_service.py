@@ -135,11 +135,14 @@ class PredictionService:
         else:
             result_str = str(pred_val)
 
+        latency_str = f"{elapsed_ms}ms"
+        stored_inputs = {**(input_data or {}), "latency_ms": latency_str}
+
         pred_record = Prediction(
             id=str(uuid.uuid4()),
             user_id=user.id,
             model_id=model.id,
-            input_data=input_data,
+            input_data=stored_inputs,
             predicted_result=result_str,
             prediction_probability=probability_output,
         )
@@ -159,7 +162,7 @@ class PredictionService:
             "predicted_result": result_str,
             "prediction_probability": probability_output,
             "confidence": confidence,
-            "latency_ms": f"{elapsed_ms}ms",
+            "latency_ms": latency_str,
             "status": "Success",
         }
 
@@ -296,6 +299,7 @@ class PredictionService:
                 "rows_scored": int(len(output_df)),
                 "output_file_path": batch_storage_path,
                 "download_filename": download_filename,
+                "latency_ms": f"{elapsed_ms}ms",
             },
             predicted_result=f"Batch ({len(output_df)} rows)",
             prediction_probability=(round(float(np.mean(confidences)) / 100, 4) if confidences else None),
@@ -399,7 +403,7 @@ class PredictionService:
 
             meta = p.input_data if isinstance(p.input_data, dict) else {}
             has_batch = bool(meta.get("output_file_path"))
-            safe_inputs = {k: v for k, v in meta.items() if k != "output_file_path"}
+            safe_inputs = {k: v for k, v in meta.items() if k not in ("output_file_path", "latency_ms")}
 
             history.append({
                 "id": f"pred-{p.id[:8]}",
@@ -412,7 +416,7 @@ class PredictionService:
                 "inputs": safe_inputs,
                 "prediction": p.predicted_result,
                 "confidence": conf,
-                "latency": "22ms",
+                "latency": meta.get("latency_ms") or "22ms",
                 "status": "Success",
                 "has_batch_csv": has_batch,
                 "download_filename": meta.get("download_filename"),

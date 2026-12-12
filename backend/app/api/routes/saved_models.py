@@ -8,6 +8,7 @@ from app.database.models import User
 from app.core.dependencies import get_current_user
 from app.schemas.model import TrainedModelResponse
 from app.services.model_service import ModelService
+from app.services.training_service import TrainingService
 
 router = APIRouter(prefix="/models", tags=["Saved Models"])
 
@@ -21,7 +22,7 @@ def get_all_models(
     for m in models:
         group_key = (m.dataset_id, (m.problem_type or "").lower())
         is_cls = group_key[1] == "classification"
-        score = (m.metrics or {}).get("accuracy", 0.0) if is_cls else (m.metrics or {}).get("r2Score", -9999.0)
+        score = TrainingService._rank_key(m.metrics or {}, is_cls)
         if group_key not in best_by_group or score > best_by_group[group_key][1]:
             best_by_group[group_key] = (m.id, score)
     best_ids = {pair[0] for pair in best_by_group.values()}

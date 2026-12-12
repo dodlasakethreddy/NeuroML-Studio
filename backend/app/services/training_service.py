@@ -606,11 +606,7 @@ class TrainingService:
         if models:
             best_obj = max(
                 models,
-                key=lambda m: (
-                    (m.metrics or {}).get("accuracy", 0.0)
-                    if is_classification
-                    else (m.metrics or {}).get("r2Score", -9999.0)
-                ),
+                key=lambda m: TrainingService._rank_key(m.metrics or {}, is_classification),
             )
             best_id = best_obj.id
 
