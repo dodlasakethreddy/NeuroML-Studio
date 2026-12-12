@@ -8,10 +8,14 @@ import {
   Cloud,
   Trash2,
   AlertTriangle,
+  Database,
+  HardDrive,
+  Copy,
+  Check,
+  ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useDataset } from '../context/DatasetContext';
-import PageHeader from '../components/layout/PageHeader';
 import Button from '../components/common/Button';
 import Modal from '../components/common/Modal';
 import UserAvatar from '../components/common/UserAvatar';
@@ -19,7 +23,23 @@ import UserAvatar from '../components/common/UserAvatar';
 export const Settings = () => {
   const navigate = useNavigate();
   const { user, updateProfile, deleteAccount } = useAuth();
-  const { datasets, models, resetToSampleData, clearAllCloudData, addToast } = useDataset();
+  const {
+    datasets,
+    models,
+    predictions,
+    resetToSampleData,
+    clearAllCloudData,
+    addToast,
+  } = useDataset();
+
+  const backendUrl =
+    import.meta.env.VITE_API_BASE_URL || 'https://neuroml-studio-backend.onrender.com';
+
+  const [name, setName] = useState(user?.name || user?.username || '');
+  const [email, setEmail] = useState(user?.email || '');
+  const [role, setRole] = useState(user?.role || 'ML Engineer');
+  const [avatar, setAvatar] = useState(user?.avatar || '');
+  const [copiedUrl, setCopiedUrl] = useState(false);
 
   const [isClearModalOpen, setIsClearModalOpen] = useState(false);
   const [clearConfirmText, setClearConfirmText] = useState('');
@@ -28,15 +48,6 @@ export const Settings = () => {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
-
-  const backendUrl =
-    import.meta.env.VITE_API_BASE_URL || 'https://neuroml-studio-backend.onrender.com';
-
-  // Profile form state
-  const [name, setName] = useState(user?.name || user?.username || '');
-  const [email, setEmail] = useState(user?.email || '');
-  const [role, setRole] = useState(user?.role || 'ML Engineer');
-  const [avatar, setAvatar] = useState(user?.avatar || '');
 
   useEffect(() => {
     if (user) {
@@ -57,193 +68,267 @@ export const Settings = () => {
     });
   };
 
-  return (
-    <div className="flex flex-col gap-6 max-w-4xl mx-auto">
-      <PageHeader
-        title="Settings & Preferences"
-        subtitle="Manage your profile display preferences and inspect cloud backend connectivity."
-      />
+  const handleCopyUrl = () => {
+    navigator.clipboard?.writeText(backendUrl);
+    setCopiedUrl(true);
+    setTimeout(() => setCopiedUrl(false), 1800);
+  };
 
-      {/* 1. User Profile */}
-      <div className="neu-card p-6">
-        <div className="flex items-center gap-2 pb-4 border-b border-[#1F2A44] mb-5">
-          <User className="w-4 h-4 text-purple-400" />
-          <h3 className="font-semibold text-white text-sm">User Profile</h3>
+  return (
+    <div className="flex flex-col gap-6 max-w-6xl mx-auto">
+      {/* Top Profile & Account Hero Banner */}
+      <div className="relative rounded-2xl overflow-hidden border border-[#1F2A44] bg-gradient-to-br from-[#131B2E] via-[#10172A] to-[#0D1323] p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="absolute -top-24 -right-24 w-64 h-64 bg-purple-600/10 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="relative z-10 flex items-center gap-4">
+          <UserAvatar user={{ name, username: user?.username, email, avatar }} size="lg" />
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight truncate">
+                {name || user?.username || 'Account Settings'}
+              </h2>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[10px] font-semibold">
+                <ShieldCheck className="w-3 h-3" />
+                Verified JWT
+              </span>
+            </div>
+            <p className="text-xs text-slate-400 mt-0.5 truncate">
+              {email || 'Authenticated Workspace'} • <span className="text-purple-300">{role}</span>
+            </p>
+          </div>
         </div>
 
-        <form onSubmit={handleSaveProfile} className="space-y-4 text-xs">
-          <div className="flex items-center gap-4 mb-4">
-            <UserAvatar user={{ name, username: user?.username, email, avatar }} size="lg" />
-            <div className="flex-1">
-              <label className="font-semibold text-slate-300 block mb-1.5">Avatar Image URL (Optional)</label>
-              <input
-                type="text"
-                value={avatar}
-                onChange={(e) => setAvatar(e.target.value)}
-                className="neu-input w-full text-xs"
-                placeholder="https://... (leave empty for initials avatar)"
-              />
-            </div>
+        {/* Account Usage Summary Pills */}
+        <div className="relative z-10 grid grid-cols-3 gap-2.5 shrink-0">
+          <div className="px-3.5 py-2.5 rounded-xl bg-[#0D1323]/90 border border-[#1F2A44] text-center">
+            <div className="text-base font-extrabold text-white font-mono">{datasets.length}</div>
+            <div className="text-[10px] text-slate-400">Datasets</div>
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="flex flex-col gap-1.5">
-              <label className="font-semibold text-slate-300">Username / Display Name</label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="neu-input py-2 text-xs"
-                placeholder="Your name"
-              />
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label className="font-semibold text-slate-300">Email Address</label>
-              <input
-                type="email"
-                readOnly
-                value={email}
-                className="neu-input py-2 text-xs text-slate-400 cursor-not-allowed"
-              />
-            </div>
+          <div className="px-3.5 py-2.5 rounded-xl bg-[#0D1323]/90 border border-[#1F2A44] text-center">
+            <div className="text-base font-extrabold text-purple-300 font-mono">{models.length}</div>
+            <div className="text-[10px] text-slate-400">Models</div>
           </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label className="font-semibold text-slate-300">Role / Title</label>
-            <input
-              type="text"
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-              className="neu-input py-2 text-xs"
-              placeholder="ML Engineer"
-            />
+          <div className="px-3.5 py-2.5 rounded-xl bg-[#0D1323]/90 border border-[#1F2A44] text-center">
+            <div className="text-base font-extrabold text-emerald-300 font-mono">{predictions.length}</div>
+            <div className="text-[10px] text-slate-400">Predictions</div>
           </div>
-
-          <div className="pt-2 flex justify-end">
-            <Button type="submit" variant="primary" size="sm" leftIcon={Save}>
-              Save Profile Changes
-            </Button>
-          </div>
-        </form>
+        </div>
       </div>
 
-      {/* 2. Backend Connection & Cloud Storage */}
-      <div className="neu-card p-6">
-        <div className="flex items-center gap-2 pb-4 border-b border-[#1F2A44] mb-5">
-          <Server className="w-4 h-4 text-purple-400" />
-          <h3 className="font-semibold text-white text-sm">Cloud Backend &amp; Storage</h3>
-        </div>
+      {/* Main Two-Column Settings Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Column: Profile + Danger Zone */}
+        <div className="lg:col-span-7 flex flex-col gap-6">
+          {/* 1. User Profile Card */}
+          <div className="rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-6">
+            <div className="flex items-center justify-between pb-4 border-b border-[#1F2A44] mb-5">
+              <div className="flex items-center gap-2">
+                <User className="w-4 h-4 text-purple-400" />
+                <h3 className="font-bold text-white text-sm">Profile Preferences</h3>
+              </div>
+              <span className="text-[10px] text-slate-400">Display settings</span>
+            </div>
 
-        <div className="space-y-4 text-xs">
-          <div className="flex flex-col gap-1.5">
-            <label className="font-semibold text-slate-300">FastAPI Backend Endpoint</label>
-            <input
-              type="text"
-              readOnly
-              value={backendUrl}
-              className="neu-input py-2 text-xs font-mono text-slate-300"
-            />
-            <span className="text-[11px] text-slate-500">
-              Configured via <code className="text-slate-400">VITE_API_BASE_URL</code> (defaults to Render production API).
-            </span>
+            <form onSubmit={handleSaveProfile} className="space-y-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <label className="font-semibold text-slate-300">Username / Display Name</label>
+                  <input
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="neu-input py-2 text-xs"
+                    placeholder="Your display name"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="font-semibold text-slate-300">Role / Title</label>
+                  <input
+                    type="text"
+                    value={role}
+                    onChange={(e) => setRole(e.target.value)}
+                    className="neu-input py-2 text-xs"
+                    placeholder="ML Engineer"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="font-semibold text-slate-300">Email Address</label>
+                <input
+                  type="email"
+                  readOnly
+                  value={email}
+                  className="neu-input py-2 text-xs text-slate-400 cursor-not-allowed"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="font-semibold text-slate-300">Avatar Image URL (Optional)</label>
+                <input
+                  type="text"
+                  value={avatar}
+                  onChange={(e) => setAvatar(e.target.value)}
+                  className="neu-input w-full text-xs"
+                  placeholder="https://... (leave empty for initials avatar)"
+                />
+              </div>
+
+              <div className="pt-2 flex justify-end">
+                <Button type="submit" variant="primary" size="sm" leftIcon={Save}>
+                  Save Profile Changes
+                </Button>
+              </div>
+            </form>
           </div>
 
-          <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#0D1323] border border-[#1F2A44]">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
-                <Cloud className="w-4 h-4" />
+          {/* 2. Danger Zone */}
+          <div className="rounded-2xl border border-rose-500/30 bg-rose-950/10 p-6">
+            <div className="flex items-center gap-2 pb-4 border-b border-rose-500/20 mb-5">
+              <AlertTriangle className="w-4 h-4 text-rose-400" />
+              <h3 className="font-bold text-rose-300 text-sm">Danger Zone</h3>
+            </div>
+
+            <div className="space-y-3">
+              {/* Clear All Saved Models & Datasets */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-[#0D1323] border border-amber-500/25">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-white text-xs">
+                      Clear All Saved Models &amp; Datasets
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[10px] font-mono">
+                      {datasets.length} datasets • {models.length} models
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-400 mt-1 leading-relaxed">
+                    Deletes all uploaded CSVs, trained <code className="text-slate-300">.joblib</code> bundles in Supabase Storage, training runs, and predictions while keeping your user account active.
+                  </div>
+                </div>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  leftIcon={Trash2}
+                  onClick={() => {
+                    setClearConfirmText('');
+                    setIsClearModalOpen(true);
+                  }}
+                  className="shrink-0 border-amber-500/40 text-amber-300 hover:bg-amber-500/10"
+                >
+                  Clear All Data
+                </Button>
               </div>
-              <div>
-                <div className="font-semibold text-white text-xs">Persistent Cloud Storage Active</div>
-                <div className="text-[11px] text-slate-400 mt-0.5">
-                  Metadata &amp; history are stored in Neon PostgreSQL; CSV datasets &amp; .joblib pipelines are stored in Supabase Storage.
+
+              {/* Delete User Account */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-[#0D1323] border border-rose-500/25">
+                <div>
+                  <div className="font-semibold text-white text-xs">Delete User Account Permanently</div>
+                  <div className="text-[11px] text-slate-400 mt-1 leading-relaxed">
+                    Permanently erases your login credentials, datasets, trained models in Supabase Storage, and Neon PostgreSQL records.
+                  </div>
+                </div>
+
+                <Button
+                  variant="danger"
+                  size="sm"
+                  leftIcon={Trash2}
+                  onClick={() => {
+                    setDeleteConfirmText('');
+                    setIsDeleteModalOpen(true);
+                  }}
+                  className="shrink-0"
+                >
+                  Delete Account
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column: Cloud Infrastructure & Cache */}
+        <div className="lg:col-span-5 flex flex-col gap-6">
+          {/* Cloud Stack Card */}
+          <div className="rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#1F2A44]">
+              <div className="flex items-center gap-2">
+                <Server className="w-4 h-4 text-purple-400" />
+                <h3 className="font-bold text-white text-sm">Cloud Architecture</h3>
+              </div>
+              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[10px] font-semibold">
+                Online
+              </span>
+            </div>
+
+            {/* FastAPI Endpoint with Copy */}
+            <div className="space-y-1.5 text-xs">
+              <label className="font-semibold text-slate-300">FastAPI Inference &amp; Training API</label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  readOnly
+                  value={backendUrl}
+                  className="neu-input flex-1 py-2 text-[11px] font-mono text-slate-300"
+                />
+                <button
+                  type="button"
+                  onClick={handleCopyUrl}
+                  className="p-2 rounded-xl bg-[#0D1323] border border-[#1F2A44] hover:border-purple-500/40 text-slate-300 hover:text-white transition-colors"
+                  title="Copy API URL"
+                >
+                  {copiedUrl ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            {/* Stack Layer Tiles */}
+            <div className="space-y-2.5 text-xs pt-1">
+              <div className="p-3 rounded-xl bg-[#0D1323] border border-[#1F2A44] flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-400 shrink-0">
+                  <Database className="w-4 h-4" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="font-semibold text-white">Neon PostgreSQL</div>
+                  <div className="text-[11px] text-slate-400 truncate">
+                    Users, datasets metadata, metrics &amp; prediction history
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-[#0D1323] border border-[#1F2A44] flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+                  <HardDrive className="w-4 h-4" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="font-semibold text-white">Supabase Private Storage</div>
+                  <div className="text-[11px] text-slate-400 truncate">
+                    Per-user isolated CSV datasets &amp; .joblib ML pipelines
+                  </div>
                 </div>
               </div>
             </div>
-            <span className="px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[11px] font-semibold shrink-0">
-              Connected
-            </span>
           </div>
 
-          <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#0D1323] border border-[#1F2A44]">
-            <div>
-              <div className="font-semibold text-white text-xs">Clear Browser Workspace Cache</div>
-              <div className="text-[11px] text-slate-400 mt-0.5">
-                Resets temporary in-browser state without deleting any data from Neon or Supabase.
-              </div>
+          {/* Browser Cache Card */}
+          <div className="rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-6 space-y-4">
+            <div className="flex items-center gap-2 pb-3 border-b border-[#1F2A44]">
+              <Cloud className="w-4 h-4 text-blue-400" />
+              <h3 className="font-bold text-white text-sm">Browser Workspace Cache</h3>
             </div>
+
+            <p className="text-xs text-slate-400 leading-relaxed">
+              NeuroML Studio caches your synced lists locally for instant page loads. Clearing browser cache resets only temporary local state without touching Neon or Supabase.
+            </p>
+
             <Button
               variant="secondary"
               size="sm"
               onClick={resetToSampleData}
               leftIcon={RotateCcw}
+              className="w-full"
             >
-              Clear Cache
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* 3. Danger Zone */}
-      <div className="rounded-2xl border border-rose-500/30 bg-rose-950/10 p-6">
-        <div className="flex items-center gap-2 pb-4 border-b border-rose-500/20 mb-5">
-          <AlertTriangle className="w-4 h-4 text-rose-400" />
-          <h3 className="font-semibold text-rose-300 text-sm">Danger Zone</h3>
-        </div>
-
-        <div className="space-y-3">
-          {/* Clear All Saved Models & Datasets */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-[#0D1323] border border-amber-500/25">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-semibold text-white text-xs">
-                  Clear All Saved Models &amp; Datasets
-                </span>
-                <span className="px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[10px] font-mono">
-                  {datasets.length} datasets • {models.length} models
-                </span>
-              </div>
-              <div className="text-[11px] text-slate-400 mt-1 max-w-xl leading-relaxed">
-                Delete all your uploaded CSV datasets, trained <code className="text-slate-300">.joblib</code> models in Supabase Storage, training history, and predictions from Neon PostgreSQL while keeping your user account active.
-              </div>
-            </div>
-
-            <Button
-              variant="outline"
-              size="sm"
-              leftIcon={Trash2}
-              onClick={() => {
-                setClearConfirmText('');
-                setIsClearModalOpen(true);
-              }}
-              className="shrink-0 border-amber-500/40 text-amber-300 hover:bg-amber-500/10"
-            >
-              Clear All Data
-            </Button>
-          </div>
-
-          {/* Delete User Account */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-[#0D1323] border border-rose-500/25">
-            <div>
-              <div className="font-semibold text-white text-xs">Delete User Account Permanently</div>
-              <div className="text-[11px] text-slate-400 mt-1 max-w-xl leading-relaxed">
-                Permanently remove your account, login credentials, uploaded CSV datasets, trained{' '}
-                <code className="text-slate-300">.joblib</code> models in Supabase Storage, training jobs, and prediction history from Neon PostgreSQL.
-              </div>
-            </div>
-
-            <Button
-              variant="danger"
-              size="sm"
-              leftIcon={Trash2}
-              onClick={() => {
-                setDeleteConfirmText('');
-                setIsDeleteModalOpen(true);
-              }}
-              className="shrink-0"
-            >
-              Delete Account
+              Clear Browser Cache
             </Button>
           </div>
         </div>
