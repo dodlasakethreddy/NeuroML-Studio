@@ -10,7 +10,6 @@ import {
   Sparkles,
   AlertCircle,
   Loader2,
-  BrainCircuit,
   ChevronLeft,
   Sun,
   Moon,
@@ -18,6 +17,7 @@ import {
 
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import BrandLogo from '../components/common/BrandLogo';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -171,16 +171,9 @@ const Login = () => {
                 to="/"
                 className="flex items-center gap-2.5 text-white"
               >
-                <div className="
-                  w-10 h-10 rounded-lg
-                  bg-white/10 backdrop-blur-md
-                  border border-white/20
-                  flex items-center justify-center
-                ">
-                  <BrainCircuit size={23} />
-                </div>
+                <BrandLogo size={38} />
 
-                <span className="text-xl font-bold tracking-tight">
+                <span className="font-display text-xl font-bold tracking-tight">
                   Neuro<span className="text-purple-300">ML</span>
                 </span>
               </Link>
@@ -289,12 +282,9 @@ const Login = () => {
                 mb-9 text-white
               "
             >
-              <BrainCircuit
-                size={27}
-                className="text-purple-400"
-              />
+              <BrandLogo size={32} />
 
-              <span className="text-xl font-bold">
+              <span className="font-display text-xl font-bold">
                 Neuro<span className="text-purple-400">ML</span>
               </span>
             </Link>

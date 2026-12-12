@@ -1,6 +1,7 @@
 import React from 'react';
-import { BrainCircuit, ShieldCheck, Layers, Database, Zap, Sun, Moon } from 'lucide-react';
+import { ShieldCheck, Layers, Database, Zap, Sun, Moon } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
+import BrandLogo from '../common/BrandLogo';
 
 const HIGHLIGHTS = [
   {
@@ -40,11 +41,9 @@ export const AuthLayout = ({ title, subtitle, children }) => {
       <div className="hidden lg:flex flex-col justify-between p-12 xl:p-16 border-r border-[#1F2A44] bg-[#0B1120]/80 relative z-10">
         <div>
           <div className="inline-flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-600/15 border border-purple-500/35 flex items-center justify-center text-purple-400">
-              <BrainCircuit className="w-5 h-5" />
-            </div>
+            <BrandLogo size={40} />
             <div>
-              <div className="text-base font-bold tracking-tight text-white">
+              <div className="font-display text-base font-bold tracking-tight text-white">
                 NeuroML <span className="text-purple-400">Studio</span>
               </div>
               <div className="text-[10px] uppercase tracking-wider font-semibold text-slate-500">
@@ -94,10 +93,8 @@ export const AuthLayout = ({ title, subtitle, children }) => {
       <div className="flex flex-col items-center justify-center p-6 sm:p-10 relative z-10">
         {/* Mobile Brand Header */}
         <div className="flex lg:hidden items-center gap-2.5 mb-6">
-          <div className="w-9 h-9 rounded-xl bg-purple-600/15 border border-purple-500/35 flex items-center justify-center text-purple-400">
-            <BrainCircuit className="w-5 h-5" />
-          </div>
-          <span className="text-lg font-bold tracking-tight text-white">
+          <BrandLogo size={36} />
+          <span className="font-display text-lg font-bold tracking-tight text-white">
             NeuroML <span className="text-purple-400">Studio</span>
           </span>
         </div>

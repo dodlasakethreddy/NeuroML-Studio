@@ -13,12 +13,12 @@ import {
   History,
   Settings,
   LogOut,
-  BrainCircuit,
   Cloud,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useDataset } from '../../context/DatasetContext';
 import UserAvatar from '../common/UserAvatar';
+import BrandLogo from '../common/BrandLogo';
 
 const NAV_SECTIONS = [
   {
@@ -92,11 +92,9 @@ export const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
         <div className="flex flex-col flex-1 overflow-y-auto">
           {/* Logo Brand */}
           <div className="px-5 h-16 flex items-center gap-3 border-b border-[#1F2A44] shrink-0 bg-gradient-to-r from-[#131B2E]/60 to-transparent">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-purple-600/30 to-blue-600/25 border border-purple-500/40 flex items-center justify-center text-purple-300 shadow-lg shadow-purple-600/15">
-              <BrainCircuit className="w-5 h-5 text-purple-300" />
-            </div>
+            <BrandLogo size={36} />
             <div>
-              <div className="text-sm font-extrabold tracking-tight text-white">
+              <div className="font-display text-base font-bold tracking-tight text-white">
                 NeuroML <span className="text-purple-400">Studio</span>
               </div>
               <div className="text-[10px] text-slate-400 tracking-wider uppercase font-semibold">
