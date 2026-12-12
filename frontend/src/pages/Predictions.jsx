@@ -18,6 +18,7 @@ import { useDataset } from '../context/DatasetContext';
 import predictionService from '../services/predictionService';
 import PageHeader from '../components/layout/PageHeader';
 import PredictionForm from '../components/models/PredictionForm';
+import ModelSelector from '../components/models/ModelSelector';
 import Button from '../components/common/Button';
 import Badge from '../components/common/Badge';
 import { sortModelsByRank } from '../utils/formatters';
@@ -190,23 +191,14 @@ export const Predictions = () => {
             </div>
 
             {/* Active Model Selector */}
-            <div className="flex items-center gap-2 bg-[#131B2E] px-2.5 py-1.5 rounded-xl border border-[#1F2A44]">
-              <Cpu className="w-4 h-4 text-purple-400 shrink-0" />
-              <select
-                value={activeModel.id}
-                onChange={(e) => {
-                  setSelectedModelId(e.target.value);
-                  setBatchResult(null);
-                }}
-                className="bg-transparent text-xs text-white font-semibold pr-2 py-0.5 focus:outline-none cursor-pointer max-w-[240px] truncate"
-              >
-                {rankedModels.map((m) => (
-                  <option key={m.id} value={m.id} className="bg-[#0D1323] text-slate-200">
-                    {m.name} • {m.datasetName}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <ModelSelector
+              models={rankedModels}
+              selectedModel={activeModel}
+              onSelect={(id) => {
+                setSelectedModelId(id);
+                setBatchResult(null);
+              }}
+            />
           </div>
         }
       />
