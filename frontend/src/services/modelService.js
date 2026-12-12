@@ -172,7 +172,20 @@ export const modelService = {
         })
       : (Array.isArray(allModels) ? allModels.map(normalizeModel) : []);
 
-    return jobModels;
+    const jobLeaderboard = Array.isArray(jobDetails?.leaderboard)
+      ? jobDetails.leaderboard.map((entry) => ({
+          ...entry,
+          name: formatAlgorithmName(entry.algorithm || 'Model'),
+          displayAlgorithm: formatAlgorithmName(entry.algorithm || 'Model'),
+          rocAuc: entry.roc_auc ?? entry.rocAuc ?? null,
+        }))
+      : [];
+
+    if (onProgress && jobLeaderboard.length > 0) {
+      onProgress({ percent: 100, stage: 'Completed', leaderboard: jobLeaderboard });
+    }
+
+    return Object.assign(jobModels, { leaderboard: jobLeaderboard });
   },
 
   // Get training runs history

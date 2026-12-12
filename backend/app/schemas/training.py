@@ -45,6 +45,7 @@ class TrainingJobDetailResponse(BaseModel):
     completed_at: Optional[datetime] = None
     error_message: Optional[str] = None
     models: List[Dict[str, Any]] = []
+    leaderboard: List[Dict[str, Any]] = []
 
 class TrainingHistoryItem(BaseModel):
     id: str

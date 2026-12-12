@@ -48,6 +48,7 @@ export const ModelTraining = () => {
   const [trainingProgress, setTrainingProgress] = useState(null);
   const [trainingLogs, setTrainingLogs] = useState([]);
   const [lastTrainedModels, setLastTrainedModels] = useState([]);
+  const [lastLeaderboard, setLastLeaderboard] = useState([]);
 
   const buildDefaultHyperparams = (algos) => {
     const initial = {};
@@ -178,7 +179,7 @@ export const ModelTraining = () => {
   const runTrainingPipeline = async (algosOverride = null, saveTopKOverride = null) => {
     const algosToRun = algosOverride || selectedAlgorithms;
     const isAllAlgosRun = algosToRun.length === currentAvailableAlgos.length;
-    const effectiveSaveTopK = saveTopKOverride ?? (isAllAlgosRun ? 3 : null);
+    const effectiveSaveTopK = saveTopKOverride ?? (isAllAlgosRun ? 1 : null);
 
     if (selectedFeatures.length === 0) {
       addToast({ type: 'error', message: 'Please select at least one input feature.' });
@@ -194,15 +195,16 @@ export const ModelTraining = () => {
     }
 
     setLastTrainedModels([]);
+    setLastLeaderboard([]);
     setIsTraining(true);
     setTrainingComplete(false);
     setTrainingProgress({ percent: 8, stage: 'Preparing training job...' });
     setTrainingLogs([
       `[INIT] Training pipeline started for dataset: ${selectedDataset.name}`,
-      `[TASK] Mode: ${isAllAlgosRun ? 'AutoML Full Benchmark (Save Top 3)' : 'Custom Pipeline'} | ${problemType} | Target: ${targetColumn}`,
+      `[TASK] Mode: ${isAllAlgosRun ? 'AutoML Full Benchmark (Save Best #1)' : 'Custom Pipeline'} | ${problemType} | Target: ${targetColumn}`,
       `[PREPROC] Impute=${activeMissingValues}, Dedup=${activeRemoveDuplicates}, Encode=${activeEncoding}, Scale=${activeScaling}, Split=${activeTrainPct}/${100 - activeTrainPct}${problemType === 'Classification' && balanceClasses ? ' | Class Balancing=ON' : ''}`,
       `[FEATURES] ${selectedFeatures.length} input columns selected`,
-      `[QUEUE] Dispatching ${algosToRun.length} algorithms to worker${effectiveSaveTopK ? ` (persisting Top ${effectiveSaveTopK})` : ''}...`,
+      `[QUEUE] Dispatching ${algosToRun.length} algorithms to worker${effectiveSaveTopK ? ` (evaluating all, persisting best #${effectiveSaveTopK})` : ''}...`,
     ]);
 
     try {
@@ -227,14 +229,20 @@ export const ModelTraining = () => {
           if (progressEvent.log) {
             setTrainingLogs((prev) => [...prev, progressEvent.log]);
           }
+          if (Array.isArray(progressEvent.leaderboard)) {
+            setLastLeaderboard(progressEvent.leaderboard);
+          }
         }
       );
 
       setLastTrainedModels(Array.isArray(trained) ? trained : []);
+      if (Array.isArray(trained?.leaderboard) && trained.leaderboard.length > 0) {
+        setLastLeaderboard(trained.leaderboard);
+      }
       setTrainingComplete(true);
       setTrainingLogs((prev) => [
         ...prev,
-        `[FINISH] Successfully persisted ${trained?.length || algosToRun.length} top model(s) to PostgreSQL & Supabase Storage.`,
+        `[FINISH] Evaluated ${algosToRun.length} algorithm(s); saved top ${trained?.length || 1} best model to PostgreSQL & Supabase Storage.`,
         `[READY] Feature importance & evaluation metrics computed.`,
       ]);
     } catch (err) {
@@ -249,7 +257,7 @@ export const ModelTraining = () => {
     const allAlgos = currentAvailableAlgos;
     const defaults = { ...buildDefaultHyperparams(allAlgos), ...hyperparameters };
     setHyperparameters(defaults);
-    runTrainingPipeline(allAlgos, 3);
+    runTrainingPipeline(allAlgos, 1);
   };
 
   return (
@@ -269,7 +277,7 @@ export const ModelTraining = () => {
           </h2>
           <p className="text-xs text-slate-400 mt-1 max-w-2xl">
             Train custom models or 1-Click AutoML across all {currentAvailableAlgos.length}{' '}
-            {problemType.toLowerCase()} algorithms (evaluates all, saves the Top 3 winners to your database).
+            {problemType.toLowerCase()} algorithms (evaluates all, saves only the #1 best model to your database).
           </p>
         </div>
 
@@ -288,7 +296,7 @@ export const ModelTraining = () => {
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white text-xs font-bold shadow-lg shadow-purple-600/25 transition-all active:scale-[0.98]"
             >
               <Wand2 className="w-4 h-4" />
-              <span>1-Click AutoML (Top 3 of {currentAvailableAlgos.length})</span>
+              <span>1-Click AutoML (All {currentAvailableAlgos.length} → Save Best #1)</span>
             </button>
           )}
         </div>
@@ -302,6 +310,7 @@ export const ModelTraining = () => {
           algorithms={selectedAlgorithms}
           logs={trainingLogs}
           trainedModels={lastTrainedModels}
+          leaderboard={lastLeaderboard}
           problemType={problemType}
           onViewComparison={() => navigate('/model-comparison')}
           onUseModel={(model) => {
@@ -313,6 +322,7 @@ export const ModelTraining = () => {
             setTrainingComplete(false);
             setTrainingLogs([]);
             setLastTrainedModels([]);
+            setLastLeaderboard([]);
           }}
         />
       ) : (
@@ -455,7 +465,7 @@ export const ModelTraining = () => {
                       3. Algorithms &amp; AutoML Benchmark
                     </h3>
                     <p className="text-[11px] text-slate-400">
-                      Select multiple models to compare head-to-head; AutoML All saves the Top 3 winners.
+                      Select multiple models to compare head-to-head; AutoML All evaluates all and saves the #1 best model.
                     </p>
                   </div>
                 </div>
@@ -511,7 +521,7 @@ export const ModelTraining = () => {
                   </div>
                   <h3 className="text-sm font-bold text-white">Pipeline Blueprint</h3>
                 </div>
-                {isAllSelected && <Badge variant="purple" size="xs">Save Top 3</Badge>}
+                {isAllSelected && <Badge variant="purple" size="xs">Save Best #1</Badge>}
               </div>
 
               <div className="space-y-3 text-xs">
@@ -600,7 +610,7 @@ export const ModelTraining = () => {
                 className="w-full shadow-glow-purple"
               >
                 {isAllSelected
-                  ? `Run AutoML (${selectedAlgorithms.length} → Save Top 3)`
+                  ? `Run AutoML (All ${selectedAlgorithms.length} → Save Best #1)`
                   : `Train ${selectedAlgorithms.length} ${selectedAlgorithms.length === 1 ? 'Model' : 'Models'}`}
               </Button>
 
@@ -611,7 +621,7 @@ export const ModelTraining = () => {
                   className="w-full py-2.5 px-4 rounded-xl border border-[#27334A] bg-[#10172A] hover:bg-[#18223B] hover:border-purple-500/40 text-xs font-semibold text-slate-200 flex items-center justify-center gap-2 transition-all"
                 >
                   <Wand2 className="w-3.5 h-3.5 text-purple-400" />
-                  <span>1-Click AutoML All {currentAvailableAlgos.length} (Save Top 3)</span>
+                  <span>1-Click AutoML All {currentAvailableAlgos.length} (Save Best #1)</span>
                 </button>
               )}
             </div>

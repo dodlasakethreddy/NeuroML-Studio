@@ -1,4 +1,5 @@
 import io
+import json
 import time
 import uuid
 import logging
@@ -32,10 +33,12 @@ class TrainingService:
     @staticmethod
     def _rank_key(metrics: Dict[str, Any], is_classification: bool) -> tuple:
         if is_classification:
-            return (
-                float(metrics.get("accuracy", 0.0)),
-                float(metrics.get("f1Score", 0.0)),
-            )
+            acc = float(metrics.get("accuracy", 0.0) or 0.0)
+            f1 = float(metrics.get("f1Score", 0.0) or 0.0)
+            roc = metrics.get("roc_auc")
+            roc_val = float(roc) if roc is not None else acc
+            composite = (0.4 * f1) + (0.4 * roc_val) + (0.2 * acc)
+            return (round(composite, 4), round(f1, 4), round(roc_val, 4), round(acc, 4))
         return (
             float(metrics.get("r2Score", -9999.0)),
             -float(metrics.get("rmse", 999999.0)),
@@ -327,6 +330,7 @@ class TrainingService:
             save_top_k = getattr(req, "save_top_k", None)
             use_top_k = save_top_k is not None and save_top_k < len(req.algorithms)
             top_candidates = []
+            evaluated_entries: List[Dict[str, Any]] = []
 
             # 8-12. Loop through selected algorithms
             for algo_identifier in req.algorithms:
@@ -411,8 +415,25 @@ class TrainingService:
                     "balance_classes": balance_classes,
                 }
 
+                rank_key = TrainingService._rank_key(metrics, is_classification)
+                eval_summary = {
+                    "algorithm": algo_identifier,
+                    "problem_type": req.problem_type,
+                    "duration": duration_str,
+                    "rank_score": rank_key[0],
+                    "accuracy": metrics.get("accuracy"),
+                    "precision": metrics.get("precision"),
+                    "recall": metrics.get("recall"),
+                    "f1Score": metrics.get("f1Score"),
+                    "roc_auc": metrics.get("roc_auc"),
+                    "r2Score": metrics.get("r2Score"),
+                    "mae": metrics.get("mae"),
+                    "rmse": metrics.get("rmse"),
+                    "saved": False,
+                    "model_id": None,
+                }
+
                 if use_top_k:
-                    rank_key = TrainingService._rank_key(metrics, is_classification)
                     top_candidates.append((
                         rank_key,
                         algo_identifier,
@@ -420,53 +441,71 @@ class TrainingService:
                         metrics,
                         algo_params,
                         duration_str,
+                        eval_summary,
                     ))
                     top_candidates.sort(key=lambda item: item[0], reverse=True)
                     top_candidates = top_candidates[:save_top_k]
                 else:
-                    trained_results.append(
-                        TrainingService._persist_trained_model(
-                            db=db,
-                            user_id=user_id,
-                            dataset_id_val=dataset_id_val,
-                            dataset_name_val=dataset_name_val,
-                            job_id=job_id,
-                            req=req,
-                            algo_identifier=algo_identifier,
-                            full_pipeline=full_pipeline,
-                            features=features,
-                            num_cols=num_cols,
-                            cat_cols=cat_cols,
-                            class_labels=class_labels,
-                            label_encoder=label_encoder,
-                            metrics=metrics,
-                            algo_params=algo_params,
-                            duration_str=duration_str,
-                        )
+                    saved_info = TrainingService._persist_trained_model(
+                        db=db,
+                        user_id=user_id,
+                        dataset_id_val=dataset_id_val,
+                        dataset_name_val=dataset_name_val,
+                        job_id=job_id,
+                        req=req,
+                        algo_identifier=algo_identifier,
+                        full_pipeline=full_pipeline,
+                        features=features,
+                        num_cols=num_cols,
+                        cat_cols=cat_cols,
+                        class_labels=class_labels,
+                        label_encoder=label_encoder,
+                        metrics=metrics,
+                        algo_params=algo_params,
+                        duration_str=duration_str,
                     )
+                    eval_summary["saved"] = True
+                    eval_summary["model_id"] = saved_info["id"]
+                    trained_results.append(saved_info)
+
+                evaluated_entries.append(eval_summary)
 
             if use_top_k:
-                for _, algo_identifier, full_pipeline, metrics, algo_params, duration_str in top_candidates:
-                    trained_results.append(
-                        TrainingService._persist_trained_model(
-                            db=db,
-                            user_id=user_id,
-                            dataset_id_val=dataset_id_val,
-                            dataset_name_val=dataset_name_val,
-                            job_id=job_id,
-                            req=req,
-                            algo_identifier=algo_identifier,
-                            full_pipeline=full_pipeline,
-                            features=features,
-                            num_cols=num_cols,
-                            cat_cols=cat_cols,
-                            class_labels=class_labels,
-                            label_encoder=label_encoder,
-                            metrics=metrics,
-                            algo_params=algo_params,
-                            duration_str=duration_str,
-                        )
+                for _, algo_identifier, full_pipeline, metrics, algo_params, duration_str, eval_summary in top_candidates:
+                    saved_info = TrainingService._persist_trained_model(
+                        db=db,
+                        user_id=user_id,
+                        dataset_id_val=dataset_id_val,
+                        dataset_name_val=dataset_name_val,
+                        job_id=job_id,
+                        req=req,
+                        algo_identifier=algo_identifier,
+                        full_pipeline=full_pipeline,
+                        features=features,
+                        num_cols=num_cols,
+                        cat_cols=cat_cols,
+                        class_labels=class_labels,
+                        label_encoder=label_encoder,
+                        metrics=metrics,
+                        algo_params=algo_params,
+                        duration_str=duration_str,
                     )
+                    eval_summary["saved"] = True
+                    eval_summary["model_id"] = saved_info["id"]
+                    trained_results.append(saved_info)
+
+            # Sort full leaderboard best-first and store lightweight JSON summary in Supabase Storage
+            evaluated_entries.sort(key=lambda item: item.get("rank_score", 0.0), reverse=True)
+            try:
+                leaderboard_path = f"training_jobs/user_{user_id}/{job_id}_leaderboard.json"
+                StorageService.upload_bytes(
+                    object_path=leaderboard_path,
+                    data=json.dumps(evaluated_entries).encode("utf-8"),
+                    content_type="application/json",
+                    upsert=True,
+                )
+            except Exception as lb_exc:
+                logger.warning(f"Could not upload job leaderboard for {job_id}: {lb_exc}")
 
             # Update job status on a fresh transaction
             job_row = db.query(TrainingJob).filter(TrainingJob.id == job_id).first()
@@ -560,6 +599,17 @@ class TrainingService:
                 "is_best": (m.id == best_id),
             })
 
+        leaderboard: List[Dict[str, Any]] = []
+        if (job.status or "").lower() == "completed":
+            try:
+                leaderboard_path = f"training_jobs/user_{user.id}/{job.id}_leaderboard.json"
+                raw_lb = StorageService.download_bytes(leaderboard_path)
+                parsed_lb = json.loads(raw_lb.decode("utf-8"))
+                if isinstance(parsed_lb, list):
+                    leaderboard = parsed_lb
+            except Exception:
+                leaderboard = []
+
         return {
             "job_id": job.id,
             "status": job.status,
@@ -571,7 +621,8 @@ class TrainingService:
             "started_at": job.started_at,
             "completed_at": job.completed_at,
             "error_message": job.error_message,
-            "models": models_data
+            "models": models_data,
+            "leaderboard": leaderboard,
         }
 
     @staticmethod

@@ -10,7 +10,9 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import Button from '../common/Button';
+import Badge from '../common/Badge';
 import FeatureImportanceChart from '../charts/FeatureImportanceChart';
+import { formatAlgorithmName } from '../../utils/formatters';
 
 export const TrainingProgress = ({
   progress,
@@ -18,6 +20,7 @@ export const TrainingProgress = ({
   algorithms = [],
   logs = [],
   trainedModels = [],
+  leaderboard = [],
   problemType = 'Classification',
   onViewComparison,
   onUseModel,
@@ -39,6 +42,14 @@ export const TrainingProgress = ({
       : (b.r2Score || 0) - (a.r2Score || 0)
   );
   const winner = rankedModels[0] || null;
+  const fullLeaderboard = leaderboard.length > 0
+    ? leaderboard
+    : rankedModels.map((m) => ({
+        ...m,
+        displayAlgorithm: m.algorithm,
+        saved: true,
+      }));
+  const evaluatedCount = Math.max(algorithms.length, fullLeaderboard.length);
 
   return (
     <div className="flex flex-col gap-6 animate-in fade-in duration-300">
@@ -60,15 +71,15 @@ export const TrainingProgress = ({
               <div>
                 <h3 className="text-lg font-bold text-white">
                   {isFinished
-                    ? algorithms.length > rankedModels.length
-                      ? `AutoML Complete (Top ${rankedModels.length} of ${algorithms.length} Saved)`
+                    ? evaluatedCount > rankedModels.length
+                      ? `AutoML Complete (Evaluated ${evaluatedCount} • Saved Best #${rankedModels.length})`
                       : `Benchmark Completed (${rankedModels.length} ${rankedModels.length === 1 ? 'Model' : 'Models'})`
                     : 'AutoML Pipeline Running...'}
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">
                   {isFinished
-                    ? algorithms.length > rankedModels.length
-                      ? `Evaluated all ${algorithms.length} algorithms and persisted only the Top ${rankedModels.length} performers to Supabase Storage & PostgreSQL.`
+                    ? evaluatedCount > rankedModels.length
+                      ? `Evaluated all ${evaluatedCount} algorithms below and persisted only the #1 best model to PostgreSQL & Supabase Storage.`
                       : 'All pipelines finished training, uploaded to Supabase Storage, and logged to Neon PostgreSQL.'
                     : `Fitting preprocessing & evaluating ${algorithms.length} ${problemType.toLowerCase()} algorithms.`}
                 </p>
@@ -208,43 +219,86 @@ export const TrainingProgress = ({
                 )}
               </div>
 
-              {/* Run Leaderboard Table */}
-              <div className="rounded-xl border border-[#1F2A44] bg-[#0D1323] overflow-hidden">
-                <div className="px-4 py-2.5 border-b border-[#1F2A44] flex items-center justify-between">
-                  <span className="text-xs font-bold text-white">
-                    {algorithms.length > rankedModels.length ? 'Top 3 Saved Leaderboard' : 'Run Leaderboard'}
-                  </span>
-                  <span className="text-[10px] text-slate-400">Ranked by validation score</span>
+              {/* Run Leaderboard Table (All Evaluated Models) */}
+              <div className="rounded-xl border border-[#27334A] bg-[#10172A]/60 overflow-hidden">
+                <div className="px-4 py-3 border-b border-[#27334A] bg-[#10172A] flex items-center justify-between gap-2">
+                  <div>
+                    <span className="text-xs font-bold text-white block">
+                      All Evaluated Models ({fullLeaderboard.length})
+                    </span>
+                    <span className="text-[10px] text-slate-400">
+                      Ranked by best composite validation metrics
+                    </span>
+                  </div>
+                  <Badge variant="purple" size="xs">
+                    {rankedModels.length} Saved in DB
+                  </Badge>
                 </div>
-                <div className="divide-y divide-[#1F2A44]/60">
-                  {rankedModels.map((m, idx) => (
-                    <div
-                      key={m.id}
-                      className="px-4 py-2.5 flex items-center justify-between text-xs hover:bg-[#131B2E]/60 transition-colors"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span
-                          className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${
-                            idx === 0
-                              ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
-                              : 'bg-[#131B2E] text-slate-400 border border-[#1F2A44]'
-                          }`}
-                        >
-                          {idx + 1}
-                        </span>
-                        <span className="font-semibold text-white truncate">{m.algorithm}</span>
+                <div className="divide-y divide-[#27334A]/50 max-h-80 overflow-y-auto">
+                  {fullLeaderboard.map((m, idx) => {
+                    const algoName = m.displayAlgorithm || formatAlgorithmName(m.algorithm || m.name);
+                    const isSaved = m.saved !== false;
+                    return (
+                      <div
+                        key={`${algoName}-${idx}`}
+                        className={`px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs transition-colors ${
+                          idx === 0
+                            ? 'bg-purple-600/10 hover:bg-purple-600/15'
+                            : 'hover:bg-[#18223B]/60'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 ${
+                              idx === 0
+                                ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
+                                : 'bg-[#10172A] text-slate-400 border border-[#27334A]'
+                            }`}
+                          >
+                            {idx + 1}
+                          </span>
+                          <span className="font-semibold text-white truncate">{algoName}</span>
+                          {isSaved ? (
+                            <Badge variant="green" size="xs">Saved</Badge>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded-full bg-[#10172A] border border-[#27334A] text-[10px] font-medium text-slate-400">
+                              Evaluated
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-3 shrink-0 font-mono text-[11px]">
+                          <span className="text-slate-400 flex items-center gap-1">
+                            <Clock className="w-3 h-3" />
+                            {m.duration || '—'}
+                          </span>
+                          {isClassification ? (
+                            <div className="flex items-center gap-2">
+                              <span className="text-slate-300">
+                                Acc <strong className="text-purple-300">{m.accuracy ?? '—'}%</strong>
+                              </span>
+                              <span className="text-slate-300 hidden sm:inline">
+                                F1 <strong className="text-blue-300">{m.f1Score ?? '—'}%</strong>
+                              </span>
+                              {(m.roc_auc ?? m.rocAuc) != null && (
+                                <span className="text-slate-300">
+                                  AUC <strong className="text-emerald-400">{m.roc_auc ?? m.rocAuc}%</strong>
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-2">
+                              <span className="text-slate-300">
+                                R² <strong className="text-purple-300">{m.r2Score ?? '—'}</strong>
+                              </span>
+                              <span className="text-slate-300">
+                                RMSE <strong className="text-rose-300">{m.rmse ?? '—'}</strong>
+                              </span>
+                            </div>
+                          )}
+                        </div>
                       </div>
-                      <div className="flex items-center gap-4 shrink-0 font-mono">
-                        <span className="text-slate-400 text-[11px] flex items-center gap-1">
-                          <Clock className="w-3 h-3" />
-                          {m.duration}
-                        </span>
-                        <span className="font-bold text-purple-300">
-                          {isClassification ? `${m.accuracy}%` : `R² ${m.r2Score}`}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             </div>

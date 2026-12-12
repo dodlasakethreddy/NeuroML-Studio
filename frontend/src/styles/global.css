@@ -474,6 +474,12 @@ html.light .hero-dark-banner {
 html.light .hero-dark-banner .bg-\[\#090E1A\] {
   background-color: #090E1A !important;
 }
+html.light .hero-dark-banner .bg-\[\#0D1323\] {
+  background-color: #0D1323 !important;
+}
+html.light .hero-dark-banner .border-\[\#1F2A44\] {
+  border-color: #1F2A44 !important;
+}
 html.light .hero-dark-banner .text-purple-400,
 html.light .hero-dark-banner .text-purple-300 {
   color: #C084FC !important;

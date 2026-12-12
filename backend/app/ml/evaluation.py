@@ -120,8 +120,9 @@ def _map_transformed_scores_to_features(
         elif name == "cat":
             enc = transformer.named_steps.get("encoder") if hasattr(transformer, "named_steps") else None
             if enc is not None and hasattr(enc, "categories_"):
-                for c, cats in zip(cols, enc.categories_):
-                    span = len(cats)
+                n_outs = getattr(enc, "_n_features_outs", None)
+                for i, (c, cats) in enumerate(zip(cols, enc.categories_)):
+                    span = int(n_outs[i]) if n_outs is not None and i < len(n_outs) else len(cats)
                     if idx + span > len(raw_transformed):
                         return None
                     col_scores[c] = col_scores.get(c, 0.0) + float(np.sum(raw_transformed[idx:idx + span]))
