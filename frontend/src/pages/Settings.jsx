@@ -19,7 +19,11 @@ import UserAvatar from '../components/common/UserAvatar';
 export const Settings = () => {
   const navigate = useNavigate();
   const { user, updateProfile, deleteAccount } = useAuth();
-  const { resetToSampleData, addToast } = useDataset();
+  const { datasets, models, resetToSampleData, clearAllCloudData, addToast } = useDataset();
+
+  const [isClearModalOpen, setIsClearModalOpen] = useState(false);
+  const [clearConfirmText, setClearConfirmText] = useState('');
+  const [isClearingData, setIsClearingData] = useState(false);
 
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
@@ -181,36 +185,139 @@ export const Settings = () => {
         </div>
       </div>
 
-      {/* 3. Danger Zone: Delete Account */}
+      {/* 3. Danger Zone */}
       <div className="rounded-2xl border border-rose-500/30 bg-rose-950/10 p-6">
         <div className="flex items-center gap-2 pb-4 border-b border-rose-500/20 mb-5">
           <AlertTriangle className="w-4 h-4 text-rose-400" />
           <h3 className="font-semibold text-rose-300 text-sm">Danger Zone</h3>
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-[#0D1323] border border-rose-500/25">
-          <div>
-            <div className="font-semibold text-white text-xs">Delete User Account Permanently</div>
-            <div className="text-[11px] text-slate-400 mt-1 max-w-xl leading-relaxed">
-              Permanently remove your account, login credentials, uploaded CSV datasets, trained{' '}
-              <code className="text-slate-300">.joblib</code> models in Supabase Storage, training jobs, and prediction history from Neon PostgreSQL.
+        <div className="space-y-3">
+          {/* Clear All Saved Models & Datasets */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-[#0D1323] border border-amber-500/25">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-white text-xs">
+                  Clear All Saved Models &amp; Datasets
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[10px] font-mono">
+                  {datasets.length} datasets • {models.length} models
+                </span>
+              </div>
+              <div className="text-[11px] text-slate-400 mt-1 max-w-xl leading-relaxed">
+                Delete all your uploaded CSV datasets, trained <code className="text-slate-300">.joblib</code> models in Supabase Storage, training history, and predictions from Neon PostgreSQL while keeping your user account active.
+              </div>
             </div>
+
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={Trash2}
+              onClick={() => {
+                setClearConfirmText('');
+                setIsClearModalOpen(true);
+              }}
+              className="shrink-0 border-amber-500/40 text-amber-300 hover:bg-amber-500/10"
+            >
+              Clear All Data
+            </Button>
           </div>
 
-          <Button
-            variant="danger"
-            size="sm"
-            leftIcon={Trash2}
-            onClick={() => {
-              setDeleteConfirmText('');
-              setIsDeleteModalOpen(true);
-            }}
-            className="shrink-0"
-          >
-            Delete Account
-          </Button>
+          {/* Delete User Account */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-[#0D1323] border border-rose-500/25">
+            <div>
+              <div className="font-semibold text-white text-xs">Delete User Account Permanently</div>
+              <div className="text-[11px] text-slate-400 mt-1 max-w-xl leading-relaxed">
+                Permanently remove your account, login credentials, uploaded CSV datasets, trained{' '}
+                <code className="text-slate-300">.joblib</code> models in Supabase Storage, training jobs, and prediction history from Neon PostgreSQL.
+              </div>
+            </div>
+
+            <Button
+              variant="danger"
+              size="sm"
+              leftIcon={Trash2}
+              onClick={() => {
+                setDeleteConfirmText('');
+                setIsDeleteModalOpen(true);
+              }}
+              className="shrink-0"
+            >
+              Delete Account
+            </Button>
+          </div>
         </div>
       </div>
+
+      {/* Clear All Models & Datasets Modal */}
+      <Modal
+        isOpen={isClearModalOpen}
+        onClose={() => !isClearingData && setIsClearModalOpen(false)}
+        title="Clear All Datasets & Models?"
+        subtitle="Your user account remains active, but all cloud workspace files and metrics will be removed."
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={isClearingData}
+              onClick={() => setIsClearModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              leftIcon={Trash2}
+              isLoading={isClearingData}
+              disabled={clearConfirmText.trim().toUpperCase() !== 'CLEAR' || isClearingData}
+              onClick={async () => {
+                setIsClearingData(true);
+                try {
+                  const res = await clearAllCloudData();
+                  addToast({
+                    type: 'success',
+                    title: 'Workspace Cleared',
+                    message: `Removed ${res?.deleted_datasets ?? 0} datasets and ${res?.deleted_models ?? 0} saved models from Neon & Supabase.`,
+                  });
+                  setIsClearModalOpen(false);
+                } catch (err) {
+                  addToast({
+                    type: 'error',
+                    title: 'Clear Failed',
+                    message: err.message || 'Could not clear datasets and models.',
+                  });
+                } finally {
+                  setIsClearingData(false);
+                }
+              }}
+            >
+              {isClearingData ? 'Clearing...' : 'Clear All Data'}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4 text-xs">
+          <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 leading-relaxed">
+            This permanently deletes all <strong>{datasets.length} datasets</strong>,{' '}
+            <strong>{models.length} saved models</strong>, training runs, and predictions from Supabase Storage and Neon PostgreSQL. Your login account stays intact.
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label className="font-semibold text-slate-300">
+              Type <span className="font-mono text-amber-400">CLEAR</span> to confirm
+            </label>
+            <input
+              type="text"
+              value={clearConfirmText}
+              onChange={(e) => setClearConfirmText(e.target.value)}
+              placeholder="CLEAR"
+              disabled={isClearingData}
+              className="neu-input py-2 text-xs font-mono uppercase tracking-wider"
+            />
+          </div>
+        </div>
+      </Modal>
 
       {/* Delete Account Confirmation Modal */}
       <Modal

@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useMemo, useCall
 import datasetService from '../services/datasetService';
 import modelService from '../services/modelService';
 import predictionService from '../services/predictionService';
+import authService from '../services/authService';
 import { checkBackendHealth } from '../services/api';
 import { useAuth } from './AuthContext';
 
@@ -363,6 +364,18 @@ export const DatasetProvider = ({ children }) => {
     addToast({ type: 'info', message: 'Local cache cleared.' });
   };
 
+  const clearAllCloudData = async () => {
+    const result = await authService.clearWorkspaceData();
+    clearWorkspaceCache(user?.id);
+    setDatasets([]);
+    setSelectedDatasetId(null);
+    setModels([]);
+    setSelectedModelId(null);
+    setTrainingHistory([]);
+    setPredictions([]);
+    return result;
+  };
+
   return (
     <DatasetContext.Provider
       value={{
@@ -390,6 +403,7 @@ export const DatasetProvider = ({ children }) => {
         deleteModel,
         makePrediction,
         resetToSampleData,
+        clearAllCloudData,
       }}
     >
       {children}

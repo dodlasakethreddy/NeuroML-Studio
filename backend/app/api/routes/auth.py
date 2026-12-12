@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 from app.database.connection import get_db
-from app.database.models import User, Dataset, TrainedModel
+from app.database.models import User, Dataset, TrainingJob, TrainedModel, Prediction
 from app.schemas.auth import UserRegister, UserLogin, UserResponse, Token
 from app.core.security import hash_password, verify_password, create_access_token
 from app.core.dependencies import get_current_user
@@ -107,6 +107,48 @@ def logout(response: Response, current_user: User = Depends(get_current_user)):
     return {"message": "Successfully logged out. Client authentication cookie cleared."}
 
 
+def _delete_user_storage_artifacts(user_id: int, db: Session) -> int:
+    """Collect and delete all Supabase Storage datasets and model bundles owned by user_id."""
+    model_paths = [
+        row[0]
+        for row in db.query(TrainedModel.model_path).filter(TrainedModel.user_id == user_id).all()
+        if row[0]
+    ]
+    dataset_paths = [
+        row[0]
+        for row in db.query(Dataset.file_path).filter(Dataset.user_id == user_id).all()
+        if row[0]
+    ]
+    all_storage_paths = list(dict.fromkeys(model_paths + dataset_paths))
+    if all_storage_paths:
+        StorageService.delete_objects(all_storage_paths)
+    return len(all_storage_paths)
+
+
+@router.delete("/workspace")
+def clear_user_workspace_data(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Delete all datasets, trained models, jobs, and predictions for the user while keeping the account."""
+    deleted_files = _delete_user_storage_artifacts(current_user.id, db)
+
+    deleted_predictions = db.query(Prediction).filter(Prediction.user_id == current_user.id).delete(synchronize_session=False)
+    deleted_models = db.query(TrainedModel).filter(TrainedModel.user_id == current_user.id).delete(synchronize_session=False)
+    deleted_jobs = db.query(TrainingJob).filter(TrainingJob.user_id == current_user.id).delete(synchronize_session=False)
+    deleted_datasets = db.query(Dataset).filter(Dataset.user_id == current_user.id).delete(synchronize_session=False)
+    db.commit()
+
+    return {
+        "message": "All saved models, datasets, training jobs, and predictions deleted permanently.",
+        "deleted_datasets": deleted_datasets,
+        "deleted_models": deleted_models,
+        "deleted_jobs": deleted_jobs,
+        "deleted_predictions": deleted_predictions,
+        "deleted_files_count": deleted_files,
+    }
+
+
 @router.delete("/me")
 def delete_current_user_account(
     response: Response,
@@ -114,20 +156,7 @@ def delete_current_user_account(
     db: Session = Depends(get_db),
 ):
     """Permanently delete the authenticated user, Supabase Storage artifacts, and DB records."""
-    model_paths = [
-        row[0]
-        for row in db.query(TrainedModel.model_path).filter(TrainedModel.user_id == current_user.id).all()
-        if row[0]
-    ]
-    dataset_paths = [
-        row[0]
-        for row in db.query(Dataset.file_path).filter(Dataset.user_id == current_user.id).all()
-        if row[0]
-    ]
-    all_storage_paths = list(dict.fromkeys(model_paths + dataset_paths))
-
-    if all_storage_paths:
-        StorageService.delete_objects(all_storage_paths)
+    deleted_files = _delete_user_storage_artifacts(current_user.id, db)
 
     db.delete(current_user)
     db.commit()
@@ -139,5 +168,5 @@ def delete_current_user_account(
     )
     return {
         "message": "Account and all associated datasets, models, and predictions deleted successfully.",
-        "deleted_files_count": len(all_storage_paths),
+        "deleted_files_count": deleted_files,
     }

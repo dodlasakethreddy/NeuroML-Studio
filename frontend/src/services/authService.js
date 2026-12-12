@@ -21,6 +21,11 @@ export const authService = {
     return await api.post('/auth/logout');
   },
 
+  // Delete all datasets, trained models, jobs, and predictions for current user
+  clearWorkspaceData: async () => {
+    return await api.delete('/auth/workspace');
+  },
+
   // Permanently delete current user account and all cloud artifacts
   deleteAccount: async () => {
     return await api.delete('/auth/me');
