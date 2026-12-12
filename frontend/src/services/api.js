@@ -44,12 +44,22 @@ api.interceptors.response.use(
       }
     }
 
+    let message =
+      error.response?.data?.detail ||
+      error.response?.data?.message ||
+      error.message ||
+      'An unexpected server error occurred';
+
+    if (!error.response) {
+      if (error.code === 'ECONNABORTED') {
+        message = 'Request timed out. The backend may be waking up or processing a large dataset—please retry.';
+      } else if (error.message === 'Network Error') {
+        message = 'Network Error: Could not reach the backend server (it may be waking up, restarting, or overloaded).';
+      }
+    }
+
     const customError = {
-      message:
-        error.response?.data?.detail ||
-        error.response?.data?.message ||
-        error.message ||
-        'An unexpected server error occurred',
+      message,
       status: error.response?.status,
       data: error.response?.data,
     };

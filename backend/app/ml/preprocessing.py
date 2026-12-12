@@ -10,11 +10,13 @@ def build_preprocessor(
     categorical_cols: List[str],
     missing_strategy: str = "median",
     encoding_method: str = "one_hot",
-    scaling_method: str = "standard"
+    scaling_method: str = "standard",
+    max_categories: int = 30
 ) -> ColumnTransformer:
     """
     Build a Scikit-Learn ColumnTransformer pipeline.
     Ensures feature transformation is fitted strictly on training data to prevent data leakage.
+    Caps one-hot cardinality via max_categories to prevent memory exhaustion on ID/timestamp columns.
     """
     transformers = []
 
@@ -55,7 +57,11 @@ def build_preprocessor(
         if enc == "one_hot":
             cat_steps.append((
                 "encoder",
-                OneHotEncoder(handle_unknown="ignore", sparse_output=False)
+                OneHotEncoder(
+                    handle_unknown="ignore",
+                    sparse_output=False,
+                    max_categories=max_categories,
+                )
             ))
         else:
             cat_steps.append((

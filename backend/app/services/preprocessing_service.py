@@ -45,11 +45,23 @@ class PreprocessingService:
             df = df.dropna()
             dropped_missing = before_drop - len(df)
 
-        # 4. Feature separation
+        # 4. Validate remaining rows and separate features
+        if df.empty:
+            raise HTTPException(
+                status_code=400,
+                detail="No rows remain after duplicate and missing-value removal."
+            )
+
         features = [col for col in df.columns if col != config.target_column]
         num_cols, cat_cols = separate_feature_types(df, features)
 
-        # 5. Build and dry-fit preprocessor to test transformations
+        if not num_cols and not cat_cols:
+            raise HTTPException(
+                status_code=400,
+                detail="No valid feature columns remain for preprocessing."
+            )
+
+        # 5. Build and dry-fit preprocessor, then transform only a 10-row sample for preview
         preprocessor = build_preprocessor(
             numerical_cols=num_cols,
             categorical_cols=cat_cols,
@@ -60,9 +72,10 @@ class PreprocessingService:
 
         X = df[features]
         try:
-            X_transformed = preprocessor.fit_transform(X)
+            preprocessor.fit(X)
             transformed_feature_names = preprocessor.get_feature_names_out().tolist()
             new_col_count = len(transformed_feature_names)
+            X_preview = preprocessor.transform(X.iloc[:10])
         except Exception as e:
             raise HTTPException(
                 status_code=400,
@@ -77,12 +90,12 @@ class PreprocessingService:
         test_rows = total_remaining - train_rows
 
         # Format transformed preview sample (first 10 rows)
-        if hasattr(X_transformed, "toarray"):
-            X_transformed = X_transformed.toarray()
-        
+        if hasattr(X_preview, "toarray"):
+            X_preview = X_preview.toarray()
+
         sample_df = pd.DataFrame(
-            X_transformed[:10],
-            columns=transformed_feature_names[:X_transformed.shape[1]]
+            X_preview,
+            columns=transformed_feature_names[:X_preview.shape[1]]
         ).round(3)
 
         return {
