@@ -39,6 +39,9 @@ export const Datasets = () => {
   const [typeFilter, setTypeFilter] = useState('all'); // 'all', 'Classification', 'Regression'
   const [datasetToDelete, setDatasetToDelete] = useState(null);
 
+  const classificationCount = datasets.filter((d) => d.type === 'Classification').length;
+  const regressionCount = datasets.filter((d) => d.type === 'Regression').length;
+
   // Filter datasets
   const filteredDatasets = datasets.filter((ds) => {
     const matchesSearch =
@@ -115,31 +118,46 @@ export const Datasets = () => {
           )}
         </div>
 
-        {/* Filter, Count & View Mode */}
-        <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-          <span className="text-[11px] text-slate-400 font-medium hidden md:inline">
-            {filteredDatasets.length} {filteredDatasets.length === 1 ? 'dataset' : 'datasets'}
-          </span>
-
-          <div className="flex items-center gap-2">
-            <Filter className="w-3.5 h-3.5 text-slate-400" />
-            <select
-              value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
-              className="neu-input text-xs py-1.5 px-3"
-            >
-              <option value="all">All Problem Types</option>
-              <option value="Classification">Classification</option>
-              <option value="Regression">Regression</option>
-            </select>
+        {/* Filter Pills & View Mode */}
+        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3 shrink-0">
+          <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-xl border border-[#27334A]">
+            <Filter className="w-3.5 h-3.5 text-slate-400 ml-2 mr-1 hidden sm:block" />
+            {[
+              { id: 'all', label: 'All', count: datasets.length },
+              { id: 'Classification', label: 'Classification', count: classificationCount },
+              { id: 'Regression', label: 'Regression', count: regressionCount },
+            ].map((tab) => {
+              const active = typeFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setTypeFilter(tab.id)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all ${
+                    active
+                      ? 'bg-purple-600 text-white shadow-sm'
+                      : 'text-slate-400 hover:text-white hover:bg-[#18223B]'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span
+                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
+                      active ? 'bg-white/20 text-white' : 'bg-[#151E32] text-slate-400'
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
-          <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-lg border border-[#27334A]">
+          <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-xl border border-[#27334A]">
             <button
               type="button"
               onClick={() => setViewMode('grid')}
-              className={`p-1.5 rounded transition-colors ${
-                viewMode === 'grid' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'
+              className={`p-1.5 rounded-lg transition-colors ${
+                viewMode === 'grid' ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
               }`}
               title="Grid View"
             >
@@ -148,8 +166,8 @@ export const Datasets = () => {
             <button
               type="button"
               onClick={() => setViewMode('table')}
-              className={`p-1.5 rounded transition-colors ${
-                viewMode === 'table' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'
+              className={`p-1.5 rounded-lg transition-colors ${
+                viewMode === 'table' ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
               }`}
               title="Table View"
             >
