@@ -1,23 +1,24 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  TrendingUp,
   Cpu,
   Zap,
-  Clock,
-  Sparkles,
   Download,
-  CheckCircle2,
-  AlertTriangle,
   History,
   Activity,
-  Layers,
+  Upload,
+  FileSpreadsheet,
+  Table2,
+  UserCheck,
+  CheckCircle2,
+  X,
 } from 'lucide-react';
 import { useDataset } from '../context/DatasetContext';
 import PageHeader from '../components/layout/PageHeader';
 import PredictionForm from '../components/models/PredictionForm';
 import Button from '../components/common/Button';
 import Badge from '../components/common/Badge';
+import { sortModelsByRank } from '../utils/formatters';
 
 export const Predictions = () => {
   const navigate = useNavigate();
@@ -25,15 +26,25 @@ export const Predictions = () => {
     datasets,
     models,
     selectedModel,
-    selectedModelId,
     setSelectedModelId,
     selectedDataset,
     predictions,
     makePrediction,
+    makeBatchPrediction,
+    addToast,
   } = useDataset();
 
+  const [mode, setMode] = useState('single'); // 'single' | 'batch'
   const [isPredicting, setIsPredicting] = useState(false);
   const [latestPrediction, setLatestPrediction] = useState(predictions[0] || null);
+
+  // Batch CSV state
+  const [batchFile, setBatchFile] = useState(null);
+  const [isBatchPredicting, setIsBatchPredicting] = useState(false);
+  const [batchResult, setBatchResult] = useState(null);
+  const batchInputRef = useRef(null);
+
+  const rankedModels = useMemo(() => sortModelsByRank(models), [models]);
 
   if (!models || models.length === 0) {
     return (
@@ -50,7 +61,7 @@ export const Predictions = () => {
     );
   }
 
-  const activeModel = selectedModel || models[0];
+  const activeModel = selectedModel || rankedModels[0];
   const activeDataset =
     datasets.find((d) => d.id === activeModel?.datasetId) || selectedDataset;
 
@@ -66,8 +77,69 @@ export const Predictions = () => {
     }
   };
 
+  const handleBatchRun = async () => {
+    if (!batchFile) {
+      addToast({ type: 'warning', message: 'Please select a CSV file first.' });
+      return;
+    }
+    setIsBatchPredicting(true);
+    try {
+      const res = await makeBatchPrediction(activeModel, batchFile);
+      setBatchResult(res);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsBatchPredicting(false);
+    }
+  };
+
+  const handleDownloadTemplate = () => {
+    const features = activeModel?.features || [];
+    if (features.length === 0) {
+      addToast({ type: 'warning', message: 'No feature schema found for this model.' });
+      return;
+    }
+    const escapeCell = (val) => {
+      const str = val === null || val === undefined ? '' : String(val);
+      return str.includes(',') || str.includes('"') ? `"${str.replace(/"/g, '""')}"` : str;
+    };
+
+    const headerLine = features.map(escapeCell).join(',');
+    const sampleRows = (activeDataset?.previewRows || []).slice(0, 5);
+    const dataLines =
+      sampleRows.length > 0
+        ? sampleRows.map((row) => features.map((f) => escapeCell(row[f])).join(','))
+        : [features.map(() => '').join(',')];
+
+    const csvText = [headerLine, ...dataLines].join('\n');
+    const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `${activeModel.name.replace(/\s+/g, '_').toLowerCase()}_template.csv`);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  };
+
+  const handleDownloadScoredCsv = () => {
+    if (!batchResult?.csv_content) return;
+    const blob = new Blob([batchResult.csv_content], { type: 'text/csv;charset=utf-8;' });
+    const url = window.URL.createObjectURL(blob);
+    const baseName = (batchResult.filename || 'batch').replace(/\.csv$/i, '');
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `${baseName}_predictions.csv`);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  };
+
   const handleExportJSON = () => {
-    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(predictions, null, 2));
+    const dataStr =
+      'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(predictions, null, 2));
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute('href', dataStr);
     downloadAnchor.setAttribute('download', `neuroml_predictions_${Date.now()}.json`);
@@ -81,132 +153,425 @@ export const Predictions = () => {
       {/* Header */}
       <PageHeader
         title="Inference & Prediction Studio"
-        subtitle="Generate real-time inferences with dynamic feature forms and confidence intervals."
-        badge={<Badge variant="green" size="sm">Live Scoring</Badge>}
+        subtitle="Score single records in real time or upload a CSV file for bulk batch predictions."
+        badge={<Badge variant="green" size="sm">Live &amp; Batch Scoring</Badge>}
         actions={
-          <div className="flex items-center gap-2 bg-[#131B2E] px-2.5 py-1.5 rounded-xl border border-[#1F2A44]">
-            <Cpu className="w-4 h-4 text-purple-400" />
-            <select
-              value={activeModel.id}
-              onChange={(e) => setSelectedModelId(e.target.value)}
-              className="bg-transparent text-xs text-white font-semibold pr-2 py-0.5 focus:outline-none cursor-pointer max-w-xs truncate"
-            >
-              {models.map((m) => (
-                <option key={m.id} value={m.id} className="bg-[#0D1323] text-slate-200">
-                  {m.name} ({m.algorithm})
-                </option>
-              ))}
-            </select>
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Single vs Batch Mode Switch */}
+            <div className="flex items-center gap-1 bg-[#0D1323] p-1 rounded-xl border border-[#1F2A44]">
+              <button
+                type="button"
+                onClick={() => setMode('single')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  mode === 'single'
+                    ? 'bg-purple-600 text-white shadow-sm'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <UserCheck className="w-3.5 h-3.5" />
+                <span>Single Row</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('batch')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  mode === 'batch'
+                    ? 'bg-purple-600 text-white shadow-sm'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Table2 className="w-3.5 h-3.5" />
+                <span>Batch CSV</span>
+              </button>
+            </div>
+
+            {/* Active Model Selector */}
+            <div className="flex items-center gap-2 bg-[#131B2E] px-2.5 py-1.5 rounded-xl border border-[#1F2A44]">
+              <Cpu className="w-4 h-4 text-purple-400 shrink-0" />
+              <select
+                value={activeModel.id}
+                onChange={(e) => {
+                  setSelectedModelId(e.target.value);
+                  setBatchResult(null);
+                }}
+                className="bg-transparent text-xs text-white font-semibold pr-2 py-0.5 focus:outline-none cursor-pointer max-w-[240px] truncate"
+              >
+                {rankedModels.map((m) => (
+                  <option key={m.id} value={m.id} className="bg-[#0D1323] text-slate-200">
+                    {m.name} • {m.datasetName}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         }
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left 2 Cols: Form Input Panel */}
-        <div className="lg:col-span-2 neu-card p-5 flex flex-col gap-4">
-          <div className="flex items-center justify-between pb-3 border-b border-[#27334A]">
-            <div>
-              <h3 className="font-bold text-white text-sm">Feature Input Payload</h3>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Model: <strong className="text-purple-400">{activeModel.name}</strong> • Target: <span className="text-amber-400 font-semibold">{activeModel.target || activeDataset?.target || 'N/A'}</span>
-              </p>
+      {mode === 'single' ? (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left 2 Cols: Form Input Panel */}
+          <div className="lg:col-span-2 neu-card p-5 flex flex-col gap-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#27334A]">
+              <div>
+                <h3 className="font-bold text-white text-sm">Feature Input Payload</h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Model: <strong className="text-purple-400">{activeModel.name}</strong> • Target:{' '}
+                  <span className="text-amber-400 font-semibold">
+                    {activeModel.target || activeDataset?.target || 'N/A'}
+                  </span>
+                </p>
+              </div>
+              <Badge variant={activeModel.problemType === 'Classification' ? 'purple' : 'blue'} size="xs">
+                {activeModel.problemType}
+              </Badge>
             </div>
-            <Badge variant={activeModel.problemType === 'Classification' ? 'purple' : 'blue'} size="xs">
-              {activeModel.problemType}
-            </Badge>
+
+            <PredictionForm
+              model={activeModel}
+              dataset={activeDataset}
+              onPredict={handlePredictSubmit}
+              isLoading={isPredicting}
+            />
           </div>
 
-          <PredictionForm
-            model={activeModel}
-            dataset={activeDataset}
-            onPredict={handlePredictSubmit}
-            isLoading={isPredicting}
-          />
-        </div>
-
-        {/* Right Col: Prediction Result Showcase */}
-        <div className="flex flex-col gap-5">
-          <div className="neu-card p-5 bg-gradient-to-br from-[#161F36] via-[#131B2E] to-[#0D1323] border border-purple-500/30 flex flex-col justify-between shadow-xl">
-            <div>
-              <div className="flex items-center justify-between pb-3 border-b border-[#1F2A44] mb-4">
-                <div className="flex items-center gap-2">
-                  <Zap className="w-4 h-4 text-emerald-400" />
-                  <h3 className="font-bold text-white text-sm">Prediction Output</h3>
+          {/* Right Col: Prediction Result Showcase */}
+          <div className="flex flex-col gap-5">
+            <div className="neu-card p-5 bg-gradient-to-br from-[#161F36] via-[#131B2E] to-[#0D1323] border border-purple-500/30 flex flex-col justify-between shadow-xl">
+              <div>
+                <div className="flex items-center justify-between pb-3 border-b border-[#1F2A44] mb-4">
+                  <div className="flex items-center gap-2">
+                    <Zap className="w-4 h-4 text-emerald-400" />
+                    <h3 className="font-bold text-white text-sm">Prediction Output</h3>
+                  </div>
+                  {latestPrediction && (
+                    <span className="text-[10px] text-slate-400 font-mono">
+                      {latestPrediction.latency || latestPrediction.latency_ms || '—'}
+                    </span>
+                  )}
                 </div>
-                {latestPrediction && (
-                  <span className="text-[10px] text-slate-400 font-mono">
-                    {latestPrediction.latency || latestPrediction.latency_ms || '—'}
-                  </span>
+
+                {latestPrediction ? (
+                  <div className="flex flex-col gap-4">
+                    <div className="p-4 rounded-xl bg-[#10172A]/80 border border-[#27334A] text-center">
+                      <span className="text-xs text-slate-400 font-medium uppercase tracking-wider block mb-1">
+                        Predicted Outcome
+                      </span>
+                      <div className="text-2xl font-black text-white tracking-tight leading-snug">
+                        {latestPrediction.prediction}
+                      </div>
+                    </div>
+
+                    {latestPrediction.confidence !== null && latestPrediction.confidence !== undefined && (
+                      <div className="p-3.5 rounded-xl bg-[#10172A]/60 border border-[#27334A]">
+                        <div className="flex items-center justify-between text-xs mb-1.5">
+                          <span className="text-slate-400 font-medium">Model Confidence</span>
+                          <span className="font-bold text-emerald-400 font-mono">
+                            {(latestPrediction.confidence * 100).toFixed(1)}%
+                          </span>
+                        </div>
+                        <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                          <div
+                            className="h-full bg-gradient-to-r from-purple-500 to-emerald-400 transition-all duration-500"
+                            style={{ width: `${latestPrediction.confidence * 100}%` }}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {latestPrediction.probabilities && (
+                      <div className="space-y-2">
+                        <span className="text-xs font-semibold text-slate-300">Class Probabilities:</span>
+                        {latestPrediction.probabilities.map((prob, idx) => (
+                          <div
+                            key={idx}
+                            className="flex items-center justify-between text-xs p-2 rounded-lg bg-[#10172A] border border-[#27334A]"
+                          >
+                            <span className="text-slate-300">{prob.label}</span>
+                            <span className="font-mono text-purple-300 font-bold">{prob.percent}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="text-[11px] text-slate-400 pt-2 border-t border-[#1F2A44] space-y-1">
+                      <div className="flex justify-between gap-2">
+                        <span>Evaluated Model:</span>
+                        <strong className="text-slate-200 truncate">
+                          {latestPrediction.modelName || latestPrediction.model_name || activeModel.name}
+                        </strong>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Timestamp:</span>
+                        <span className="font-mono text-slate-300">{latestPrediction.timestamp}</span>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="py-12 text-center text-slate-400 flex flex-col items-center">
+                    <Activity className="w-10 h-10 text-slate-600 mb-2" />
+                    <p className="text-xs">
+                      Fill out the feature form and click &quot;Generate Prediction&quot; to view inferences.
+                    </p>
+                  </div>
                 )}
               </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* BATCH CSV PREDICTION WORKSPACE */
+        <div className="flex flex-col gap-6">
+          <div className="neu-card p-6 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#1F2A44]">
+              <div>
+                <h3 className="font-bold text-white text-sm flex items-center gap-2">
+                  <Table2 className="w-4 h-4 text-purple-400" />
+                  <span>Bulk CSV Scoring Pipeline</span>
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Upload a CSV with all required input columns for{' '}
+                  <strong className="text-purple-400">{activeModel.name}</strong> and download predictions for every row.
+                </p>
+              </div>
 
-              {latestPrediction ? (
-                <div className="flex flex-col gap-4">
-                  {/* Predicted Value Card */}
-                  <div className="p-4 rounded-xl bg-[#10172A]/80 border border-[#27334A] text-center">
-                    <span className="text-xs text-slate-400 font-medium uppercase tracking-wider block mb-1">
-                      Predicted Outcome
-                    </span>
-                    <div className="text-2xl font-black text-white tracking-tight leading-snug">
-                      {latestPrediction.prediction}
-                    </div>
+              <Button
+                variant="outline"
+                size="sm"
+                leftIcon={Download}
+                onClick={handleDownloadTemplate}
+              >
+                Download CSV Template
+              </Button>
+            </div>
+
+            {/* Required Feature Columns Chips */}
+            <div>
+              <div className="text-[11px] font-semibold text-slate-400 mb-2">
+                Required CSV Columns ({activeModel.features?.length || 0}):
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {(activeModel.features || []).map((feat) => (
+                  <span
+                    key={feat}
+                    className="px-2 py-0.5 rounded-md bg-[#0D1323] border border-[#1F2A44] text-[11px] font-mono text-slate-300"
+                  >
+                    {feat}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* File Dropzone / Picker */}
+            <div
+              onClick={() => !batchFile && batchInputRef.current?.click()}
+              className={`border-2 border-dashed rounded-2xl p-6 text-center transition-all ${
+                batchFile
+                  ? 'border-emerald-500/40 bg-emerald-500/5'
+                  : 'border-[#27334A] hover:border-purple-500/50 bg-[#0D1323]/60 cursor-pointer'
+              }`}
+            >
+              <input
+                ref={batchInputRef}
+                type="file"
+                accept=".csv,text/csv"
+                onChange={(e) => {
+                  const picked = e.target.files?.[0];
+                  if (picked) {
+                    setBatchFile(picked);
+                    setBatchResult(null);
+                  }
+                }}
+                className="hidden"
+              />
+
+              {!batchFile ? (
+                <div className="flex flex-col items-center gap-2.5">
+                  <div className="w-12 h-12 rounded-xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400">
+                    <Upload className="w-5 h-5" />
                   </div>
-
-                  {/* Confidence Gauge for Classification */}
-                  {latestPrediction.confidence !== null && latestPrediction.confidence !== undefined && (
-                    <div className="p-3.5 rounded-xl bg-[#10172A]/60 border border-[#27334A]">
-                      <div className="flex items-center justify-between text-xs mb-1.5">
-                        <span className="text-slate-400 font-medium">Model Confidence</span>
-                        <span className="font-bold text-emerald-400 font-mono">
-                          {(latestPrediction.confidence * 100).toFixed(1)}%
-                        </span>
-                      </div>
-                      <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
-                        <div
-                          className="h-full bg-gradient-to-r from-purple-500 to-emerald-400 transition-all duration-500"
-                          style={{ width: `${latestPrediction.confidence * 100}%` }}
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Class Probabilities Breakdown */}
-                  {latestPrediction.probabilities && (
-                    <div className="space-y-2">
-                      <span className="text-xs font-semibold text-slate-300">
-                        Class Probabilities:
-                      </span>
-                      {latestPrediction.probabilities.map((prob, idx) => (
-                        <div key={idx} className="flex items-center justify-between text-xs p-2 rounded-lg bg-[#10172A] border border-[#27334A]">
-                          <span className="text-slate-300">{prob.label}</span>
-                          <span className="font-mono text-purple-300 font-bold">{prob.percent}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Timestamp & Metadata */}
-                  <div className="text-[11px] text-slate-400 pt-2 border-t border-[#1F2A44] space-y-1">
-                    <div className="flex justify-between gap-2">
-                      <span>Evaluated Model:</span>
-                      <strong className="text-slate-200 truncate">{latestPrediction.modelName || latestPrediction.model_name || activeModel.name}</strong>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Timestamp:</span>
-                      <span className="font-mono text-slate-300">{latestPrediction.timestamp}</span>
-                    </div>
+                  <div>
+                    <p className="text-sm font-bold text-white">Select CSV File for Batch Scoring</p>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Supports up to 50,000 rows (max 25 MB). Missing feature values are imputed automatically.
+                    </p>
                   </div>
+                  <Button
+                    variant="secondary"
+                    size="xs"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      batchInputRef.current?.click();
+                    }}
+                  >
+                    Browse CSV File
+                  </Button>
                 </div>
               ) : (
-                <div className="py-12 text-center text-slate-400 flex flex-col items-center">
-                  <Activity className="w-10 h-10 text-slate-600 mb-2" />
-                  <p className="text-xs">Fill out the feature form and click "Generate Prediction" to view inferences.</p>
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 max-w-2xl mx-auto">
+                  <div className="flex items-center gap-3 text-left">
+                    <FileSpreadsheet className="w-8 h-8 text-emerald-400 shrink-0" />
+                    <div>
+                      <div className="text-sm font-bold text-white">{batchFile.name}</div>
+                      <div className="text-xs text-slate-400">
+                        {(batchFile.size / 1024).toFixed(1)} KB • Ready to predict
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setBatchFile(null);
+                        setBatchResult(null);
+                        if (batchInputRef.current) batchInputRef.current.value = '';
+                      }}
+                      className="p-2 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                      title="Remove file"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      leftIcon={Zap}
+                      isLoading={isBatchPredicting}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleBatchRun();
+                      }}
+                    >
+                      {isBatchPredicting ? 'Scoring Rows...' : 'Predict All Rows'}
+                    </Button>
+                  </div>
                 </div>
               )}
             </div>
           </div>
+
+          {/* Batch Results Display */}
+          {batchResult && (
+            <div className="neu-card p-6 space-y-5 animate-in fade-in duration-200">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#1F2A44]">
+                <div className="flex items-center gap-2.5">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                  <div>
+                    <h3 className="font-bold text-white text-sm">
+                      Batch Scoring Complete ({batchResult.total_rows.toLocaleString()} rows)
+                    </h3>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Scored in <span className="font-mono text-emerald-400">{batchResult.latency_ms}</span> • Added column{' '}
+                      <code className="text-purple-300">{batchResult.prediction_column}</code>
+                    </p>
+                  </div>
+                </div>
+
+                <Button
+                  variant="primary"
+                  size="sm"
+                  leftIcon={Download}
+                  onClick={handleDownloadScoredCsv}
+                >
+                  Download Scored CSV
+                </Button>
+              </div>
+
+              {/* Summary Strip */}
+              <div className="flex flex-wrap items-center gap-2.5">
+                {batchResult.summary?.class_distribution ? (
+                  <>
+                    {batchResult.summary.class_distribution.map((item) => (
+                      <div
+                        key={item.label}
+                        className="px-3 py-2 rounded-xl bg-[#0D1323] border border-[#1F2A44] text-xs flex items-center gap-2"
+                      >
+                        <span className="font-bold text-white">{item.label}:</span>
+                        <span className="font-mono text-purple-300 font-semibold">
+                          {item.count} ({item.percent}%)
+                        </span>
+                      </div>
+                    ))}
+                    {batchResult.summary.avg_confidence != null && (
+                      <div className="px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs flex items-center gap-2">
+                        <span className="text-emerald-300 font-semibold">Avg Confidence:</span>
+                        <span className="font-mono font-bold text-emerald-300">
+                          {batchResult.summary.avg_confidence}%
+                        </span>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <div className="px-3 py-2 rounded-xl bg-[#0D1323] border border-[#1F2A44] text-xs">
+                      Min: <strong className="font-mono text-white">{batchResult.summary?.min}</strong>
+                    </div>
+                    <div className="px-3 py-2 rounded-xl bg-[#0D1323] border border-[#1F2A44] text-xs">
+                      Mean: <strong className="font-mono text-purple-300">{batchResult.summary?.mean}</strong>
+                    </div>
+                    <div className="px-3 py-2 rounded-xl bg-[#0D1323] border border-[#1F2A44] text-xs">
+                      Max: <strong className="font-mono text-emerald-300">{batchResult.summary?.max}</strong>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {/* Preview Table (First 25 Rows) */}
+              <div className="rounded-xl border border-[#1F2A44] overflow-hidden">
+                <div className="px-4 py-2 bg-[#0D1323] border-b border-[#1F2A44] text-[11px] text-slate-400">
+                  Previewing first {batchResult.preview_rows.length} of {batchResult.total_rows} scored rows
+                </div>
+                <div className="overflow-x-auto max-h-80">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead className="bg-[#0D1323] border-b border-[#1F2A44] text-[10px] uppercase text-slate-400 sticky top-0">
+                      <tr>
+                        {batchResult.preview_columns.map((col) => {
+                          const isPredCol =
+                            col === batchResult.prediction_column || col === 'confidence';
+                          return (
+                            <th
+                              key={col}
+                              className={`p-2.5 whitespace-nowrap ${
+                                isPredCol ? 'text-purple-300 font-bold' : ''
+                              }`}
+                            >
+                              {col}
+                            </th>
+                          );
+                        })}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#1F2A44]/50">
+                      {batchResult.preview_rows.map((row, idx) => (
+                        <tr key={idx} className="hover:bg-[#18223B]/50">
+                          {batchResult.preview_columns.map((col) => {
+                            const isPred = col === batchResult.prediction_column;
+                            const isConf = col === 'confidence';
+                            return (
+                              <td
+                                key={col}
+                                className={`p-2.5 whitespace-nowrap ${
+                                  isPred
+                                    ? 'font-bold text-purple-300'
+                                    : isConf
+                                    ? 'font-mono text-emerald-400 font-semibold'
+                                    : 'text-slate-300'
+                                }`}
+                              >
+                                {row[col] !== null && row[col] !== undefined ? String(row[col]) : '—'}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
-      </div>
+      )}
 
       {/* Prediction History Table */}
       <div className="neu-card overflow-hidden">
@@ -216,17 +581,12 @@ export const Predictions = () => {
             <div>
               <h3 className="text-sm font-bold text-white">Prediction History Log</h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                Past inference runs recorded during this session.
+                Past single and batch inference runs saved to PostgreSQL.
               </p>
             </div>
           </div>
 
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={handleExportJSON}
-            leftIcon={Download}
-          >
+          <Button variant="secondary" size="sm" onClick={handleExportJSON} leftIcon={Download}>
             Export JSON
           </Button>
         </div>
@@ -250,7 +610,9 @@ export const Predictions = () => {
                   <td className="p-3.5 font-mono text-slate-400">{p.timestamp}</td>
                   <td className="p-3.5 font-semibold text-white">{p.modelName || p.model_name || '-'}</td>
                   <td className="p-3.5 text-slate-400">{p.datasetName || p.dataset_name || '-'}</td>
-                  <td className="p-3.5 font-bold text-purple-300">{p.prediction ?? p.predicted_result}</td>
+                  <td className="p-3.5 font-bold text-purple-300">
+                    {p.prediction ?? p.predicted_result}
+                  </td>
                   <td className="p-3.5 font-mono">
                     {p.confidence ? `${(p.confidence * 100).toFixed(1)}%` : '-'}
                   </td>

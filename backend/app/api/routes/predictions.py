@@ -1,5 +1,5 @@
 from typing import List
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, UploadFile, File, HTTPException, status
 from sqlalchemy.orm import Session
 from app.database.connection import get_db
 from app.database.models import User
@@ -20,6 +20,27 @@ def get_prediction_history(
 ):
     history = PredictionService.get_user_prediction_history(current_user, db)
     return [PredictionHistoryItem(**item) for item in history]
+
+@router.post("/{model_id}/batch", status_code=status.HTTP_200_OK)
+async def make_batch_prediction(
+    model_id: str,
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if not file.filename or not file.filename.lower().endswith(".csv"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only CSV (.csv) files are supported for batch prediction.",
+        )
+    file_bytes = await file.read()
+    return PredictionService.run_batch_prediction(
+        model_id=model_id,
+        file_bytes=file_bytes,
+        filename=file.filename,
+        user=current_user,
+        db=db,
+    )
 
 @router.post("/{model_id}", response_model=PredictionResponse, status_code=status.HTTP_200_OK)
 def make_prediction(

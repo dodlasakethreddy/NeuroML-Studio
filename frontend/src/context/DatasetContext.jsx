@@ -353,6 +353,39 @@ export const DatasetProvider = ({ children }) => {
     }
   };
 
+  const makeBatchPrediction = async (model, file) => {
+    try {
+      const result = await predictionService.predictBatch(model, file);
+      const historyEntry = {
+        id: `pred-${String(result.id || Date.now()).slice(0, 8)}`,
+        model_id: model.id,
+        model_name: model.name,
+        algorithm: model.algorithm,
+        dataset_name: model.datasetName,
+        timestamp: result.timestamp,
+        prediction: `Batch (${result.total_rows} rows)`,
+        confidence:
+          result.summary?.avg_confidence != null ? result.summary.avg_confidence / 100 : null,
+        latency: result.latency_ms,
+        status: 'Success',
+      };
+      setPredictions((prev) => {
+        const next = [historyEntry, ...prev];
+        writeWorkspaceCache(user?.id, { predictions: next });
+        return next;
+      });
+      addToast({
+        type: 'success',
+        title: 'Batch Prediction Complete',
+        message: `Scored ${result.total_rows} rows in ${result.latency_ms}.`,
+      });
+      return result;
+    } catch (err) {
+      addToast({ type: 'error', title: 'Batch Prediction Error', message: err.message });
+      throw err;
+    }
+  };
+
   const resetToSampleData = () => {
     clearWorkspaceCache(user?.id);
     setDatasets([]);
@@ -402,6 +435,7 @@ export const DatasetProvider = ({ children }) => {
         trainModels,
         deleteModel,
         makePrediction,
+        makeBatchPrediction,
         resetToSampleData,
         clearAllCloudData,
       }}
