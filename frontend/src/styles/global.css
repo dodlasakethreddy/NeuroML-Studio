@@ -252,25 +252,25 @@ html.light .hover\:bg-slate-800\/60:hover {
 }
 
 /* Soft Gradient Cards & Active Sidebar Links */
-html.light [class*="from-[#131B2E]"] {
-  --tw-gradient-from: #FFFFFF var(--tw-gradient-from-position) !important;
-  --tw-gradient-via: #FAF9FF var(--tw-gradient-via-position) !important;
-  --tw-gradient-to: #F3F6FC var(--tw-gradient-to-position) !important;
+html.light [class*="from-[#131B2E]"][class*="to-[#0D1323]"],
+html.light [class*="from-[#161F36]"][class*="to-[#0D1323]"] {
+  background-image: linear-gradient(135deg, #FFFFFF 0%, #FAF8FF 52%, #F1F5FD 100%) !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 10px 26px -8px rgba(79, 70, 229, 0.1) !important;
+}
+html.light [class*="from-[#131B2E]/60"] {
+  background-image: linear-gradient(90deg, #F8FAFF 0%, #FFFFFF 100%) !important;
 }
 html.light [class*="from-purple-950"] {
-  --tw-gradient-from: #F5F3FF var(--tw-gradient-from-position) !important;
-  --tw-gradient-via: #FFFFFF var(--tw-gradient-via-position) !important;
-  --tw-gradient-to: #EFF6FF var(--tw-gradient-to-position) !important;
+  background-image: linear-gradient(90deg, #F5F3FF 0%, #FFFFFF 55%, #EFF6FF 100%) !important;
 }
 html.light [class*="from-amber-500/10"] {
-  --tw-gradient-from: #FFFBEB var(--tw-gradient-from-position) !important;
-  --tw-gradient-via: #FFFFFF var(--tw-gradient-via-position) !important;
-  --tw-gradient-to: #FEF3C7 var(--tw-gradient-to-position) !important;
+  background-image: linear-gradient(90deg, #FFFBEB 0%, #FFFFFF 55%, #FEF3C7 100%) !important;
 }
-html.light [class*="from-purple-600/"] {
-  --tw-gradient-from: rgba(124, 58, 237, 0.12) var(--tw-gradient-from-position) !important;
-  --tw-gradient-via: rgba(99, 102, 241, 0.06) var(--tw-gradient-via-position) !important;
-  --tw-gradient-to: transparent var(--tw-gradient-to-position) !important;
+html.light [class*="from-purple-600/"][class*="to-blue-600/"] {
+  background-image: linear-gradient(135deg, #EDE9FE 0%, #DBEAFE 100%) !important;
+}
+html.light [class*="from-purple-600/"][class*="to-transparent"] {
+  background-image: linear-gradient(90deg, rgba(124, 58, 237, 0.13) 0%, rgba(99, 102, 241, 0.05) 55%, transparent 100%) !important;
 }
 
 /* Pastel Tinted Cards & Badges */
