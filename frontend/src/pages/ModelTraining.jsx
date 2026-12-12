@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Cpu,
-  Database,
   Play,
   Settings,
   Sparkles,
@@ -15,6 +14,7 @@ import {
 import { useDataset } from '../context/DatasetContext';
 import AlgorithmCard from '../components/models/AlgorithmCard';
 import ColumnSelector from '../components/datasets/ColumnSelector';
+import DatasetSelector from '../components/datasets/DatasetSelector';
 import TrainingProgress from '../components/models/TrainingProgress';
 import Modal from '../components/common/Modal';
 import Button from '../components/common/Button';
@@ -226,8 +226,10 @@ export const ModelTraining = () => {
   return (
     <div className="flex flex-col gap-6">
       {/* Hero Header */}
-      <div className="relative rounded-2xl overflow-hidden border border-[#1F2A44] bg-gradient-to-br from-[#131B2E] via-[#10172A] to-[#0D1323] p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-        <div className="absolute -top-24 -right-24 w-64 h-64 bg-purple-600/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="relative rounded-2xl border border-[#1F2A44] bg-gradient-to-br from-[#131B2E] via-[#10172A] to-[#0D1323] p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div className="absolute inset-0 overflow-hidden rounded-2xl pointer-events-none">
+          <div className="absolute -top-24 -right-24 w-64 h-64 bg-purple-600/10 rounded-full blur-3xl" />
+        </div>
         <div className="relative z-10">
           <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-purple-500/10 border border-purple-500/25 text-[11px] font-semibold text-purple-300 mb-2.5">
             <Sparkles className="w-3.5 h-3.5" />
@@ -242,22 +244,13 @@ export const ModelTraining = () => {
           </p>
         </div>
 
-        <div className="relative z-10 flex flex-wrap items-center gap-3">
+        <div className="relative z-20 flex flex-wrap items-center gap-3">
           {/* Dataset Switcher */}
-          <div className="flex items-center gap-2 bg-[#0D1323] px-3 py-2 rounded-xl border border-[#1F2A44]">
-            <Database className="w-4 h-4 text-purple-400 shrink-0" />
-            <select
-              value={selectedDataset.id}
-              onChange={(e) => setSelectedDatasetId(e.target.value)}
-              className="bg-transparent text-xs text-white font-semibold pr-2 focus:outline-none cursor-pointer"
-            >
-              {datasets.map((d) => (
-                <option key={d.id} value={d.id} className="bg-[#10172A] text-slate-200">
-                  {d.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <DatasetSelector
+            datasets={datasets}
+            selectedDataset={selectedDataset}
+            onSelect={setSelectedDatasetId}
+          />
 
           {!isTraining && !trainingComplete && (
             <button
