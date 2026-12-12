@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Play, Sparkles, RotateCcw } from 'lucide-react';
+import { Play, Sparkles, RotateCcw, Search, X, CheckCircle2 } from 'lucide-react';
 import Button from '../common/Button';
 
 const PRESET_CATEGORY_OPTIONS = {
@@ -23,10 +23,12 @@ export const PredictionForm = ({
 }) => {
   const [formData, setFormData] = useState({});
   const [validationErrors, setValidationErrors] = useState({});
+  const [featureSearch, setFeatureSearch] = useState('');
 
   useEffect(() => {
     setFormData({});
     setValidationErrors({});
+    setFeatureSearch('');
   }, [model?.id]);
 
   const columnMetaMap = useMemo(() => {
@@ -151,38 +153,84 @@ export const PredictionForm = ({
     setValidationErrors({});
   };
 
+  const filledCount = features.filter(
+    (f) => formData[f] !== undefined && formData[f] !== null && String(formData[f]).trim() !== ''
+  ).length;
+
+  const visibleFeatures = useMemo(() => {
+    const term = featureSearch.trim().toLowerCase();
+    if (!term) return features;
+    return features.filter((f) => f.toLowerCase().includes(term));
+  }, [features, featureSearch]);
+
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-      {/* Top action helpers */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs text-slate-400">
-          Enter feature values below (blank fields auto-impute) or optionally quick-fill:
-        </span>
-        <div className="flex items-center gap-2">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      {/* Top Action & Progress Bar */}
+      <div className="rounded-xl border border-[#27334A] bg-[#10172A]/60 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 text-xs">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-600/15 border border-purple-500/30 text-purple-300 font-semibold">
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            <span className="font-mono">{filledCount}/{features.length}</span>
+            <span>filled</span>
+          </span>
+          <span className="text-slate-400 text-[11px]">
+            Blank fields auto-impute using training medians/modes
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {features.length > 6 && (
+            <div className="relative w-40">
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              <input
+                type="text"
+                value={featureSearch}
+                onChange={(e) => setFeatureSearch(e.target.value)}
+                placeholder="Find feature..."
+                className="neu-input w-full pl-8 pr-6 py-1 text-[11px]"
+              />
+              {featureSearch && (
+                <button
+                  type="button"
+                  onClick={() => setFeatureSearch('')}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                  title="Clear filter"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+          )}
+
           <button
             type="button"
             onClick={handleFillSample}
-            className="flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-lg bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border border-purple-500/30 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-purple-600/15 hover:bg-purple-600/25 text-purple-300 border border-purple-500/35 transition-colors"
           >
             <Sparkles className="w-3.5 h-3.5 text-purple-400" />
-            <span>Fill with Sample Data (Optional)</span>
+            <span>Fill Sample Data</span>
           </button>
+
           <button
             type="button"
             onClick={handleReset}
-            className="p-1 text-slate-400 hover:text-white"
-            title="Clear Inputs"
+            disabled={filledCount === 0}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-[#10172A] hover:bg-[#18223B] border border-[#27334A] text-slate-300 disabled:opacity-40 transition-colors"
+            title="Clear all inputs"
           >
             <RotateCcw className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Reset</span>
           </button>
         </div>
       </div>
 
-      {/* Grid of Dynamic Input Fields */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 max-h-[380px] overflow-y-auto pr-1">
-        {features.map((feat) => {
+      {/* Grid of Card-Framed Input Fields */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[400px] overflow-y-auto pr-1">
+        {visibleFeatures.map((feat) => {
           const hasError = !!validationErrors[feat];
           const numeric = isNumericFeature(feat);
+          const currentVal = formData[feat];
+          const isFilled = currentVal !== undefined && currentVal !== null && String(currentVal).trim() !== '';
           const metaSample =
             dataset?.previewRows?.[0]?.[feat] ?? columnMetaMap[feat]?.sample;
           const presetOptions = PRESET_CATEGORY_OPTIONS[feat];
@@ -193,19 +241,37 @@ export const PredictionForm = ({
               presetOptions.includes(String(metaSample)));
 
           return (
-            <div key={feat} className="flex flex-col gap-1">
-              <label className="text-xs font-semibold text-slate-300 flex items-center justify-between gap-2">
-                <span className="truncate" title={feat}>{feat}</span>
-                {hasError && (
-                  <span className="text-[10px] text-rose-400 font-bold">Required</span>
-                )}
+            <div
+              key={feat}
+              className={`rounded-xl border p-3 flex flex-col gap-2 transition-colors ${
+                hasError
+                  ? 'border-rose-500/60 bg-rose-500/5'
+                  : isFilled
+                    ? 'border-purple-500/45 bg-purple-500/5'
+                    : 'border-[#27334A] bg-[#10172A]/60 hover:border-[#3B4A6B]'
+              }`}
+            >
+              <label className="text-xs font-semibold text-slate-200 flex items-center justify-between gap-2">
+                <span className="truncate flex items-center gap-1.5" title={feat}>
+                  {isFilled && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />}
+                  <span className="truncate">{feat}</span>
+                </span>
+                <span
+                  className={`px-1.5 py-0.5 rounded text-[9px] font-mono border shrink-0 ${
+                    numeric
+                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                      : 'bg-purple-500/10 border-purple-500/30 text-purple-300'
+                  }`}
+                >
+                  {numeric ? '123' : 'Aa'}
+                </span>
               </label>
 
               {usePresetSelect ? (
                 <select
-                  value={formData[feat] || ''}
+                  value={currentVal || ''}
                   onChange={(e) => handleInputChange(feat, e.target.value)}
-                  className={`neu-input py-1.5 text-xs ${hasError ? 'border-rose-500' : ''}`}
+                  className={`neu-input w-full py-1.5 text-xs ${hasError ? 'border-rose-500' : ''}`}
                 >
                   <option value="">Select option (optional)</option>
                   {presetOptions.map((opt) => (
@@ -218,26 +284,26 @@ export const PredictionForm = ({
                 <input
                   type="number"
                   step="any"
-                  value={formData[feat] !== undefined ? formData[feat] : ''}
+                  value={currentVal !== undefined ? currentVal : ''}
                   onChange={(e) => handleInputChange(feat, e.target.value)}
                   placeholder={
                     metaSample !== undefined && metaSample !== null
                       ? `e.g. ${metaSample}`
                       : `e.g. ${feat.toLowerCase().includes('income') ? '5000' : '25'}`
                   }
-                  className={`neu-input py-1.5 text-xs font-mono ${hasError ? 'border-rose-500' : ''}`}
+                  className={`neu-input w-full py-1.5 text-xs font-mono ${hasError ? 'border-rose-500' : ''}`}
                 />
               ) : (
                 <input
                   type="text"
-                  value={formData[feat] !== undefined ? formData[feat] : ''}
+                  value={currentVal !== undefined ? currentVal : ''}
                   onChange={(e) => handleInputChange(feat, e.target.value)}
                   placeholder={
                     metaSample !== undefined && metaSample !== null
                       ? `e.g. ${metaSample}`
                       : 'Enter value'
                   }
-                  className={`neu-input py-1.5 text-xs ${hasError ? 'border-rose-500' : ''}`}
+                  className={`neu-input w-full py-1.5 text-xs ${hasError ? 'border-rose-500' : ''}`}
                 />
               )}
             </div>
@@ -245,14 +311,25 @@ export const PredictionForm = ({
         })}
       </div>
 
-      {/* Submit Button */}
-      <div className="pt-3 border-t border-[#27334A] flex items-center justify-end gap-3">
+      {/* Submit Footer */}
+      <div className="pt-3.5 border-t border-[#27334A] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <span className="text-[11px] text-slate-400">
+          {filledCount > 0 ? (
+            <>
+              <strong className="text-slate-200">{filledCount}</strong> provided &bull;{' '}
+              <strong className="text-slate-200">{features.length - filledCount}</strong> auto-imputed
+            </>
+          ) : (
+            'Leave fields blank to use automatic imputation, or click Fill Sample Data.'
+          )}
+        </span>
+
         <Button
           type="submit"
           variant="primary"
           isLoading={isLoading}
           rightIcon={Play}
-          className="w-full sm:w-auto px-6"
+          className="w-full sm:w-auto px-6 shadow-lg shadow-purple-600/25"
         >
           Generate Prediction
         </Button>
