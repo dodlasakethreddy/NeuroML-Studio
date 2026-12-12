@@ -30,6 +30,18 @@ class DatasetPreviewResponse(BaseModel):
     preview_rows: List[Dict[str, Any]]
     columns_metadata: List[Dict[str, Any]]
 
+class DatasetRowsResponse(BaseModel):
+    dataset_id: str
+    dataset_name: str
+    page: int
+    page_size: int
+    total_rows: int
+    total_filtered: int
+    total_pages: int
+    headers: List[str]
+    rows: List[Dict[str, Any]]
+    columns_metadata: List[Dict[str, Any]]
+
 class DatasetStatisticsResponse(BaseModel):
     dataset_id: str
     dataset_name: str

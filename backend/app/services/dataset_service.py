@@ -159,6 +159,58 @@ class DatasetService:
         }
 
     @staticmethod
+    def get_rows(
+        dataset_id: str,
+        user: User,
+        db: Session,
+        page: int = 1,
+        page_size: int = 25,
+        search: Optional[str] = None,
+        sort_by: Optional[str] = None,
+        sort_order: str = "asc",
+    ) -> Dict[str, Any]:
+        """Return paginated, searchable, sortable rows from the full dataset CSV."""
+        dataset = DatasetService.get_dataset(dataset_id, user, db)
+        df = DatasetService.load_dataframe(dataset)
+        total_rows = int(len(df))
+
+        if search and search.strip():
+            term = search.strip().lower()
+            mask = pd.Series(False, index=df.index)
+            for col in df.columns:
+                mask = mask | df[col].astype(str).str.lower().str.contains(term, regex=False, na=False)
+            df = df[mask]
+
+        if sort_by and sort_by in df.columns:
+            ascending = sort_order.lower() != "desc"
+            df = df.sort_values(by=sort_by, ascending=ascending, kind="mergesort", na_position="last")
+
+        total_filtered = int(len(df))
+        total_pages = max(1, (total_filtered + page_size - 1) // page_size)
+        safe_page = min(max(1, page), total_pages)
+        start = (safe_page - 1) * page_size
+        page_df = df.iloc[start : start + page_size].copy()
+
+        # Convert NaN/Inf to None for strict JSON compliance
+        page_df = page_df.replace([np.inf, -np.inf, np.nan], None)
+        records = page_df.to_dict(orient="records")
+        for idx, rec in enumerate(records):
+            rec["__row_index"] = start + idx + 1
+
+        return {
+            "dataset_id": dataset.id,
+            "dataset_name": dataset.dataset_name,
+            "page": safe_page,
+            "page_size": page_size,
+            "total_rows": total_rows,
+            "total_filtered": total_filtered,
+            "total_pages": total_pages,
+            "headers": [str(c) for c in df.columns],
+            "rows": records,
+            "columns_metadata": getattr(dataset, "columns_metadata", None) or getattr(dataset, "column_metadata", None) or [],
+        }
+
+    @staticmethod
     def get_statistics(dataset_id: str, user: User, db: Session) -> Dict[str, Any]:
         dataset = DatasetService.get_dataset(dataset_id, user, db)
         df = DatasetService.load_dataframe(dataset)

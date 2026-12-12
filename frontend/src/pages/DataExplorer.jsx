@@ -25,6 +25,7 @@ import datasetService from '../services/datasetService';
 import PageHeader from '../components/layout/PageHeader';
 import DataTable from '../components/common/DataTable';
 import DatasetSelector from '../components/datasets/DatasetSelector';
+import FullDatasetTable from '../components/datasets/FullDatasetTable';
 import CorrelationHeatmap from '../components/charts/CorrelationHeatmap';
 import DistributionChart from '../components/charts/DistributionChart';
 import Button from '../components/common/Button';
@@ -408,13 +409,13 @@ export const DataExplorer = () => {
 
       {/* Tab 2: Table View */}
       {activeTab === 'table' && (
-        <DataTable
-          columns={tableHeaders}
-          data={previewRows}
-          searchable={true}
-          searchPlaceholder="Search within dataset preview rows..."
-          pagination={true}
-          pageSize={10}
+        <FullDatasetTable
+          datasetId={selectedDataset.id}
+          datasetName={name}
+          totalRowsHint={rows || 0}
+          targetColumn={target || ''}
+          columnsMeta={columnsList}
+          fallbackRows={previewRows}
         />
       )}
 

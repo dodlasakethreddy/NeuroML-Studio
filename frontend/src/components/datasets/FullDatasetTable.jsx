@@ -1,0 +1,449 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  Search,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  Loader2,
+  Database,
+  Table2,
+} from 'lucide-react';
+import datasetService from '../../services/datasetService';
+import Badge from '../common/Badge';
+
+const PAGE_SIZE_OPTIONS = [25, 50, 100, 200];
+
+const getPageNumbers = (currentPage, totalPages) => {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+  const pages = [1];
+  const start = Math.max(2, currentPage - 1);
+  const end = Math.min(totalPages - 1, currentPage + 1);
+
+  if (start > 2) pages.push('ellipsis-start');
+  for (let p = start; p <= end; p++) pages.push(p);
+  if (end < totalPages - 1) pages.push('ellipsis-end');
+  pages.push(totalPages);
+  return pages;
+};
+
+export const FullDatasetTable = ({
+  datasetId,
+  datasetName,
+  totalRowsHint = 0,
+  targetColumn = '',
+  columnsMeta = [],
+  fallbackRows = [],
+}) => {
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const [searchInput, setSearchInput] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [sortBy, setSortBy] = useState('');
+  const [sortOrder, setSortOrder] = useState('asc');
+  const [jumpPage, setJumpPage] = useState('');
+
+  const [rows, setRows] = useState([]);
+  const [headers, setHeaders] = useState([]);
+  const [totalRows, setTotalRows] = useState(totalRowsHint);
+  const [totalFiltered, setTotalFiltered] = useState(totalRowsHint);
+  const [totalPages, setTotalPages] = useState(1);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isFallbackMode, setIsFallbackMode] = useState(false);
+
+  // Reset pagination when switching datasets
+  useEffect(() => {
+    setPage(1);
+    setSearchInput('');
+    setDebouncedSearch('');
+    setSortBy('');
+    setSortOrder('asc');
+    setJumpPage('');
+    setIsFallbackMode(false);
+  }, [datasetId]);
+
+  // Debounce search query
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchInput);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  // Fetch paginated rows from backend
+  useEffect(() => {
+    if (!datasetId) return;
+    let cancelled = false;
+
+    const loadRows = async () => {
+      setIsLoading(true);
+      try {
+        const res = await datasetService.getDatasetRows(datasetId, {
+          page,
+          pageSize,
+          search: debouncedSearch,
+          sortBy,
+          sortOrder,
+        });
+        if (cancelled) return;
+        setRows(Array.isArray(res.rows) ? res.rows : []);
+        setHeaders(Array.isArray(res.headers) ? res.headers : []);
+        setTotalRows(res.total_rows ?? totalRowsHint);
+        setTotalFiltered(res.total_filtered ?? 0);
+        setTotalPages(res.total_pages ?? 1);
+        setIsFallbackMode(false);
+      } catch {
+        if (cancelled) return;
+        // Fallback to preview rows if backend /rows endpoint is unavailable
+        const safeFallback = Array.isArray(fallbackRows) ? fallbackRows : [];
+        const fallbackCols =
+          columnsMeta.length > 0
+            ? columnsMeta.map((c) => c.name)
+            : safeFallback[0]
+              ? Object.keys(safeFallback[0])
+              : [];
+        setRows(safeFallback.map((r, i) => ({ ...r, __row_index: i + 1 })));
+        setHeaders(fallbackCols);
+        setTotalRows(safeFallback.length);
+        setTotalFiltered(safeFallback.length);
+        setTotalPages(1);
+        setIsFallbackMode(true);
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    };
+
+    loadRows();
+    return () => {
+      cancelled = true;
+    };
+  }, [datasetId, page, pageSize, debouncedSearch, sortBy, sortOrder]);
+
+  const colTypeMap = useMemo(() => {
+    const map = new Map();
+    columnsMeta.forEach((c) => {
+      map.set(c.name, (c.type || '').toLowerCase());
+    });
+    return map;
+  }, [columnsMeta]);
+
+  const displayHeaders = useMemo(() => {
+    if (headers.length > 0) return headers;
+    return columnsMeta.map((c) => c.name);
+  }, [headers, columnsMeta]);
+
+  const handleSort = (colName) => {
+    if (isFallbackMode) return;
+    setPage(1);
+    if (sortBy === colName) {
+      if (sortOrder === 'asc') {
+        setSortOrder('desc');
+      } else {
+        setSortBy('');
+        setSortOrder('asc');
+      }
+    } else {
+      setSortBy(colName);
+      setSortOrder('asc');
+    }
+  };
+
+  const handleJumpSubmit = (e) => {
+    e.preventDefault();
+    const target = Number(jumpPage);
+    if (!Number.isNaN(target) && target >= 1) {
+      setPage(Math.min(Math.max(1, Math.floor(target)), totalPages));
+    }
+    setJumpPage('');
+  };
+
+  const startRow = totalFiltered === 0 ? 0 : (page - 1) * pageSize + 1;
+  const endRow = Math.min(page * pageSize, totalFiltered);
+  const pageNumbers = getPageNumbers(page, totalPages);
+
+  return (
+    <div className="neu-card flex flex-col overflow-hidden">
+      {/* Top Toolbar */}
+      <div className="p-4 border-b border-[#27334A] bg-[#10172A]/60 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 flex-1 min-w-0">
+          <div className="relative flex-1 min-w-[220px] max-w-md">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <input
+              type="text"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder={`Search across all ${(totalRows || totalRowsHint).toLocaleString()} rows...`}
+              className="neu-input w-full pl-9 pr-8 py-2 text-xs"
+            />
+            {searchInput && (
+              <button
+                type="button"
+                onClick={() => setSearchInput('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                title="Clear search"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {isLoading && (
+            <div className="inline-flex items-center gap-1.5 text-xs text-purple-400 font-medium shrink-0">
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <span className="hidden sm:inline">Loading rows...</span>
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between lg:justify-end gap-3 shrink-0 text-xs">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#10172A] border border-[#27334A] text-slate-300">
+            <Table2 className="w-3.5 h-3.5 text-purple-400" />
+            <span>
+              Rows <strong className="text-white font-mono">{startRow.toLocaleString()}–{endRow.toLocaleString()}</strong> of{' '}
+              <strong className="text-purple-300 font-mono">{totalFiltered.toLocaleString()}</strong>
+              {debouncedSearch && totalFiltered !== totalRows && (
+                <span className="text-slate-400"> (from {totalRows.toLocaleString()})</span>
+              )}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-slate-400">Per page:</span>
+            <select
+              value={pageSize}
+              onChange={(e) => {
+                setPageSize(Number(e.target.value));
+                setPage(1);
+              }}
+              className="neu-input py-1.5 px-2.5 text-xs font-mono"
+            >
+              {PAGE_SIZE_OPTIONS.map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {isFallbackMode && (
+        <div className="px-4 py-2 bg-amber-500/10 border-b border-amber-500/25 text-[11px] text-amber-300">
+          Showing cached preview rows for <strong>{datasetName}</strong>. Deploy the updated backend to browse all{' '}
+          {totalRowsHint.toLocaleString()} rows.
+        </div>
+      )}
+
+      {/* Scrollable Data Grid with Sticky Header */}
+      <div className="overflow-auto max-h-[560px] w-full">
+        <table className="w-full text-left border-collapse text-xs">
+          <thead className="bg-[#10172A] border-b border-[#27334A] text-slate-400 sticky top-0 z-20">
+            <tr>
+              <th className="py-3 px-3.5 font-mono text-[10px] uppercase tracking-wider text-slate-500 bg-[#10172A] border-r border-[#27334A]/60 sticky left-0 z-30 w-14 text-center">
+                #
+              </th>
+              {displayHeaders.map((colName) => {
+                const colType = colTypeMap.get(colName) || '';
+                const isNum = colType === 'numeric' || colType === 'integer' || colType === 'float';
+                const isTarget = targetColumn && colName === targetColumn;
+                const isSorted = sortBy === colName;
+
+                return (
+                  <th
+                    key={colName}
+                    onClick={() => handleSort(colName)}
+                    className={`py-3 px-4 select-none whitespace-nowrap transition-colors ${
+                      !isFallbackMode ? 'cursor-pointer hover:text-white' : ''
+                    } ${isTarget ? 'bg-purple-600/10 text-purple-300' : ''}`}
+                    title={!isFallbackMode ? `Sort by ${colName}` : colName}
+                  >
+                    <div className="inline-flex items-center gap-1.5">
+                      <span className="px-1.5 py-0.5 rounded bg-[#10172A] border border-[#27334A] text-[9px] font-mono text-slate-400">
+                        {isNum ? '123' : 'Aa'}
+                      </span>
+                      <span className="font-semibold text-xs">{colName}</span>
+                      {isTarget && (
+                        <Badge variant="amber" size="xs">
+                          Target
+                        </Badge>
+                      )}
+                      {!isFallbackMode && (
+                        <span className="text-slate-500 ml-0.5">
+                          {isSorted ? (
+                            sortOrder === 'asc' ? (
+                              <ArrowUp className="w-3.5 h-3.5 text-purple-400" />
+                            ) : (
+                              <ArrowDown className="w-3.5 h-3.5 text-purple-400" />
+                            )
+                          ) : (
+                            <ArrowUpDown className="w-3 h-3 opacity-40" />
+                          )}
+                        </span>
+                      )}
+                    </div>
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+
+          <tbody className="divide-y divide-[#27334A]/40 text-slate-200">
+            {rows.length > 0 ? (
+              rows.map((row, rIdx) => {
+                const rowNumber = row.__row_index ?? startRow + rIdx;
+                return (
+                  <tr
+                    key={rowNumber}
+                    className="hover:bg-[#18223B]/60 transition-colors"
+                  >
+                    <td className="py-2.5 px-3.5 font-mono text-[11px] text-slate-500 bg-[#10172A]/80 border-r border-[#27334A]/60 sticky left-0 z-10 text-center tabular-nums">
+                      {rowNumber.toLocaleString()}
+                    </td>
+                    {displayHeaders.map((colName) => {
+                      const val = row[colName];
+                      const isMissing = val === null || val === undefined || val === '';
+                      const isTarget = targetColumn && colName === targetColumn;
+                      const isNum = typeof val === 'number';
+
+                      return (
+                        <td
+                          key={colName}
+                          className={`py-2.5 px-4 whitespace-nowrap max-w-[240px] truncate ${
+                            isTarget ? 'font-bold text-purple-300 bg-purple-500/5' : ''
+                          } ${isNum ? 'font-mono tabular-nums' : ''}`}
+                          title={isMissing ? 'Missing value' : String(val)}
+                        >
+                          {isMissing ? (
+                            <span className="inline-block px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/25 text-[10px] font-mono text-amber-400">
+                              NULL
+                            </span>
+                          ) : (
+                            String(val)
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })
+            ) : (
+              <tr>
+                <td colSpan={displayHeaders.length + 1} className="py-14 px-4 text-center text-slate-400">
+                  <div className="flex flex-col items-center gap-2">
+                    <Database className="w-8 h-8 text-slate-500" />
+                    <p className="font-semibold text-slate-300">
+                      {isLoading ? 'Loading dataset rows...' : 'No matching rows found'}
+                    </p>
+                    {debouncedSearch && !isLoading && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchInput('')}
+                        className="text-xs text-purple-400 hover:underline"
+                      >
+                        Clear search filter
+                      </button>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Pagination Footer */}
+      <div className="p-3.5 border-t border-[#27334A] bg-[#10172A]/60 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+        <div>
+          Page <strong className="text-white font-mono">{page.toLocaleString()}</strong> of{' '}
+          <strong className="text-white font-mono">{totalPages.toLocaleString()}</strong>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setPage(1)}
+            disabled={page <= 1 || isLoading}
+            className="p-1.5 rounded-lg border border-[#27334A] bg-[#10172A] hover:bg-[#18223B] text-slate-300 disabled:opacity-40 transition-colors"
+            title="First Page"
+          >
+            <ChevronsLeft className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            disabled={page <= 1 || isLoading}
+            className="p-1.5 rounded-lg border border-[#27334A] bg-[#10172A] hover:bg-[#18223B] text-slate-300 disabled:opacity-40 transition-colors"
+            title="Previous Page"
+          >
+            <ChevronLeft className="w-3.5 h-3.5" />
+          </button>
+
+          {pageNumbers.map((item, idx) =>
+            typeof item === 'string' ? (
+              <span key={`${item}-${idx}`} className="px-1.5 text-slate-500">
+                …
+              </span>
+            ) : (
+              <button
+                key={item}
+                type="button"
+                disabled={isLoading}
+                onClick={() => setPage(item)}
+                className={`min-w-[28px] h-7 px-2 rounded-lg font-mono text-[11px] font-semibold transition-all ${
+                  page === item
+                    ? 'bg-purple-600 text-white shadow-sm'
+                    : 'bg-[#10172A] border border-[#27334A] text-slate-300 hover:bg-[#18223B]'
+                }`}
+              >
+                {item}
+              </button>
+            )
+          )}
+
+          <button
+            type="button"
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            disabled={page >= totalPages || isLoading}
+            className="p-1.5 rounded-lg border border-[#27334A] bg-[#10172A] hover:bg-[#18223B] text-slate-300 disabled:opacity-40 transition-colors"
+            title="Next Page"
+          >
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setPage(totalPages)}
+            disabled={page >= totalPages || isLoading}
+            className="p-1.5 rounded-lg border border-[#27334A] bg-[#10172A] hover:bg-[#18223B] text-slate-300 disabled:opacity-40 transition-colors"
+            title="Last Page"
+          >
+            <ChevronsRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        {totalPages > 1 && (
+          <form onSubmit={handleJumpSubmit} className="flex items-center gap-1.5">
+            <span>Go to:</span>
+            <input
+              type="number"
+              min={1}
+              max={totalPages}
+              value={jumpPage}
+              onChange={(e) => setJumpPage(e.target.value)}
+              placeholder="#"
+              className="neu-input w-16 py-1 px-2 text-xs font-mono text-center"
+            />
+          </form>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default FullDatasetTable;

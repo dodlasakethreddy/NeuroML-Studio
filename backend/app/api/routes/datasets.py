@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional
 from fastapi import APIRouter, Depends, UploadFile, File, Query, status
 from sqlalchemy.orm import Session
 from app.database.connection import get_db
@@ -8,6 +8,7 @@ from app.services.dataset_service import DatasetService
 from app.schemas.dataset import (
     DatasetResponse,
     DatasetPreviewResponse,
+    DatasetRowsResponse,
     DatasetStatisticsResponse,
     CorrelationResponse,
     DistributionResponse,
@@ -76,6 +77,29 @@ def get_dataset_preview(
 ):
     preview = DatasetService.get_preview(dataset_id, current_user, db, n_rows=limit)
     return DatasetPreviewResponse(**preview)
+
+@router.get("/{dataset_id}/rows", response_model=DatasetRowsResponse)
+def get_dataset_rows(
+    dataset_id: str,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(25, ge=1, le=200),
+    search: Optional[str] = Query(None),
+    sort_by: Optional[str] = Query(None),
+    sort_order: str = Query("asc"),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    rows_payload = DatasetService.get_rows(
+        dataset_id=dataset_id,
+        user=current_user,
+        db=db,
+        page=page,
+        page_size=page_size,
+        search=search,
+        sort_by=sort_by,
+        sort_order=sort_order,
+    )
+    return DatasetRowsResponse(**rows_payload)
 
 @router.get("/{dataset_id}/statistics", response_model=DatasetStatisticsResponse)
 def get_dataset_statistics(

@@ -92,6 +92,23 @@ export const datasetService = {
     return await api.get(`/datasets/${datasetId}/preview?limit=${limit}`);
   },
 
+  // Get paginated, searchable, sortable rows across the full dataset
+  getDatasetRows: async (
+    datasetId,
+    { page = 1, pageSize = 25, search = '', sortBy = '', sortOrder = 'asc' } = {}
+  ) => {
+    const params = new URLSearchParams({
+      page: String(page),
+      page_size: String(pageSize),
+    });
+    if (search && search.trim()) params.set('search', search.trim());
+    if (sortBy) {
+      params.set('sort_by', sortBy);
+      params.set('sort_order', sortOrder);
+    }
+    return await api.get(`/datasets/${datasetId}/rows?${params.toString()}`, { timeout: 60000 });
+  },
+
   // Get comprehensive dataset statistics
   getDatasetStatistics: async (datasetId) => {
     return await api.get(`/datasets/${datasetId}/statistics`);
