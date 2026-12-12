@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useLocation, useNavigate, Link } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Search,
   Bell,
@@ -12,7 +12,6 @@ import {
   LogOut,
   Database,
   AlertCircle,
-  Plus,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useDataset } from '../../context/DatasetContext';
@@ -187,15 +186,6 @@ export const Navbar = ({ onOpenSearch, onToggleMobileSidebar }) => {
           )}
         </button>
 
-        {/* Quick Upload Shortcut */}
-        <Link
-          to="/upload-dataset"
-          className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white text-xs font-semibold shadow-md shadow-purple-600/20 transition-all active:scale-[0.98]"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>Upload CSV</span>
-        </Link>
-
         {/* Notification Bell */}
         <div className="relative" ref={notifRef}>
           <button
@@ -215,7 +205,7 @@ export const Navbar = ({ onOpenSearch, onToggleMobileSidebar }) => {
           </button>
 
           {showNotifications && (
-            <div className="absolute right-0 mt-2 w-80 bg-[#0D1323]/98 backdrop-blur-xl border border-[#27334A] rounded-2xl shadow-2xl z-50 p-3 text-xs">
+            <div className="absolute right-0 mt-2 w-80 bg-[#0D1323] border border-[#27334A] rounded-2xl shadow-2xl shadow-black/80 z-50 p-3 text-xs">
               <div className="flex items-center justify-between pb-2.5 border-b border-[#1F2A44] px-1">
                 <span className="font-bold text-white text-sm">Recent Activity</span>
                 <span className="text-[10px] text-purple-300 bg-purple-500/10 px-2 py-0.5 rounded-full border border-purple-500/30">
@@ -275,8 +265,8 @@ export const Navbar = ({ onOpenSearch, onToggleMobileSidebar }) => {
           </button>
 
           {showUserMenu && (
-            <div className="absolute right-0 mt-2 w-56 bg-[#0D1323]/98 backdrop-blur-xl border border-[#27334A] rounded-2xl shadow-2xl z-50 overflow-hidden text-xs">
-              <div className="p-3 border-b border-[#1F2A44] bg-[#131B2E]/60">
+            <div className="absolute right-0 mt-2 w-56 bg-[#0D1323] border border-[#27334A] rounded-2xl shadow-2xl shadow-black/80 z-50 overflow-hidden text-xs">
+              <div className="p-3 border-b border-[#1F2A44] bg-[#131B2E]">
                 <div className="font-bold text-white truncate">{displayName}</div>
                 <div className="text-[11px] text-slate-400 truncate mt-0.5">
                   {user?.email || 'Authenticated Session'}

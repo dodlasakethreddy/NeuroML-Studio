@@ -93,9 +93,9 @@ export const DatasetSelector = ({
 
       {/* Rich Floating Popover Menu */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-[#27334A] bg-[#0D1323]/98 backdrop-blur-xl shadow-2xl shadow-black/60 z-50 overflow-hidden animate-in fade-in duration-150">
+        <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-[#27334A] bg-[#0D1323] shadow-2xl shadow-black/80 z-50 overflow-hidden animate-in fade-in duration-150">
           {/* Header + Quick Search */}
-          <div className="p-3 border-b border-[#1F2A44] bg-[#131B2E]/70">
+          <div className="p-3 border-b border-[#1F2A44] bg-[#131B2E]">
             <div className="flex items-center justify-between mb-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-purple-400" />
