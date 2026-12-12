@@ -17,6 +17,7 @@ import { useDataset } from '../context/DatasetContext';
 import datasetService from '../services/datasetService';
 import PageHeader from '../components/layout/PageHeader';
 import DataTable from '../components/common/DataTable';
+import DatasetSelector from '../components/datasets/DatasetSelector';
 import CorrelationHeatmap from '../components/charts/CorrelationHeatmap';
 import DistributionChart from '../components/charts/DistributionChart';
 import Button from '../components/common/Button';
@@ -143,21 +144,12 @@ export const DataExplorer = () => {
         </div>
 
         {/* Dataset Switcher Dropdown */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 bg-[#151E32] p-1.5 rounded-xl border border-[#27334A]">
-            <Database className="w-4 h-4 text-purple-400 ml-2" />
-            <select
-              value={selectedDataset.id}
-              onChange={(e) => setSelectedDatasetId(e.target.value)}
-              className="bg-transparent text-xs text-white font-semibold pr-4 py-1 focus:outline-none cursor-pointer"
-            >
-              {datasets.map((d) => (
-                <option key={d.id} value={d.id} className="bg-[#10172A] text-slate-200">
-                  {d.name}
-                </option>
-              ))}
-            </select>
-          </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <DatasetSelector
+            datasets={datasets}
+            selectedDataset={selectedDataset}
+            onSelect={setSelectedDatasetId}
+          />
 
           <Button
             variant="primary"

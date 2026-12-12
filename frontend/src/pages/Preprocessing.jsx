@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useDataset } from '../context/DatasetContext';
 import PageHeader from '../components/layout/PageHeader';
+import DatasetSelector from '../components/datasets/DatasetSelector';
 import Button from '../components/common/Button';
 import Badge from '../components/common/Badge';
 import preprocessingService from '../services/preprocessingService';
@@ -100,23 +101,14 @@ export const Preprocessing = () => {
         </div>
 
         {/* Dataset Switcher */}
-        <div className="flex items-center gap-2 bg-[#151E32] p-1.5 rounded-xl border border-[#27334A]">
-          <Database className="w-4 h-4 text-purple-400 ml-2" />
-          <select
-            value={selectedDataset.id}
-            onChange={(e) => {
-              setSelectedDatasetId(e.target.value);
-              setTransformationResult(null);
-            }}
-            className="bg-transparent text-xs text-white font-semibold pr-4 py-1 focus:outline-none cursor-pointer"
-          >
-            {datasets.map((d) => (
-              <option key={d.id} value={d.id} className="bg-[#10172A] text-slate-200">
-                {d.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        <DatasetSelector
+          datasets={datasets}
+          selectedDataset={selectedDataset}
+          onSelect={(id) => {
+            setSelectedDatasetId(id);
+            setTransformationResult(null);
+          }}
+        />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
