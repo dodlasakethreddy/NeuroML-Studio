@@ -119,19 +119,25 @@
 }
 
 /* ============================================================
-   Clean Light (White) Theme Support — activated via html.light
+   Designer Light (White) Theme — activated via html.light
    ============================================================ */
 html.light {
-  --bg-main: #F4F7FB;
+  --bg-main: #F3F6FC;
   --bg-sidebar: #FFFFFF;
   --bg-card: #FFFFFF;
   --border-color: #E2E8F0;
+  --primary-accent: #7C3AED;
+  --secondary-accent: #2563EB;
   --text-primary: #0F172A;
   --text-secondary: #475569;
 }
 
 html.light body {
-  background-color: #F4F7FB !important;
+  background-color: #F3F6FC !important;
+  background-image:
+    radial-gradient(ellipse at top right, rgba(124, 58, 237, 0.06), transparent 45%),
+    radial-gradient(ellipse at top left, rgba(59, 130, 246, 0.05), transparent 45%);
+  background-attachment: fixed;
   color: #0F172A !important;
 }
 
@@ -145,20 +151,30 @@ html.light ::-webkit-scrollbar-thumb:hover {
   background: #94A3B8;
 }
 
-/* Cards & Inputs */
+/* Cards & Elevated Surfaces */
 html.light .neu-card,
 html.light .neu-card-interactive {
   background-color: #FFFFFF !important;
   border-color: #E2E8F0 !important;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 6px 18px -6px rgba(15, 23, 42, 0.06);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -8px rgba(79, 70, 229, 0.08);
 }
 html.light .neu-card:hover {
-  border-color: #CBD5E1 !important;
+  border-color: #C7D2FE !important;
 }
+html.light .neu-card-interactive:hover {
+  border-color: #8B5CF6 !important;
+  box-shadow: 0 10px 28px -8px rgba(124, 58, 237, 0.18);
+}
+
 html.light .neu-input {
   background-color: #FFFFFF !important;
   border-color: #CBD5E1 !important;
   color: #0F172A !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+html.light .neu-input:focus {
+  border-color: #7C3AED !important;
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.14) !important;
 }
 html.light .neu-input::placeholder {
   color: #94A3B8 !important;
@@ -171,20 +187,24 @@ html.light .glass-panel {
 /* Main Canvases */
 html.light .bg-\[\#090E1A\],
 html.light .bg-\[\#0B1020\],
-html.light .bg-\[\#0B1120\],
 html.light .bg-\[\#111019\] {
-  background-color: #F4F7FB !important;
+  background-color: #F3F6FC !important;
+}
+html.light aside.bg-\[\#0B1020\],
+html.light .bg-\[\#0B1120\],
+html.light .bg-\[\#0B1120\]\/80 {
+  background-color: #FFFFFF !important;
 }
 html.light .bg-\[\#090E1A\]\/85,
 html.light .bg-\[\#090E1A\]\/90 {
   background-color: rgba(255, 255, 255, 0.88) !important;
+  box-shadow: 0 1px 12px rgba(15, 23, 42, 0.04);
 }
-html.light .bg-\[\#0B1120\]\/80,
 html.light .bg-\[\#090E1A\]\/80 {
-  background-color: rgba(248, 250, 252, 0.92) !important;
+  background-color: #F8FAFC !important;
 }
 
-/* Primary Cards & Sidebars */
+/* Primary Cards */
 html.light .bg-\[\#131B2E\],
 html.light .bg-\[\#131B2E\]\/90,
 html.light .bg-\[\#131B2E\]\/95,
@@ -194,12 +214,15 @@ html.light .bg-\[\#131B2E\]\/60,
 html.light .bg-\[\#131B2E\]\/50,
 html.light .bg-\[\#151E32\],
 html.light .bg-\[\#211e2c\],
-html.light .bg-\[\#1A1F38\],
 html.light .bg-\[\#1A253E\] {
   background-color: #FFFFFF !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px -6px rgba(79, 70, 229, 0.07);
+}
+html.light .bg-\[\#1A1F38\] {
+  background-color: #F5F3FF !important;
 }
 
-/* Recessed / Nested Surfaces */
+/* Nested / Recessed Boxes & Table Headers */
 html.light .bg-\[\#0D1323\],
 html.light .bg-\[\#0D1323\]\/95,
 html.light .bg-\[\#0D1323\]\/90,
@@ -212,6 +235,10 @@ html.light .bg-\[\#10172A\]\/50,
 html.light .bg-\[\#302c3b\] {
   background-color: #F8FAFC !important;
 }
+html.light thead.bg-\[\#0D1323\],
+html.light thead.bg-\[\#10172A\] {
+  background-color: #F1F5F9 !important;
+}
 
 html.light .hover\:bg-\[\#18223B\]:hover,
 html.light .hover\:bg-\[\#18223B\]\/60:hover,
@@ -221,34 +248,69 @@ html.light .hover\:bg-\[\#131B2E\]:hover,
 html.light .hover\:bg-\[\#131B2E\]\/80:hover,
 html.light .hover\:bg-slate-800\/40:hover,
 html.light .hover\:bg-slate-800\/60:hover {
-  background-color: #F1F5F9 !important;
+  background-color: #EEF2FF !important;
 }
 
-/* Gradients */
-html.light [class*="from-[#131B2E]"],
-html.light [class*="from-purple-950"],
-html.light [class*="from-amber-500/10"] {
+/* Soft Gradient Cards & Active Sidebar Links */
+html.light [class*="from-[#131B2E]"] {
   --tw-gradient-from: #FFFFFF var(--tw-gradient-from-position) !important;
-  --tw-gradient-via: #F8FAFC var(--tw-gradient-via-position) !important;
-  --tw-gradient-to: #F1F5F9 var(--tw-gradient-to-position) !important;
+  --tw-gradient-via: #FAF9FF var(--tw-gradient-via-position) !important;
+  --tw-gradient-to: #F3F6FC var(--tw-gradient-to-position) !important;
 }
+html.light [class*="from-purple-950"] {
+  --tw-gradient-from: #F5F3FF var(--tw-gradient-from-position) !important;
+  --tw-gradient-via: #FFFFFF var(--tw-gradient-via-position) !important;
+  --tw-gradient-to: #EFF6FF var(--tw-gradient-to-position) !important;
+}
+html.light [class*="from-amber-500/10"] {
+  --tw-gradient-from: #FFFBEB var(--tw-gradient-from-position) !important;
+  --tw-gradient-via: #FFFFFF var(--tw-gradient-via-position) !important;
+  --tw-gradient-to: #FEF3C7 var(--tw-gradient-to-position) !important;
+}
+html.light [class*="from-purple-600/"] {
+  --tw-gradient-from: rgba(124, 58, 237, 0.12) var(--tw-gradient-from-position) !important;
+  --tw-gradient-via: rgba(99, 102, 241, 0.06) var(--tw-gradient-via-position) !important;
+  --tw-gradient-to: transparent var(--tw-gradient-to-position) !important;
+}
+
+/* Pastel Tinted Cards & Badges */
 html.light .bg-purple-950\/35,
 html.light .bg-purple-950\/40,
-html.light .bg-purple-950\/20 {
-  background-color: rgba(139, 92, 246, 0.08) !important;
+html.light .bg-purple-950\/20,
+html.light .bg-purple-600\/15,
+html.light .bg-purple-600\/20,
+html.light .bg-purple-500\/10,
+html.light .bg-purple-500\/15 {
+  background-color: #F3E8FF !important;
+}
+html.light .bg-blue-600\/15,
+html.light .bg-blue-600\/20,
+html.light .bg-blue-500\/10,
+html.light .bg-blue-500\/15 {
+  background-color: #EFF6FF !important;
 }
 html.light .bg-emerald-950\/20,
 html.light .bg-emerald-950\/30,
-html.light .bg-emerald-950\/35 {
+html.light .bg-emerald-950\/35,
+html.light .bg-emerald-600\/15,
+html.light .bg-emerald-600\/20,
+html.light .bg-emerald-500\/10,
+html.light .bg-emerald-500\/15 {
   background-color: #ECFDF5 !important;
+}
+html.light .bg-amber-950\/35,
+html.light .bg-amber-600\/20,
+html.light .bg-amber-500\/10,
+html.light .bg-amber-500\/15,
+html.light .bg-amber-500\/20 {
+  background-color: #FFFBEB !important;
 }
 html.light .bg-rose-950\/10,
 html.light .bg-rose-950\/25,
-html.light .bg-rose-950\/30 {
+html.light .bg-rose-950\/30,
+html.light .bg-rose-500\/10,
+html.light .bg-rose-500\/15 {
   background-color: #FFF1F2 !important;
-}
-html.light .bg-amber-950\/35 {
-  background-color: #FFFBEB !important;
 }
 html.light .bg-slate-800 {
   background-color: #E2E8F0 !important;
@@ -272,10 +334,37 @@ html.light .divide-\[\#27334A\]\/40 > :not([hidden]) ~ :not([hidden]) {
 }
 html.light .hover\:border-\[\#2D3D63\]:hover,
 html.light .hover\:border-\[\#3B4A6B\]:hover {
-  border-color: #CBD5E1 !important;
+  border-color: #C7D2FE !important;
+}
+html.light .border-purple-500\/25,
+html.light .border-purple-500\/30,
+html.light .border-purple-500\/35,
+html.light .border-purple-500\/40 {
+  border-color: #DDD6FE !important;
+}
+html.light .border-emerald-500\/25,
+html.light .border-emerald-500\/30,
+html.light .border-emerald-500\/35,
+html.light .border-emerald-500\/40 {
+  border-color: #A7F3D0 !important;
+}
+html.light .border-amber-500\/25,
+html.light .border-amber-500\/30,
+html.light .border-amber-500\/35,
+html.light .border-amber-500\/40 {
+  border-color: #FDE68A !important;
+}
+html.light .border-rose-500\/20,
+html.light .border-rose-500\/25,
+html.light .border-rose-500\/30 {
+  border-color: #FECDD3 !important;
+}
+html.light .border-blue-500\/30,
+html.light .border-blue-500\/40 {
+  border-color: #BFDBFE !important;
 }
 
-/* Typography Contrast on Light Surfaces */
+/* Typography Contrast */
 html.light .text-white,
 html.light .text-\[\#F8FAFC\],
 html.light .text-slate-100,
@@ -292,6 +381,11 @@ html.light .text-slate-400,
 html.light .text-\[\#a29caf\] {
   color: #475569 !important;
 }
+html.light .text-slate-500 {
+  color: #64748B !important;
+}
+
+/* Login Autofill & Inputs in Light Mode */
 html.light .neuroml-input {
   background-color: #FFFFFF !important;
   color: #0F172A !important;
@@ -304,11 +398,8 @@ html.light .neuroml-input:-webkit-autofill:focus {
   -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset !important;
   caret-color: #0F172A !important;
 }
-html.light .text-slate-500 {
-  color: #64748B !important;
-}
 
-/* Semantic Accent Readability on Light Surfaces */
+/* Vibrant Semantic Accents on Light Canvas */
 html.light .text-purple-200,
 html.light .text-purple-300,
 html.light .text-purple-400 {
@@ -339,7 +430,7 @@ html.light .text-cyan-400 {
   color: #0E7490 !important;
 }
 
-/* Keep solid colored buttons, active badges & dark showcase banners crisp white */
+/* Solid Buttons & Showcase Dark Banners MUST Keep Crisp White Text */
 html.light .bg-purple-600,
 html.light .bg-purple-600 *,
 html.light .bg-emerald-600,
@@ -348,8 +439,8 @@ html.light .bg-rose-600,
 html.light .bg-rose-600 *,
 html.light .bg-blue-600,
 html.light .bg-blue-600 *,
-html.light [class*="from-purple-600"],
-html.light [class*="from-purple-600"] *,
+html.light .from-purple-600:not([class*="from-purple-600/"]),
+html.light .from-purple-600:not([class*="from-purple-600/"]) *,
 html.light .hero-dark-banner .text-white,
 html.light .hero-dark-banner .text-slate-200,
 html.light .hero-dark-banner .text-slate-300 {
@@ -358,6 +449,10 @@ html.light .hero-dark-banner .text-slate-300 {
 html.light .hero-dark-banner {
   background-color: #090E1A !important;
   border-color: #1F2A44 !important;
+  box-shadow: 0 16px 40px -12px rgba(15, 23, 42, 0.25) !important;
+}
+html.light .hero-dark-banner .bg-\[\#090E1A\] {
+  background-color: #090E1A !important;
 }
 html.light .hero-dark-banner .text-purple-400,
 html.light .hero-dark-banner .text-purple-300 {
