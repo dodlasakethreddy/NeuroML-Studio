@@ -2,6 +2,7 @@ import React from 'react';
 import {
   Cpu,
   Calendar,
+  Database,
   Eye,
   Zap,
   Download,
@@ -22,7 +23,8 @@ export const ModelCard = ({
   onDelete,
 }) => {
   const isClassification = (model.problemType || '').toLowerCase() === 'classification';
-  const topFeature = model.featureImportance?.[0];
+  const topFeature =
+    model.featureImportance?.find((f) => Number(f.importance) > 0) || null;
 
   return (
     <div
@@ -55,15 +57,17 @@ export const ModelCard = ({
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-slate-400 min-w-0">
+              <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-slate-400">
                 <span className="inline-flex items-center gap-1 shrink-0">
                   <Calendar className="w-3 h-3" />
                   {formatDate(model.createdDate || model.trainingDate)}
                 </span>
-                <span>•</span>
-                <span className="truncate" title={model.datasetName}>
-                  {model.datasetName}
-                </span>
+                {model.duration && (
+                  <>
+                    <span>•</span>
+                    <span className="font-mono">{model.duration}</span>
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -75,6 +79,18 @@ export const ModelCard = ({
           >
             {model.problemType}
           </Badge>
+        </div>
+
+        {/* Dedicated Dataset Row */}
+        <div
+          className="mb-3 px-3 py-2 rounded-xl bg-[#10172A] border border-[#27334A] flex items-center gap-2 text-xs min-w-0"
+          title={model.datasetName || 'Dataset'}
+        >
+          <Database className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+          <span className="text-[11px] text-slate-400 shrink-0">Dataset:</span>
+          <span className="font-semibold text-white truncate">
+            {model.datasetName || 'Dataset'}
+          </span>
         </div>
 
         {/* 3-Cell Metrics Strip (Matching DatasetCard) */}
