@@ -95,18 +95,19 @@ export const datasetService = {
   // Get paginated, searchable, sortable rows across the full dataset
   getDatasetRows: async (
     datasetId,
-    { page = 1, pageSize = 25, search = '', sortBy = '', sortOrder = 'asc' } = {}
+    { page = 1, pageSize = 100, showAll = false, search = '', sortBy = '', sortOrder = 'asc' } = {}
   ) => {
     const params = new URLSearchParams({
       page: String(page),
       page_size: String(pageSize),
     });
+    if (showAll) params.set('show_all', 'true');
     if (search && search.trim()) params.set('search', search.trim());
     if (sortBy) {
       params.set('sort_by', sortBy);
       params.set('sort_order', sortOrder);
     }
-    return await api.get(`/datasets/${datasetId}/rows?${params.toString()}`, { timeout: 60000 });
+    return await api.get(`/datasets/${datasetId}/rows?${params.toString()}`, { timeout: 120000 });
   },
 
   // Get comprehensive dataset statistics

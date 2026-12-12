@@ -164,7 +164,8 @@ class DatasetService:
         user: User,
         db: Session,
         page: int = 1,
-        page_size: int = 25,
+        page_size: int = 100,
+        show_all: bool = False,
         search: Optional[str] = None,
         sort_by: Optional[str] = None,
         sort_order: str = "asc",
@@ -186,10 +187,18 @@ class DatasetService:
             df = df.sort_values(by=sort_by, ascending=ascending, kind="mergesort", na_position="last")
 
         total_filtered = int(len(df))
-        total_pages = max(1, (total_filtered + page_size - 1) // page_size)
-        safe_page = min(max(1, page), total_pages)
-        start = (safe_page - 1) * page_size
-        page_df = df.iloc[start : start + page_size].copy()
+        if show_all:
+            effective_page_size = max(1, min(total_filtered, 50000))
+            total_pages = 1
+            safe_page = 1
+            start = 0
+            page_df = df.iloc[:effective_page_size].copy()
+        else:
+            effective_page_size = max(1, min(page_size, 50000))
+            total_pages = max(1, (total_filtered + effective_page_size - 1) // effective_page_size)
+            safe_page = min(max(1, page), total_pages)
+            start = (safe_page - 1) * effective_page_size
+            page_df = df.iloc[start : start + effective_page_size].copy()
 
         # Convert NaN/Inf to None for strict JSON compliance
         page_df = page_df.replace([np.inf, -np.inf, np.nan], None)
@@ -201,7 +210,7 @@ class DatasetService:
             "dataset_id": dataset.id,
             "dataset_name": dataset.dataset_name,
             "page": safe_page,
-            "page_size": page_size,
+            "page_size": effective_page_size,
             "total_rows": total_rows,
             "total_filtered": total_filtered,
             "total_pages": total_pages,

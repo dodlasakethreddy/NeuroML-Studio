@@ -16,8 +16,6 @@ import {
 import datasetService from '../../services/datasetService';
 import Badge from '../common/Badge';
 
-const PAGE_SIZE_OPTIONS = [25, 50, 100, 200];
-
 const getPageNumbers = (currentPage, totalPages) => {
   if (totalPages <= 7) {
     return Array.from({ length: totalPages }, (_, i) => i + 1);
@@ -42,7 +40,9 @@ export const FullDatasetTable = ({
   fallbackRows = [],
 }) => {
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(25);
+  const [pageSize, setPageSize] = useState(100);
+  const [customRowInput, setCustomRowInput] = useState('100');
+  const [showAll, setShowAll] = useState(false);
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [sortBy, setSortBy] = useState('');
@@ -60,6 +60,9 @@ export const FullDatasetTable = ({
   // Reset pagination when switching datasets
   useEffect(() => {
     setPage(1);
+    setPageSize(100);
+    setCustomRowInput('100');
+    setShowAll(false);
     setSearchInput('');
     setDebouncedSearch('');
     setSortBy('');
@@ -88,6 +91,7 @@ export const FullDatasetTable = ({
         const res = await datasetService.getDatasetRows(datasetId, {
           page,
           pageSize,
+          showAll,
           search: debouncedSearch,
           sortBy,
           sortOrder,
@@ -124,7 +128,7 @@ export const FullDatasetTable = ({
     return () => {
       cancelled = true;
     };
-  }, [datasetId, page, pageSize, debouncedSearch, sortBy, sortOrder]);
+  }, [datasetId, page, pageSize, showAll, debouncedSearch, sortBy, sortOrder]);
 
   const colTypeMap = useMemo(() => {
     const map = new Map();
@@ -164,8 +168,33 @@ export const FullDatasetTable = ({
     setJumpPage('');
   };
 
-  const startRow = totalFiltered === 0 ? 0 : (page - 1) * pageSize + 1;
-  const endRow = Math.min(page * pageSize, totalFiltered);
+  const handleApplyCustomRows = (e) => {
+    e.preventDefault();
+    const parsed = Number(customRowInput);
+    if (Number.isNaN(parsed) || parsed < 1) return;
+    const clamped = Math.min(Math.floor(parsed), 50000);
+    setShowAll(false);
+    setPage(1);
+    setPageSize(clamped);
+    setCustomRowInput(String(clamped));
+  };
+
+  const handleToggleShowAll = () => {
+    if (showAll) {
+      setShowAll(false);
+      setPage(1);
+      setPageSize(100);
+      setCustomRowInput('100');
+    } else {
+      setShowAll(true);
+      setPage(1);
+      setCustomRowInput(String(totalFiltered || totalRows || totalRowsHint));
+    }
+  };
+
+  const effectiveSize = showAll ? Math.max(totalFiltered, rows.length) : pageSize;
+  const startRow = totalFiltered === 0 ? 0 : (page - 1) * effectiveSize + 1;
+  const endRow = showAll ? totalFiltered : Math.min(page * effectiveSize, totalFiltered);
   const pageNumbers = getPageNumbers(page, totalPages);
 
   return (
@@ -202,7 +231,7 @@ export const FullDatasetTable = ({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between lg:justify-end gap-3 shrink-0 text-xs">
+        <div className="flex flex-wrap items-center justify-between lg:justify-end gap-2.5 shrink-0 text-xs">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#10172A] border border-[#27334A] text-slate-300">
             <Table2 className="w-3.5 h-3.5 text-purple-400" />
             <span>
@@ -214,23 +243,42 @@ export const FullDatasetTable = ({
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="text-slate-400">Per page:</span>
-            <select
-              value={pageSize}
-              onChange={(e) => {
-                setPageSize(Number(e.target.value));
-                setPage(1);
-              }}
-              className="neu-input py-1.5 px-2.5 text-xs font-mono"
+          <form onSubmit={handleApplyCustomRows} className="flex items-center gap-1.5">
+            <span className="text-slate-400 hidden sm:inline">Show rows:</span>
+            <input
+              type="number"
+              min={1}
+              max={50000}
+              value={customRowInput}
+              onChange={(e) => setCustomRowInput(e.target.value)}
+              placeholder="100"
+              className="neu-input w-20 py-1.5 px-2 text-xs font-mono text-center"
+              title="Enter how many rows to load"
+            />
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="px-2.5 py-1.5 rounded-lg bg-[#10172A] hover:bg-[#18223B] border border-[#27334A] text-slate-200 font-semibold transition-colors disabled:opacity-50"
             >
-              {PAGE_SIZE_OPTIONS.map((size) => (
-                <option key={size} value={size}>
-                  {size}
-                </option>
-              ))}
-            </select>
-          </div>
+              Load
+            </button>
+          </form>
+
+          <button
+            type="button"
+            disabled={isLoading || isFallbackMode}
+            onClick={handleToggleShowAll}
+            className={`px-3 py-1.5 rounded-lg font-semibold transition-all disabled:opacity-50 ${
+              showAll
+                ? 'bg-purple-600 text-white shadow-sm'
+                : 'bg-purple-600/15 hover:bg-purple-600/30 border border-purple-500/35 text-purple-300'
+            }`}
+            title={showAll ? 'Return to 100 rows per page' : 'Load and display all rows'}
+          >
+            {showAll
+              ? 'Back to 100'
+              : `Show All (${(totalFiltered || totalRows || totalRowsHint).toLocaleString()})`}
+          </button>
         </div>
       </div>
 

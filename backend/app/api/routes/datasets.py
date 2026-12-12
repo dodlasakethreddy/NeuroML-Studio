@@ -82,7 +82,8 @@ def get_dataset_preview(
 def get_dataset_rows(
     dataset_id: str,
     page: int = Query(1, ge=1),
-    page_size: int = Query(25, ge=1, le=200),
+    page_size: int = Query(100, ge=1, le=50000),
+    show_all: bool = Query(False),
     search: Optional[str] = Query(None),
     sort_by: Optional[str] = Query(None),
     sort_order: str = Query("asc"),
@@ -95,6 +96,7 @@ def get_dataset_rows(
         db=db,
         page=page,
         page_size=page_size,
+        show_all=show_all,
         search=search,
         sort_by=sort_by,
         sort_order=sort_order,
