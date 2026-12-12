@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import authService from '../services/authService';
+import { checkBackendHealth } from '../services/api';
 
 const AuthContext = createContext();
 
@@ -24,21 +25,28 @@ export const AuthProvider = ({ children }) => {
 
   const initialUser = getStoredUser();
   const initialToken = getStoredToken();
+  const hasStoredSession = !!(initialToken || initialUser);
 
   const [user, setUser] = useState(initialUser);
-  const [isAuthenticated, setIsAuthenticated] = useState(() => !!(initialToken || initialUser));
-  // If we already have stored credentials, don't block the UI with an initializing spinner
-  const [isInitializing, setIsInitializing] = useState(() => !(initialToken || initialUser));
+  const [isAuthenticated, setIsAuthenticated] = useState(hasStoredSession);
+  // Never block the initial route on a sleeping Render backend when no local session exists
+  const [isInitializing, setIsInitializing] = useState(false);
   const [demoMode, setDemoMode] = useState(false);
 
   const toggleDemoMode = () => {
     setDemoMode((prev) => !prev);
   };
 
-  // Verify and refresh session with backend
+  // Verify stored session in background, or warm up Render backend without blocking /login
   useEffect(() => {
     const checkAuthSession = async () => {
       const hasStoredToken = !!localStorage.getItem('neuroml_token');
+      if (!hasStoredToken && !initialUser) {
+        // Wake Render free-tier container in the background while user views /login
+        checkBackendHealth().catch(() => {});
+        return;
+      }
+
       try {
         const userData = await authService.getMe();
         if (userData && userData.id) {

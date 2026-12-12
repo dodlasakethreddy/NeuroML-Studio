@@ -9,7 +9,7 @@ export const ProtectedRoute = ({ children }) => {
 
   if (isInitializing) {
     return (
-      <div className="min-h-screen bg-[#0B1020] flex flex-col items-center justify-center gap-3">
+      <div className="min-h-screen bg-[#090E1A] flex flex-col items-center justify-center gap-3">
         <Loader2 className="w-8 h-8 text-purple-500 animate-spin" />
         <span className="text-xs text-slate-400 font-medium">Authenticating session...</span>
       </div>
