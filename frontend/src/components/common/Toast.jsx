@@ -7,40 +7,63 @@ export const ToastContainer = () => {
 
   if (!toasts || toasts.length === 0) return null;
 
-  const icons = {
-    success: <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />,
-    error: <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />,
-    warning: <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />,
-    info: <Info className="w-5 h-5 text-purple-400 shrink-0" />,
-  };
-
-  const borders = {
-    success: 'border-emerald-500/40 bg-[#151E32]/95',
-    error: 'border-rose-500/40 bg-[#151E32]/95',
-    warning: 'border-amber-500/40 bg-[#151E32]/95',
-    info: 'border-purple-500/40 bg-[#151E32]/95',
+  const variants = {
+    success: {
+      accent: 'border-l-4 border-l-emerald-500',
+      iconBox: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400',
+      icon: <CheckCircle2 className="w-4 h-4" />,
+    },
+    error: {
+      accent: 'border-l-4 border-l-rose-500',
+      iconBox: 'bg-rose-500/15 border-rose-500/30 text-rose-400',
+      icon: <AlertCircle className="w-4 h-4" />,
+    },
+    warning: {
+      accent: 'border-l-4 border-l-amber-500',
+      iconBox: 'bg-amber-500/15 border-amber-500/30 text-amber-400',
+      icon: <AlertTriangle className="w-4 h-4" />,
+    },
+    info: {
+      accent: 'border-l-4 border-l-purple-500',
+      iconBox: 'bg-purple-500/15 border-purple-500/30 text-purple-400',
+      icon: <Info className="w-4 h-4" />,
+    },
   };
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-md pointer-events-none">
-      {toasts.map((toast) => (
-        <div
-          key={toast.id}
-          className={`pointer-events-auto flex items-start gap-3 p-4 rounded-xl border shadow-xl backdrop-blur-md transition-all duration-300 animate-in slide-in-from-right-5 ${borders[toast.type] || borders.info}`}
-        >
-          {icons[toast.type] || icons.info}
-          <div className="flex-1 text-sm">
-            {toast.title && <h5 className="font-semibold text-white leading-tight mb-0.5">{toast.title}</h5>}
-            <p className="text-slate-300 text-xs leading-relaxed">{toast.message}</p>
-          </div>
-          <button
-            onClick={() => removeToast(toast.id)}
-            className="text-slate-400 hover:text-white transition-colors p-0.5"
+    <div className="fixed top-20 right-5 z-50 flex flex-col gap-2.5 w-[calc(100vw-2.5rem)] max-w-sm pointer-events-none">
+      {toasts.map((toast) => {
+        const style = variants[toast.type] || variants.info;
+        return (
+          <div
+            key={toast.id}
+            role="status"
+            className={`neu-card pointer-events-auto flex items-start gap-3 p-3.5 shadow-2xl backdrop-blur-md transition-all duration-200 animate-in slide-in-from-right-5 ${style.accent}`}
           >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      ))}
+            <div className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 mt-0.5 ${style.iconBox}`}>
+              {style.icon}
+            </div>
+            <div className="flex-1 min-w-0">
+              {toast.title && (
+                <h5 className="font-bold text-white text-xs leading-snug mb-0.5">
+                  {toast.title}
+                </h5>
+              )}
+              <p className="text-slate-300 text-[11px] leading-relaxed break-words">
+                {toast.message}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => removeToast(toast.id)}
+              className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-[#18223B]/60 transition-colors shrink-0"
+              aria-label="Dismiss notification"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        );
+      })}
     </div>
   );
 };

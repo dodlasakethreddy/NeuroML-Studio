@@ -16,6 +16,11 @@ import {
   Sun,
   Moon,
   Palette,
+  Mail,
+  Briefcase,
+  Link2,
+  Lock,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useDataset } from '../context/DatasetContext';
@@ -82,7 +87,7 @@ export const Settings = () => {
   return (
     <div className="flex flex-col gap-6 max-w-6xl mx-auto">
       {/* Top Profile & Account Hero Banner */}
-      <div className="relative rounded-2xl overflow-hidden border border-[#1F2A44] bg-gradient-to-br from-[#131B2E] via-[#10172A] to-[#0D1323] p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="neu-card relative overflow-hidden p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="absolute -top-24 -right-24 w-64 h-64 bg-purple-600/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex items-center gap-4">
@@ -98,22 +103,22 @@ export const Settings = () => {
               </span>
             </div>
             <p className="text-xs text-slate-400 mt-0.5 truncate">
-              {email || 'Authenticated Workspace'} • <span className="text-purple-300">{role}</span>
+              {email || 'Authenticated Workspace'} • <span className="text-purple-300 font-medium">{role}</span>
             </p>
           </div>
         </div>
 
         {/* Account Usage Summary Pills */}
         <div className="relative z-10 grid grid-cols-3 gap-2.5 shrink-0">
-          <div className="px-3.5 py-2.5 rounded-xl bg-[#0D1323]/90 border border-[#1F2A44] text-center">
+          <div className="px-4 py-2.5 rounded-xl bg-[#10172A] border border-[#27334A] text-center">
             <div className="text-base font-extrabold text-white font-mono">{datasets.length}</div>
             <div className="text-[10px] text-slate-400">Datasets</div>
           </div>
-          <div className="px-3.5 py-2.5 rounded-xl bg-[#0D1323]/90 border border-[#1F2A44] text-center">
+          <div className="px-4 py-2.5 rounded-xl bg-[#10172A] border border-[#27334A] text-center">
             <div className="text-base font-extrabold text-purple-300 font-mono">{models.length}</div>
             <div className="text-[10px] text-slate-400">Models</div>
           </div>
-          <div className="px-3.5 py-2.5 rounded-xl bg-[#0D1323]/90 border border-[#1F2A44] text-center">
+          <div className="px-4 py-2.5 rounded-xl bg-[#10172A] border border-[#27334A] text-center">
             <div className="text-base font-extrabold text-emerald-300 font-mono">{predictions.length}</div>
             <div className="text-[10px] text-slate-400">Predictions</div>
           </div>
@@ -125,59 +130,124 @@ export const Settings = () => {
         {/* Left Column: Profile + Danger Zone */}
         <div className="lg:col-span-7 flex flex-col gap-6">
           {/* 1. User Profile Card */}
-          <div className="rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-6">
-            <div className="flex items-center justify-between pb-4 border-b border-[#1F2A44] mb-5">
-              <div className="flex items-center gap-2">
-                <User className="w-4 h-4 text-purple-400" />
-                <h3 className="font-bold text-white text-sm">Profile Preferences</h3>
+          <div className="neu-card p-6">
+            <div className="flex items-center justify-between pb-4 border-b border-[#27334A] mb-5">
+              <div className="flex items-center gap-2.5">
+                <div className="p-1.5 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-400">
+                  <User className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-white text-sm">Profile Preferences</h3>
+                  <p className="text-[11px] text-slate-400">Customize how your workspace displays your identity.</p>
+                </div>
               </div>
-              <span className="text-[10px] text-slate-400">Display settings</span>
+              <span className="px-2.5 py-1 rounded-full bg-[#10172A] border border-[#27334A] text-[10px] font-semibold text-slate-400">
+                Local Profile
+              </span>
             </div>
 
             <form onSubmit={handleSaveProfile} className="space-y-4 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <label className="font-semibold text-slate-300">Username / Display Name</label>
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="neu-input py-2 text-xs"
-                    placeholder="Your display name"
-                  />
+                <div className="rounded-xl border border-[#27334A] bg-[#10172A]/60 p-3.5 flex flex-col gap-2">
+                  <label className="font-semibold text-slate-300 flex items-center justify-between">
+                    <span>Display Name</span>
+                    <span className="text-[10px] text-slate-500 font-normal">Editable</span>
+                  </label>
+                  <div className="relative">
+                    <User className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="neu-input w-full pl-9 py-2 text-xs"
+                      placeholder="Your display name"
+                    />
+                  </div>
                 </div>
 
-                <div className="flex flex-col gap-1.5">
-                  <label className="font-semibold text-slate-300">Role / Title</label>
+                <div className="rounded-xl border border-[#27334A] bg-[#10172A]/60 p-3.5 flex flex-col gap-2">
+                  <label className="font-semibold text-slate-300 flex items-center justify-between">
+                    <span>Role / Title</span>
+                    <span className="text-[10px] text-slate-500 font-normal">Editable</span>
+                  </label>
+                  <div className="relative">
+                    <Briefcase className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={role}
+                      onChange={(e) => setRole(e.target.value)}
+                      className="neu-input w-full pl-9 py-2 text-xs"
+                      placeholder="ML Engineer"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Quick Role Presets */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] text-slate-400 mr-1">Quick roles:</span>
+                {['ML Engineer', 'Data Scientist', 'AI Researcher', 'Student'].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setRole(preset)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all border ${
+                      role === preset
+                        ? 'bg-purple-600/20 border-purple-500/50 text-purple-300'
+                        : 'bg-[#10172A] border-[#27334A] text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+
+              <div className="rounded-xl border border-[#27334A] bg-[#10172A]/60 p-3.5 flex flex-col gap-2">
+                <label className="font-semibold text-slate-300 flex items-center justify-between">
+                  <span>Email Address</span>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px] font-semibold">
+                    <Lock className="w-2.5 h-2.5" />
+                    Verified Account
+                  </span>
+                </label>
+                <div className="relative">
+                  <Mail className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
-                    type="text"
-                    value={role}
-                    onChange={(e) => setRole(e.target.value)}
-                    className="neu-input py-2 text-xs"
-                    placeholder="ML Engineer"
+                    type="email"
+                    readOnly
+                    value={email}
+                    className="neu-input w-full pl-9 py-2 text-xs text-slate-400 cursor-not-allowed opacity-80"
                   />
                 </div>
               </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label className="font-semibold text-slate-300">Email Address</label>
-                <input
-                  type="email"
-                  readOnly
-                  value={email}
-                  className="neu-input py-2 text-xs text-slate-400 cursor-not-allowed"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="font-semibold text-slate-300">Avatar Image URL (Optional)</label>
-                <input
-                  type="text"
-                  value={avatar}
-                  onChange={(e) => setAvatar(e.target.value)}
-                  className="neu-input w-full text-xs"
-                  placeholder="https://... (leave empty for initials avatar)"
-                />
+              <div className="rounded-xl border border-[#27334A] bg-[#10172A]/60 p-3.5 flex flex-col gap-2">
+                <label className="font-semibold text-slate-300 flex items-center justify-between">
+                  <span>Avatar Image URL (Optional)</span>
+                  {avatar && (
+                    <button
+                      type="button"
+                      onClick={() => setAvatar('')}
+                      className="inline-flex items-center gap-1 text-[10px] text-slate-400 hover:text-rose-400"
+                    >
+                      <X className="w-3 h-3" />
+                      Reset to initials
+                    </button>
+                  )}
+                </label>
+                <div className="flex items-center gap-3">
+                  <UserAvatar user={{ name, username: user?.username, email, avatar }} size="sm" />
+                  <div className="relative flex-1">
+                    <Link2 className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={avatar}
+                      onChange={(e) => setAvatar(e.target.value)}
+                      className="neu-input w-full pl-9 py-2 text-xs"
+                      placeholder="https://... (leave empty for initials avatar)"
+                    />
+                  </div>
+                </div>
               </div>
 
               <div className="pt-2 flex justify-end">
@@ -189,26 +259,31 @@ export const Settings = () => {
           </div>
 
           {/* 2. Danger Zone */}
-          <div className="rounded-2xl border border-rose-500/30 bg-rose-950/10 p-6">
-            <div className="flex items-center gap-2 pb-4 border-b border-rose-500/20 mb-5">
-              <AlertTriangle className="w-4 h-4 text-rose-400" />
-              <h3 className="font-bold text-rose-300 text-sm">Danger Zone</h3>
+          <div className="neu-card border-rose-500/35 p-6">
+            <div className="flex items-center gap-2.5 pb-4 border-b border-rose-500/20 mb-5">
+              <div className="p-1.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-400">
+                <AlertTriangle className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="font-bold text-rose-400 text-sm">Danger Zone</h3>
+                <p className="text-[11px] text-slate-400">Permanent destructive actions for cloud data and account.</p>
+              </div>
             </div>
 
             <div className="space-y-3">
               {/* Clear All Saved Models & Datasets */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-[#0D1323] border border-amber-500/25">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-[#10172A]/80 border border-amber-500/30">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold text-white text-xs">
                       Clear All Saved Models &amp; Datasets
                     </span>
-                    <span className="px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[10px] font-mono">
+                    <span className="px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[10px] font-mono">
                       {datasets.length} datasets • {models.length} models
                     </span>
                   </div>
                   <div className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                    Deletes all uploaded CSVs, trained <code className="text-slate-300">.joblib</code> bundles in Supabase Storage, training runs, and predictions while keeping your user account active.
+                    Deletes all uploaded CSVs, trained <code className="text-purple-400">.joblib</code> bundles in Supabase Storage, training runs, and predictions while keeping your user account active.
                   </div>
                 </div>
 
@@ -220,14 +295,14 @@ export const Settings = () => {
                     setClearConfirmText('');
                     setIsClearModalOpen(true);
                   }}
-                  className="shrink-0 border-amber-500/40 text-amber-300 hover:bg-amber-500/10"
+                  className="shrink-0 border-amber-500/40 text-amber-400 hover:bg-amber-500/10"
                 >
                   Clear All Data
                 </Button>
               </div>
 
               {/* Delete User Account */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-[#0D1323] border border-rose-500/25">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-[#10172A]/80 border border-rose-500/30">
                 <div>
                   <div className="font-semibold text-white text-xs">Delete User Account Permanently</div>
                   <div className="text-[11px] text-slate-400 mt-1 leading-relaxed">
@@ -255,10 +330,12 @@ export const Settings = () => {
         {/* Right Column: Appearance, Cloud Infrastructure & Cache */}
         <div className="lg:col-span-5 flex flex-col gap-6">
           {/* Appearance / Theme Card */}
-          <div className="rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#1F2A44]">
-              <div className="flex items-center gap-2">
-                <Palette className="w-4 h-4 text-purple-400" />
+          <div className="neu-card p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#27334A]">
+              <div className="flex items-center gap-2.5">
+                <div className="p-1.5 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-400">
+                  <Palette className="w-4 h-4" />
+                </div>
                 <h3 className="font-bold text-white text-sm">Appearance &amp; Theme</h3>
               </div>
               <span className="text-[10px] font-semibold uppercase text-purple-400">
@@ -273,7 +350,7 @@ export const Settings = () => {
                 className={`p-3.5 rounded-xl border text-left transition-all ${
                   theme === 'dark'
                     ? 'border-purple-500 bg-purple-500/10 ring-1 ring-purple-500/40'
-                    : 'border-[#1F2A44] bg-[#0D1323] hover:border-purple-500/40'
+                    : 'border-[#27334A] bg-[#10172A] hover:border-purple-500/40'
                 }`}
               >
                 <div className="flex items-center justify-between mb-2">
@@ -292,7 +369,7 @@ export const Settings = () => {
                 className={`p-3.5 rounded-xl border text-left transition-all ${
                   theme === 'light'
                     ? 'border-purple-500 bg-purple-500/10 ring-1 ring-purple-500/40'
-                    : 'border-[#1F2A44] bg-[#0D1323] hover:border-purple-500/40'
+                    : 'border-[#27334A] bg-[#10172A] hover:border-purple-500/40'
                 }`}
               >
                 <div className="flex items-center justify-between mb-2">
@@ -308,19 +385,21 @@ export const Settings = () => {
           </div>
 
           {/* Cloud Stack Card */}
-          <div className="rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#1F2A44]">
-              <div className="flex items-center gap-2">
-                <Server className="w-4 h-4 text-purple-400" />
+          <div className="neu-card p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#27334A]">
+              <div className="flex items-center gap-2.5">
+                <div className="p-1.5 rounded-lg bg-blue-500/15 border border-blue-500/30 text-blue-400">
+                  <Server className="w-4 h-4" />
+                </div>
                 <h3 className="font-bold text-white text-sm">Cloud Architecture</h3>
               </div>
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[10px] font-semibold">
+              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px] font-semibold">
                 Online
               </span>
             </div>
 
             {/* FastAPI Endpoint with Copy */}
-            <div className="space-y-1.5 text-xs">
+            <div className="rounded-xl border border-[#27334A] bg-[#10172A]/60 p-3.5 space-y-2 text-xs">
               <label className="font-semibold text-slate-300">FastAPI Inference &amp; Training API</label>
               <div className="flex items-center gap-2">
                 <input
@@ -332,7 +411,7 @@ export const Settings = () => {
                 <button
                   type="button"
                   onClick={handleCopyUrl}
-                  className="p-2 rounded-xl bg-[#0D1323] border border-[#1F2A44] hover:border-purple-500/40 text-slate-300 hover:text-white transition-colors"
+                  className="p-2 rounded-xl bg-[#10172A] border border-[#27334A] hover:border-purple-500/40 text-slate-300 hover:text-white transition-colors"
                   title="Copy API URL"
                 >
                   {copiedUrl ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
@@ -342,7 +421,7 @@ export const Settings = () => {
 
             {/* Stack Layer Tiles */}
             <div className="space-y-2.5 text-xs pt-1">
-              <div className="p-3 rounded-xl bg-[#0D1323] border border-[#1F2A44] flex items-center gap-3">
+              <div className="p-3 rounded-xl bg-[#10172A]/80 border border-[#27334A] flex items-center gap-3">
                 <div className="w-8 h-8 rounded-lg bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-400 shrink-0">
                   <Database className="w-4 h-4" />
                 </div>
@@ -354,7 +433,7 @@ export const Settings = () => {
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-[#0D1323] border border-[#1F2A44] flex items-center gap-3">
+              <div className="p-3 rounded-xl bg-[#10172A]/80 border border-[#27334A] flex items-center gap-3">
                 <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
                   <HardDrive className="w-4 h-4" />
                 </div>
@@ -369,9 +448,11 @@ export const Settings = () => {
           </div>
 
           {/* Browser Cache Card */}
-          <div className="rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-6 space-y-4">
-            <div className="flex items-center gap-2 pb-3 border-b border-[#1F2A44]">
-              <Cloud className="w-4 h-4 text-blue-400" />
+          <div className="neu-card p-6 space-y-4">
+            <div className="flex items-center gap-2.5 pb-3 border-b border-[#27334A]">
+              <div className="p-1.5 rounded-lg bg-blue-500/15 border border-blue-500/30 text-blue-400">
+                <Cloud className="w-4 h-4" />
+              </div>
               <h3 className="font-bold text-white text-sm">Browser Workspace Cache</h3>
             </div>
 
