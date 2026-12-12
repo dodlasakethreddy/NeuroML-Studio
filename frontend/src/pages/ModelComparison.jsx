@@ -60,7 +60,7 @@ export const ModelComparison = () => {
         actions={
           <div className="flex flex-wrap items-center gap-2.5">
             {availableDatasets.length > 1 && (
-              <div className="flex items-center gap-1.5 bg-[#0D1323] px-2.5 py-1.5 rounded-xl border border-[#1F2A44]">
+              <div className="flex items-center gap-1.5">
                 <Filter className="w-3.5 h-3.5 text-slate-400" />
                 <select
                   value={datasetFilter}
@@ -68,11 +68,11 @@ export const ModelComparison = () => {
                     setDatasetFilter(e.target.value);
                     setSelectedModelForInspection(null);
                   }}
-                  className="bg-transparent text-xs text-slate-200 font-medium focus:outline-none cursor-pointer"
+                  className="neu-input text-xs py-1.5 px-3 max-w-[190px] font-medium cursor-pointer"
                 >
-                  <option value="all" className="bg-[#10172A]">All Datasets</option>
+                  <option value="all">All Datasets</option>
                   {availableDatasets.map((name) => (
-                    <option key={name} value={name} className="bg-[#10172A]">
+                    <option key={name} value={name}>
                       {name}
                     </option>
                   ))}

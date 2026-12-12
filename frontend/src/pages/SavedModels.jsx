@@ -13,6 +13,7 @@ import {
   BarChart3,
   RefreshCw,
   ArrowUpDown,
+  X,
 } from 'lucide-react';
 import { useDataset } from '../context/DatasetContext';
 import modelService from '../services/modelService';
@@ -73,6 +74,8 @@ export const SavedModels = () => {
 
   const bestModelsCount = models.filter((m) => m.isBest).length;
   const xaiReadyCount = models.filter((m) => (m.featureImportance || []).length > 0).length;
+  const classificationCount = models.filter((m) => m.problemType === 'Classification').length;
+  const regressionCount = models.filter((m) => m.problemType === 'Regression').length;
 
   const handleUseForPrediction = (model) => {
     setSelectedModelId(model.id);
@@ -120,53 +123,63 @@ export const SavedModels = () => {
 
       {/* Quick Registry Summary Pills */}
       {models.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          <div className="rounded-xl border border-[#1F2A44] bg-[#131B2E]/90 p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-400">
-              <Cpu className="w-4 h-4" />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="neu-card p-4 flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-purple-600/10 border border-purple-500/30 flex items-center justify-center text-purple-400">
+              <Cpu className="w-5 h-5" />
             </div>
             <div>
-              <div className="text-[11px] text-slate-400">Total Saved Pipelines</div>
-              <div className="text-lg font-bold text-white">{models.length}</div>
+              <div className="text-xs text-slate-400 font-medium">Total Saved Pipelines</div>
+              <div className="text-xl font-extrabold text-white mt-0.5">{models.length}</div>
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#1F2A44] bg-[#131B2E]/90 p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
-              <Award className="w-4 h-4" />
+          <div className="neu-card p-4 flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
+              <Award className="w-5 h-5" />
             </div>
             <div>
-              <div className="text-[11px] text-slate-400">Top Dataset Champions</div>
-              <div className="text-lg font-bold text-white">{bestModelsCount}</div>
+              <div className="text-xs text-slate-400 font-medium">Top Dataset Champions</div>
+              <div className="text-xl font-extrabold text-white mt-0.5">{bestModelsCount}</div>
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#1F2A44] bg-[#131B2E]/90 p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-              <Sparkles className="w-4 h-4" />
+          <div className="neu-card p-4 flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+              <Sparkles className="w-5 h-5" />
             </div>
             <div>
-              <div className="text-[11px] text-slate-400">Explainable AI Ready</div>
-              <div className="text-lg font-bold text-white">{xaiReadyCount}</div>
+              <div className="text-xs text-slate-400 font-medium">Explainable AI Ready</div>
+              <div className="text-xl font-extrabold text-white mt-0.5">{xaiReadyCount}</div>
             </div>
           </div>
         </div>
       )}
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-[#131B2E]/90 p-4 rounded-2xl border border-[#1F2A44]">
-        <div className="relative flex-1 min-w-[240px] max-w-md">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+      <div className="neu-card flex flex-col lg:flex-row lg:items-center justify-between gap-3 px-4 py-3">
+        <div className="relative flex-1 min-w-[220px]">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search models by name, algorithm, or dataset..."
-            className="neu-input w-full pl-9 py-2 text-xs"
+            className="neu-input w-full pl-9 pr-8 py-2 text-xs"
           />
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={() => setSearchTerm('')}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+              title="Clear search"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between lg:justify-end gap-2.5 shrink-0">
           {availableDatasets.length > 1 && (
             <select
               value={datasetFilter}
@@ -182,17 +195,36 @@ export const SavedModels = () => {
             </select>
           )}
 
-          <div className="flex items-center gap-1.5">
-            <Filter className="w-3.5 h-3.5 text-slate-400" />
-            <select
-              value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
-              className="neu-input text-xs py-1.5 px-3"
-            >
-              <option value="all">All Types</option>
-              <option value="Classification">Classification</option>
-              <option value="Regression">Regression</option>
-            </select>
+          <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-xl border border-[#27334A]">
+            <Filter className="w-3.5 h-3.5 text-slate-400 ml-2 mr-1 hidden sm:block" />
+            {[
+              { id: 'all', label: 'All', count: models.length },
+              { id: 'Classification', label: 'Classification', count: classificationCount },
+              { id: 'Regression', label: 'Regression', count: regressionCount },
+            ].map((tab) => {
+              const active = typeFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setTypeFilter(tab.id)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all ${
+                    active
+                      ? 'bg-purple-600 text-white shadow-sm'
+                      : 'text-slate-400 hover:text-white hover:bg-[#18223B]/60'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span
+                    className={`px-1.5 rounded-full text-[10px] font-mono ${
+                      active ? 'bg-white/20 text-white' : 'bg-[#151E32] text-slate-400'
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
           <div className="flex items-center gap-1.5">
@@ -325,7 +357,7 @@ export const SavedModels = () => {
                         </div>
                         <div className="text-[10px] font-mono text-slate-400 mt-0.5">
                           {m.problemType === 'Classification'
-                            ? `F1 ${m.f1Score ?? '—'}%`
+                            ? `F1 ${m.f1Score ?? '—'}% • Recall ${m.recall ?? '—'}%`
                             : `RMSE ${m.rmse ?? '—'}`}
                         </div>
                       </td>

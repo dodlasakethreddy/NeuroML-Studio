@@ -579,11 +579,16 @@ export const Predictions = () => {
 
       {/* Prediction History Table */}
       <div className="neu-card overflow-hidden">
-        <div className="p-4 border-b border-[#27334A] flex items-center justify-between bg-[#10172A]/50">
-          <div className="flex items-center gap-2">
-            <History className="w-4 h-4 text-purple-400" />
+        <div className="p-4 border-b border-[#27334A] flex flex-wrap items-center justify-between gap-3 bg-[#10172A]/60">
+          <div className="flex items-center gap-2.5">
+            <div className="p-1.5 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-400">
+              <History className="w-4 h-4" />
+            </div>
             <div>
-              <h3 className="text-sm font-bold text-white">Prediction History Log</h3>
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-bold text-white">Prediction History Log</h3>
+                <Badge variant="purple" size="xs">{predictions.length} Runs</Badge>
+              </div>
               <p className="text-xs text-slate-400 mt-0.5">
                 Past single and batch inference runs saved to PostgreSQL.
               </p>
@@ -610,8 +615,9 @@ export const Predictions = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#27334A]/40 text-slate-200">
-              {predictions.map((p) => (
-                <tr key={p.id} className="hover:bg-slate-800/30 transition-colors">
+              {predictions.length > 0 ? (
+                predictions.map((p) => (
+                <tr key={p.id} className="hover:bg-[#18223B]/60 transition-colors">
                   <td className="p-3.5 font-mono text-slate-400">{p.timestamp}</td>
                   <td className="p-3.5 font-semibold text-white">{p.modelName || p.model_name || '-'}</td>
                   <td className="p-3.5 text-slate-400">{p.datasetName || p.dataset_name || '-'}</td>
@@ -672,7 +678,14 @@ export const Predictions = () => {
                     </div>
                   </td>
                 </tr>
-              ))}
+              ))
+              ) : (
+                <tr>
+                  <td colSpan={8} className="py-10 text-center text-slate-400">
+                    No predictions recorded yet. Run a single or batch prediction above to see history here.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

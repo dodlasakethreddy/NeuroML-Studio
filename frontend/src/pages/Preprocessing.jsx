@@ -458,10 +458,14 @@ export const Preprocessing = () => {
           <div className="neu-card p-5 flex flex-col gap-4 sticky top-20">
             <div className="flex items-center justify-between pb-3 border-b border-[#27334A]">
               <div className="flex items-center gap-2">
-                <Layers className="w-4 h-4 text-purple-400" />
+                <div className="p-1.5 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-400">
+                  <Layers className="w-4 h-4" />
+                </div>
                 <h3 className="font-bold text-white text-sm">Pipeline Recipe</h3>
               </div>
-              <Badge variant="purple" size="xs">5 Operations</Badge>
+              <Badge variant={transformationResult ? 'green' : 'purple'} size="xs">
+                {transformationResult ? 'Saved for Training' : '5 Operations'}
+              </Badge>
             </div>
 
             {/* Pipeline Step List */}
