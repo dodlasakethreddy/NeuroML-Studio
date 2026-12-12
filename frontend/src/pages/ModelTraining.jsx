@@ -300,7 +300,7 @@ export const ModelTraining = () => {
         <div className="absolute inset-0 overflow-hidden rounded-2xl pointer-events-none">
           <div className="absolute -top-24 -right-24 w-64 h-64 bg-purple-600/10 rounded-full blur-3xl" />
         </div>
-        <div className="relative z-10">
+        <div className="relative z-10 min-w-0 flex-1">
           <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-purple-500/10 border border-purple-500/25 text-[11px] font-semibold text-purple-300 mb-2.5">
             <Sparkles className="w-3.5 h-3.5" />
             <span>AutoML &amp; Explainable Training Studio</span>
@@ -308,13 +308,13 @@ export const ModelTraining = () => {
           <h2 className="text-2xl font-bold text-white tracking-tight">
             Model Training &amp; AutoML Benchmark
           </h2>
-          <p className="text-xs text-slate-400 mt-1 max-w-2xl">
-            Train custom models or 1-Click AutoML across all {currentAvailableAlgos.length}{' '}
-            {problemType.toLowerCase()} algorithms (evaluates all, saves only the #1 best model to your database).
+          <p className="text-xs text-slate-400 mt-1 max-w-xl">
+            Train custom models or run 1-Click AutoML across all {currentAvailableAlgos.length}{' '}
+            {problemType.toLowerCase()} algorithms—evaluates all, saves only the #1 best model.
           </p>
         </div>
 
-        <div className="relative z-20 flex flex-wrap items-center gap-3">
+        <div className="relative z-20 flex flex-wrap sm:flex-nowrap items-center justify-end gap-3 shrink-0">
           {/* Dataset Switcher */}
           <DatasetSelector
             datasets={datasets}
@@ -326,10 +326,20 @@ export const ModelTraining = () => {
             <button
               type="button"
               onClick={handleAutoMLTrainAll}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white text-xs font-bold shadow-lg shadow-purple-600/25 transition-all active:scale-[0.98]"
+              className="h-[48px] flex items-center gap-2.5 px-4 rounded-xl bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white text-xs font-bold shadow-lg shadow-purple-600/25 transition-all active:scale-[0.98] whitespace-nowrap shrink-0"
+              title={`Evaluate all ${currentAvailableAlgos.length} algorithms and save only the #1 best model`}
             >
-              <Wand2 className="w-4 h-4" />
-              <span>1-Click AutoML (All {currentAvailableAlgos.length} → Save Best #1)</span>
+              <div className="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
+                <Wand2 className="w-4 h-4" />
+              </div>
+              <div className="text-left leading-tight">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-purple-100/85">
+                  Quick Training
+                </div>
+                <div className="text-xs font-bold text-white">
+                  AutoML All {currentAvailableAlgos.length} (Best #1)
+                </div>
+              </div>
             </button>
           )}
         </div>
