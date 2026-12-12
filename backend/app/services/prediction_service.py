@@ -6,7 +6,7 @@ import pandas as pd
 import numpy as np
 import joblib
 from fastapi import HTTPException, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from app.database.models import User, TrainedModel, Prediction
 from app.services.storage_service import StorageService
 
@@ -146,7 +146,13 @@ class PredictionService:
 
     @staticmethod
     def get_user_prediction_history(user: User, db: Session) -> List[Dict[str, Any]]:
-        preds = db.query(Prediction).filter(Prediction.user_id == user.id).order_by(Prediction.created_at.desc()).all()
+        preds = (
+            db.query(Prediction)
+            .options(joinedload(Prediction.model).joinedload(TrainedModel.dataset))
+            .filter(Prediction.user_id == user.id)
+            .order_by(Prediction.created_at.desc())
+            .all()
+        )
         history = []
         for p in preds:
             conf = None

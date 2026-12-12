@@ -1,11 +1,18 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useLocation, Link } from 'react-router-dom';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
 import {
   Search,
   Bell,
   Menu,
   Upload,
   Cpu,
+  RefreshCw,
+  ChevronDown,
+  Settings,
+  LogOut,
+  Database,
+  AlertCircle,
+  Plus,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useDataset } from '../../context/DatasetContext';
@@ -14,42 +21,57 @@ import UserAvatar from '../common/UserAvatar';
 
 export const Navbar = ({ onOpenSearch, onToggleMobileSidebar }) => {
   const location = useLocation();
-  const { user } = useAuth();
-  const { datasets, models } = useDataset();
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
+  const { datasets, models, isSyncing, fetchError, refreshData } = useDataset();
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showUserMenu, setShowUserMenu] = useState(false);
   const notifRef = useRef(null);
+  const userMenuRef = useRef(null);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (notifRef.current && !notifRef.current.contains(e.target)) {
         setShowNotifications(false);
       }
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target)) {
+        setShowUserMenu(false);
+      }
+    };
+    const handleKey = (e) => {
+      if (e.key === 'Escape') {
+        setShowNotifications(false);
+        setShowUserMenu(false);
+      }
     };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
   }, []);
 
-  // Map route pathname to page title
   const getPageMeta = () => {
     switch (location.pathname) {
       case '/':
-        return { title: 'Overview', breadcrumb: 'Dashboard' };
+        return { title: 'Overview', breadcrumb: 'Workspace' };
       case '/datasets':
-        return { title: 'Datasets', breadcrumb: 'Data Management' };
+        return { title: 'Datasets', breadcrumb: 'Data' };
       case '/upload-dataset':
-        return { title: 'Upload Dataset', breadcrumb: 'Datasets' };
+        return { title: 'Upload Dataset', breadcrumb: 'Data' };
       case '/data-explorer':
         return { title: 'Data Explorer', breadcrumb: 'Analytics' };
       case '/preprocessing':
-        return { title: 'Data Preprocessing', breadcrumb: 'Feature Engineering' };
+        return { title: 'Data Preprocessing', breadcrumb: 'Pipeline' };
       case '/model-training':
-        return { title: 'Model Training', breadcrumb: 'Pipelines' };
+        return { title: 'Model Training', breadcrumb: 'AutoML' };
       case '/model-comparison':
         return { title: 'Model Comparison', breadcrumb: 'Evaluation' };
       case '/predictions':
         return { title: 'Predictions', breadcrumb: 'Inference' };
       case '/saved-models':
-        return { title: 'Saved Models', breadcrumb: 'Artifacts' };
+        return { title: 'Saved Models', breadcrumb: 'Registry' };
       case '/training-history':
         return { title: 'Training History', breadcrumb: 'Experiments' };
       case '/settings':
@@ -60,11 +82,12 @@ export const Navbar = ({ onOpenSearch, onToggleMobileSidebar }) => {
   };
 
   const { title, breadcrumb } = getPageMeta();
+  const displayName = user?.name || user?.username || 'User';
 
   const notifications = [
     ...models.slice(0, 2).map((m) => ({
       id: `mod-${m.id}`,
-      title: `${m.algorithm || m.name} model trained`,
+      title: `${m.algorithm || m.name} trained`,
       desc: `${m.datasetName || 'Dataset'} (${m.problemType || 'ML'})`,
       time: formatDate(m.createdDate || m.trainingDate),
       icon: Cpu,
@@ -72,70 +95,115 @@ export const Navbar = ({ onOpenSearch, onToggleMobileSidebar }) => {
     })),
     ...datasets.slice(0, 2).map((ds) => ({
       id: `ds-${ds.id}`,
-      title: 'Dataset ready for exploration',
-      desc: `${ds.name} (${ds.rows || 0} rows, ${ds.columns || 0} columns)`,
+      title: 'Dataset synced',
+      desc: `${ds.name} (${ds.rows || 0} rows, ${ds.columns || 0} cols)`,
       time: formatDate(ds.uploadDate),
       icon: Upload,
       color: 'text-blue-400',
     })),
   ];
 
+  const handleLogout = async () => {
+    setShowUserMenu(false);
+    await logout();
+    navigate('/login');
+  };
+
   return (
-    <header className="sticky top-0 z-30 h-16 bg-[#090E1A]/90 backdrop-blur-md border-b border-[#1F2A44] px-4 lg:px-8 flex items-center justify-between">
-      {/* Left: Mobile hamburger & Page Title */}
-      <div className="flex items-center gap-4">
+    <header className="sticky top-0 z-30 h-16 bg-[#090E1A]/85 backdrop-blur-xl border-b border-[#1F2A44] px-4 lg:px-8 flex items-center justify-between gap-3">
+      {/* Left: Mobile Menu & Breadcrumb Title */}
+      <div className="flex items-center gap-3.5 min-w-0">
         <button
           onClick={onToggleMobileSidebar}
-          className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-[#131B2E] lg:hidden focus:outline-none"
+          className="p-2 rounded-xl bg-[#131B2E] border border-[#1F2A44] text-slate-300 hover:text-white hover:border-[#2D3D63] lg:hidden focus:outline-none transition-colors"
           aria-label="Toggle navigation"
         >
-          <Menu className="w-5 h-5" />
+          <Menu className="w-4 h-4" />
         </button>
 
-        <div className="hidden sm:block">
-          <div className="text-[11px] font-medium text-slate-500 flex items-center gap-1.5">
+        <div className="hidden sm:flex flex-col min-w-0">
+          <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
             <span>{breadcrumb}</span>
-            <span>/</span>
-            <span className="text-purple-400 font-semibold">{title}</span>
+            <span className="text-slate-600">/</span>
+            <span className="text-purple-400 truncate">{title}</span>
           </div>
-          <h1 className="text-base font-bold text-white tracking-tight leading-none mt-0.5">
+          <h1 className="text-sm md:text-base font-bold text-white tracking-tight leading-tight truncate">
             {title}
           </h1>
         </div>
       </div>
 
-      {/* Center: Global Search Trigger */}
-      <div className="flex-1 max-w-md mx-4">
+      {/* Center: Global Search Command Bar */}
+      <div className="flex-1 max-w-md mx-2">
         <button
           type="button"
           onClick={onOpenSearch}
-          className="w-full flex items-center justify-between px-3.5 py-2 rounded-xl bg-[#131B2E] hover:bg-[#18223B] border border-[#1F2A44] hover:border-[#2D3D63] text-slate-400 text-xs transition-colors group"
+          className="w-full flex items-center justify-between px-3.5 py-2 rounded-xl bg-[#0D1323] hover:bg-[#131B2E] border border-[#1F2A44] hover:border-purple-500/40 text-slate-400 text-xs transition-all group shadow-inner"
         >
           <div className="flex items-center gap-2.5 truncate">
-            <Search className="w-3.5 h-3.5 text-slate-500 group-hover:text-purple-400 transition-colors" />
-            <span className="truncate">Search datasets, models, metrics...</span>
+            <Search className="w-3.5 h-3.5 text-slate-500 group-hover:text-purple-400 transition-colors shrink-0" />
+            <span className="truncate text-slate-400 group-hover:text-slate-200 transition-colors">
+              Search datasets, models, metrics...
+            </span>
           </div>
-          <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono bg-[#0D1323] border border-[#1F2A44] text-slate-400 rounded">
+          <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono bg-[#131B2E] border border-[#27334A] text-slate-400 rounded-md shrink-0">
             Ctrl+K
           </kbd>
         </button>
       </div>
 
-      {/* Right: Actions */}
-      <div className="flex items-center gap-2.5">
-        <div
-          title="Connected to FastAPI backend, Neon PostgreSQL, and Supabase Storage"
-          className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-semibold border bg-emerald-950/30 text-emerald-300 border-emerald-500/30"
+      {/* Right: Sync Status + Quick Upload + Bell + User Menu */}
+      <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        {/* Live Sync / Refresh Pill */}
+        <button
+          type="button"
+          onClick={() => refreshData({ silent: true })}
+          disabled={isSyncing}
+          title="Click to sync latest datasets and models from Neon & Supabase"
+          className={`hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-all ${
+            fetchError
+              ? 'bg-amber-950/35 text-amber-300 border-amber-500/35 hover:bg-amber-950/60'
+              : isSyncing
+              ? 'bg-purple-950/40 text-purple-300 border-purple-500/35'
+              : 'bg-emerald-950/30 text-emerald-300 border-emerald-500/30 hover:border-emerald-400/50'
+          }`}
         >
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-          <span>Live API</span>
-        </div>
+          {isSyncing ? (
+            <>
+              <RefreshCw className="w-3 h-3 animate-spin" />
+              <span>Syncing...</span>
+            </>
+          ) : fetchError ? (
+            <>
+              <AlertCircle className="w-3 h-3" />
+              <span>Retry Sync</span>
+            </>
+          ) : (
+            <>
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              <span>Synced</span>
+              <RefreshCw className="w-2.5 h-2.5 opacity-60 ml-0.5" />
+            </>
+          )}
+        </button>
+
+        {/* Quick Upload Shortcut */}
+        <Link
+          to="/upload-dataset"
+          className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white text-xs font-semibold shadow-md shadow-purple-600/20 transition-all active:scale-[0.98]"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          <span>Upload CSV</span>
+        </Link>
 
         {/* Notification Bell */}
         <div className="relative" ref={notifRef}>
           <button
-            onClick={() => setShowNotifications(!showNotifications)}
-            className="relative p-2 rounded-xl bg-[#131B2E] hover:bg-[#18223B] border border-[#1F2A44] text-slate-300 hover:text-white transition-colors"
+            onClick={() => {
+              setShowNotifications((prev) => !prev);
+              setShowUserMenu(false);
+            }}
+            className="relative p-2 rounded-xl bg-[#0D1323] hover:bg-[#131B2E] border border-[#1F2A44] hover:border-[#2D3D63] text-slate-300 hover:text-white transition-colors"
             aria-label="Notifications"
           >
             <Bell className="w-4 h-4" />
@@ -146,11 +214,10 @@ export const Navbar = ({ onOpenSearch, onToggleMobileSidebar }) => {
             )}
           </button>
 
-          {/* Notifications Dropdown */}
           {showNotifications && (
-            <div className="absolute right-0 mt-2 w-80 bg-[#131B2E] border border-[#1F2A44] rounded-2xl shadow-2xl z-50 p-3 text-xs">
+            <div className="absolute right-0 mt-2 w-80 bg-[#0D1323]/98 backdrop-blur-xl border border-[#27334A] rounded-2xl shadow-2xl z-50 p-3 text-xs">
               <div className="flex items-center justify-between pb-2.5 border-b border-[#1F2A44] px-1">
-                <span className="font-semibold text-white text-sm">Recent Activity</span>
+                <span className="font-bold text-white text-sm">Recent Activity</span>
                 <span className="text-[10px] text-purple-300 bg-purple-500/10 px-2 py-0.5 rounded-full border border-purple-500/30">
                   {notifications.length} items
                 </span>
@@ -163,9 +230,11 @@ export const Navbar = ({ onOpenSearch, onToggleMobileSidebar }) => {
                       <div
                         key={n.id}
                         onClick={() => setShowNotifications(false)}
-                        className="p-2.5 hover:bg-[#18223B]/70 rounded-xl transition-colors flex items-start gap-3 cursor-pointer"
+                        className="p-2.5 hover:bg-[#131B2E] rounded-xl transition-colors flex items-start gap-3 cursor-pointer"
                       >
-                        <div className={`p-1.5 rounded-lg bg-[#0D1323] border border-[#1F2A44] shrink-0 ${n.color}`}>
+                        <div
+                          className={`p-1.5 rounded-lg bg-[#131B2E] border border-[#1F2A44] shrink-0 ${n.color}`}
+                        >
                           <Icon className="w-3.5 h-3.5" />
                         </div>
                         <div className="flex-1 min-w-0">
@@ -177,23 +246,81 @@ export const Navbar = ({ onOpenSearch, onToggleMobileSidebar }) => {
                     );
                   })
                 ) : (
-                  <div className="py-6 text-center text-slate-500">
-                    No activity yet.
-                  </div>
+                  <div className="py-6 text-center text-slate-500">No recent activity yet.</div>
                 )}
               </div>
             </div>
           )}
         </div>
 
-        {/* User Avatar */}
-        <Link
-          to="/settings"
-          className="flex items-center gap-2 p-0.5 rounded-full hover:ring-2 hover:ring-purple-500/40 transition-all"
-          title={user?.name || user?.username || 'Account Settings'}
-        >
-          <UserAvatar user={user} size="sm" />
-        </Link>
+        {/* User Menu Pill */}
+        <div className="relative" ref={userMenuRef}>
+          <button
+            type="button"
+            onClick={() => {
+              setShowUserMenu((prev) => !prev);
+              setShowNotifications(false);
+            }}
+            className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full bg-[#0D1323] hover:bg-[#131B2E] border border-[#1F2A44] hover:border-purple-500/40 transition-all"
+          >
+            <UserAvatar user={user} size="sm" />
+            <span className="hidden xl:inline text-xs font-semibold text-slate-200 max-w-[100px] truncate">
+              {displayName}
+            </span>
+            <ChevronDown
+              className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-150 ${
+                showUserMenu ? 'rotate-180 text-purple-400' : ''
+              }`}
+            />
+          </button>
+
+          {showUserMenu && (
+            <div className="absolute right-0 mt-2 w-56 bg-[#0D1323]/98 backdrop-blur-xl border border-[#27334A] rounded-2xl shadow-2xl z-50 overflow-hidden text-xs">
+              <div className="p-3 border-b border-[#1F2A44] bg-[#131B2E]/60">
+                <div className="font-bold text-white truncate">{displayName}</div>
+                <div className="text-[11px] text-slate-400 truncate mt-0.5">
+                  {user?.email || 'Authenticated Session'}
+                </div>
+              </div>
+
+              <div className="p-1.5 space-y-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowUserMenu(false);
+                    navigate('/datasets');
+                  }}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-[#131B2E] transition-colors"
+                >
+                  <Database className="w-3.5 h-3.5 text-blue-400" />
+                  <span>My Datasets ({datasets.length})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowUserMenu(false);
+                    navigate('/settings');
+                  }}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-[#131B2E] transition-colors"
+                >
+                  <Settings className="w-3.5 h-3.5 text-purple-400" />
+                  <span>Account Settings</span>
+                </button>
+              </div>
+
+              <div className="p-1.5 border-t border-[#1F2A44]">
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-rose-300 hover:text-rose-200 hover:bg-rose-500/10 transition-colors"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Sign Out</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );

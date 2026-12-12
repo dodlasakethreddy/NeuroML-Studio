@@ -11,6 +11,7 @@ import {
   Award,
   Sparkles,
   BarChart3,
+  RefreshCw,
 } from 'lucide-react';
 import { useDataset } from '../context/DatasetContext';
 import modelService from '../services/modelService';
@@ -23,7 +24,15 @@ import { formatDate } from '../utils/formatters';
 
 export const SavedModels = () => {
   const navigate = useNavigate();
-  const { models, setSelectedModelId, deleteModel, addToast, isLoading } = useDataset();
+  const {
+    models,
+    setSelectedModelId,
+    deleteModel,
+    addToast,
+    isLoading,
+    fetchError,
+    refreshData,
+  } = useDataset();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
@@ -154,8 +163,17 @@ export const SavedModels = () => {
           <Cpu className="w-12 h-12 text-purple-400 mx-auto mb-3 animate-pulse" />
           <h3 className="text-lg font-bold text-white">Loading Models...</h3>
           <p className="text-xs text-slate-400 mt-1">
-            Fetching your trained models from Neon &amp; Supabase Storage.
+            Syncing your trained models from Neon &amp; Supabase Storage.
           </p>
+        </div>
+      ) : fetchError && models.length === 0 ? (
+        <div className="text-center py-16 rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-8 max-w-md mx-auto">
+          <Cpu className="w-12 h-12 text-amber-400 mx-auto mb-3" />
+          <h3 className="text-lg font-bold text-white">Could Not Reach Backend</h3>
+          <p className="text-xs text-slate-400 mt-1 mb-4">{fetchError}</p>
+          <Button variant="primary" leftIcon={RefreshCw} onClick={() => refreshData({ silent: false })}>
+            Retry Sync
+          </Button>
         </div>
       ) : filteredModels.length === 0 ? (
         <div className="text-center py-16 rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-8 max-w-md mx-auto">

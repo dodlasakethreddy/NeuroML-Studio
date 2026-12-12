@@ -1,7 +1,7 @@
 import posixpath
 from typing import List, Tuple
 from fastapi import HTTPException, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from app.database.models import User, TrainedModel
 from app.services.storage_service import StorageService
 
@@ -9,7 +9,13 @@ class ModelService:
 
     @staticmethod
     def get_user_models(user: User, db: Session) -> List[TrainedModel]:
-        return db.query(TrainedModel).filter(TrainedModel.user_id == user.id).order_by(TrainedModel.created_at.desc()).all()
+        return (
+            db.query(TrainedModel)
+            .options(joinedload(TrainedModel.dataset))
+            .filter(TrainedModel.user_id == user.id)
+            .order_by(TrainedModel.created_at.desc())
+            .all()
+        )
 
     @staticmethod
     def get_model(model_id: str, user: User, db: Session) -> TrainedModel:

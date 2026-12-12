@@ -75,6 +75,14 @@ export const AuthProvider = ({ children }) => {
     };
 
     checkAuthSession();
+
+    const handleUnauthorized = () => {
+      setUser(null);
+      setIsAuthenticated(false);
+      setIsInitializing(false);
+    };
+    window.addEventListener('neuroml:unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('neuroml:unauthorized', handleUnauthorized);
   }, []);
 
   const login = async (credentialsOrEmail, password) => {
@@ -125,16 +133,26 @@ export const AuthProvider = ({ children }) => {
     return registeredUser;
   };
 
+  const clearAuthStorage = () => {
+    try {
+      const uid = user?.id;
+      localStorage.removeItem('neuroml_token');
+      localStorage.removeItem('neuroml_user');
+      localStorage.removeItem('neuroml_datasets');
+      localStorage.removeItem('neuroml_models');
+      localStorage.removeItem('neuroml_training_history');
+      localStorage.removeItem('neuroml_predictions');
+      if (uid) localStorage.removeItem(`neuroml_ws_v1_${uid}`);
+    } catch (e) {}
+  };
+
   const logout = async () => {
     try {
       await authService.logout();
     } catch (err) {
       console.warn('Logout API call failed:', err);
     } finally {
-      try {
-        localStorage.removeItem('neuroml_token');
-        localStorage.removeItem('neuroml_user');
-      } catch (e) {}
+      clearAuthStorage();
       setUser(null);
       setIsAuthenticated(false);
     }
@@ -142,14 +160,7 @@ export const AuthProvider = ({ children }) => {
 
   const deleteAccount = async () => {
     await authService.deleteAccount();
-    try {
-      localStorage.removeItem('neuroml_token');
-      localStorage.removeItem('neuroml_user');
-      localStorage.removeItem('neuroml_datasets');
-      localStorage.removeItem('neuroml_models');
-      localStorage.removeItem('neuroml_training_history');
-      localStorage.removeItem('neuroml_predictions');
-    } catch (e) {}
+    clearAuthStorage();
     setUser(null);
     setIsAuthenticated(false);
   };

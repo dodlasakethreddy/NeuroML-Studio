@@ -32,12 +32,16 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response.data,
   (error) => {
-    // If 401 Unauthorized, clear stored token
+    // If 401 Unauthorized on an authenticated request, clear stored token and notify AuthContext
     if (error.response?.status === 401) {
       try {
         localStorage.removeItem('neuroml_token');
         localStorage.removeItem('neuroml_user');
       } catch (e) {}
+      const reqUrl = error.config?.url || '';
+      if (!reqUrl.includes('/auth/login') && !reqUrl.includes('/auth/register')) {
+        window.dispatchEvent(new Event('neuroml:unauthorized'));
+      }
     }
 
     const customError = {

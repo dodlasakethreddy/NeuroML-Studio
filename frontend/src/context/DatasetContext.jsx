@@ -1,24 +1,65 @@
-import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import datasetService from '../services/datasetService';
 import modelService from '../services/modelService';
 import predictionService from '../services/predictionService';
+import { checkBackendHealth } from '../services/api';
 import { useAuth } from './AuthContext';
 
 const DatasetContext = createContext();
 
+const getCacheKey = (userId) => (userId ? `neuroml_ws_v1_${userId}` : null);
+
+const readWorkspaceCache = (userId) => {
+  const key = getCacheKey(userId);
+  if (!key) return null;
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
+const writeWorkspaceCache = (userId, patch) => {
+  const key = getCacheKey(userId);
+  if (!key) return;
+  try {
+    const existing = readWorkspaceCache(userId) || {};
+    localStorage.setItem(key, JSON.stringify({ ...existing, ...patch, updatedAt: Date.now() }));
+  } catch {
+    // Ignore quota errors
+  }
+};
+
+const clearWorkspaceCache = (userId) => {
+  try {
+    localStorage.removeItem('neuroml_datasets');
+    localStorage.removeItem('neuroml_models');
+    localStorage.removeItem('neuroml_training_history');
+    localStorage.removeItem('neuroml_predictions');
+    if (userId) {
+      localStorage.removeItem(getCacheKey(userId));
+    }
+  } catch {}
+};
+
 export const DatasetProvider = ({ children }) => {
-  const { isAuthenticated, demoMode } = useAuth();
+  const { user, isAuthenticated, demoMode } = useAuth();
   const [datasets, setDatasets] = useState([]);
   const [selectedDatasetId, setSelectedDatasetId] = useState(null);
   const [models, setModels] = useState([]);
   const [selectedModelId, setSelectedModelId] = useState(null);
   const [trainingHistory, setTrainingHistory] = useState([]);
   const [predictions, setPredictions] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [fetchError, setFetchError] = useState(null);
   const [toasts, setToasts] = useState([]);
 
-  // Toast helper
-  const addToast = (toast) => {
+  const userIdRef = useRef(user?.id);
+  userIdRef.current = user?.id;
+
+  const addToast = useCallback((toast) => {
     const id = Date.now() + Math.random();
     const newToast = { id, type: 'info', ...toast };
     setToasts((prev) => [...prev, newToast]);
@@ -26,111 +67,149 @@ export const DatasetProvider = ({ children }) => {
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, toast.duration || 4500);
-  };
+  }, []);
 
-  const removeToast = (id) => {
+  const removeToast = useCallback((id) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
-  };
+  }, []);
 
-  // Initial load or session reload
-  useEffect(() => {
-    const loadData = async () => {
-      setIsLoading(true);
+  const refreshData = useCallback(async ({ silent = false } = {}) => {
+    const uid = userIdRef.current;
+    if (!isAuthenticated) return;
 
-      // Clear any legacy local demo cache
-      try {
-        localStorage.removeItem('neuroml_datasets');
-        localStorage.removeItem('neuroml_models');
-        localStorage.removeItem('neuroml_training_history');
-        localStorage.removeItem('neuroml_predictions');
-      } catch (e) {}
+    if (!silent) setIsLoading(true);
+    setIsSyncing(true);
+    setFetchError(null);
 
-      if (!isAuthenticated) {
-        setDatasets([]);
-        setSelectedDatasetId(null);
-        setModels([]);
-        setSelectedModelId(null);
-        setTrainingHistory([]);
-        setPredictions([]);
+    const runCoreFetch = async () => {
+      const dsPromise = datasetService.getAllDatasets().then((list) => {
+        const loaded = Array.isArray(list) ? list : [];
+        setDatasets(loaded);
+        setSelectedDatasetId((prev) =>
+          prev && loaded.some((d) => d.id === prev) ? prev : loaded[0]?.id || null
+        );
+        writeWorkspaceCache(uid, { datasets: loaded });
+        return loaded;
+      });
+
+      const modPromise = modelService.getAllModels().then((list) => {
+        const loaded = Array.isArray(list) ? list : [];
+        setModels(loaded);
+        setSelectedModelId((prev) =>
+          prev && loaded.some((m) => m.id === prev) ? prev : loaded[0]?.id || null
+        );
+        writeWorkspaceCache(uid, { models: loaded });
+        return loaded;
+      });
+
+      // Load secondary history feeds in parallel without blocking primary datasets/models
+      modelService
+        .getTrainingHistory()
+        .then((hist) => {
+          const loaded = Array.isArray(hist) ? hist : [];
+          setTrainingHistory(loaded);
+          writeWorkspaceCache(uid, { trainingHistory: loaded });
+        })
+        .catch(() => {});
+
+      predictionService
+        .getPredictionHistory()
+        .then((preds) => {
+          const loaded = Array.isArray(preds) ? preds : [];
+          setPredictions(loaded);
+          writeWorkspaceCache(uid, { predictions: loaded });
+        })
+        .catch(() => {});
+
+      await Promise.all([dsPromise, modPromise]);
+    };
+
+    try {
+      await runCoreFetch();
+    } catch (firstErr) {
+      if (firstErr?.status === 401) {
         setIsLoading(false);
+        setIsSyncing(false);
         return;
       }
 
-      // Load live user data from PostgreSQL backend (with automatic retry for Render cold-start)
-      const fetchUserData = async () => {
-        const [ds, mods, hist, preds] = await Promise.allSettled([
-          datasetService.getAllDatasets(),
-          modelService.getAllModels(),
-          modelService.getTrainingHistory(),
-          predictionService.getPredictionHistory(),
-        ]);
-
-        const failedCall = [ds, mods].find((res) => res.status === 'rejected');
-        if (failedCall) {
-          throw failedCall.reason;
-        }
-
-        const loadedDatasets = Array.isArray(ds.value) ? ds.value : [];
-        const loadedModels = Array.isArray(mods.value) ? mods.value : [];
-        const loadedHistory = hist.status === 'fulfilled' && Array.isArray(hist.value) ? hist.value : [];
-        const loadedPredictions = preds.status === 'fulfilled' && Array.isArray(preds.value) ? preds.value : [];
-
-        setDatasets(loadedDatasets);
-        setSelectedDatasetId(loadedDatasets[0]?.id || null);
-
-        setModels(loadedModels);
-        setSelectedModelId(loadedModels[0]?.id || null);
-
-        setTrainingHistory(loadedHistory);
-        setPredictions(loadedPredictions);
-      };
-
+      // Single background retry for Render cold-start / transient Neon wakeup
       try {
-        await fetchUserData();
-      } catch (firstErr) {
-        if (firstErr?.status === 401) {
-          setIsLoading(false);
-          return;
-        }
-        try {
-          await new Promise((resolve) => setTimeout(resolve, 4000));
-          await fetchUserData();
-        } catch (err) {
-          console.error('Error loading initial data from backend:', err);
-          addToast({
-            type: 'error',
-            title: 'Backend Connection Timeout',
-            message: err?.message || 'Could not load your datasets and models from the server. Please refresh in a few seconds.',
-          });
-        }
-      } finally {
-        setIsLoading(false);
+        await checkBackendHealth().catch(() => {});
+        await new Promise((resolve) => setTimeout(resolve, 2500));
+        await runCoreFetch();
+      } catch (err) {
+        if (err?.status === 401) return;
+        const msg = err?.message || 'Could not reach the backend server. Click Retry to sync.';
+        setFetchError(msg);
+        addToast({
+          type: 'error',
+          title: 'Sync Failed',
+          message: msg,
+        });
       }
-    };
+    } finally {
+      setIsLoading(false);
+      setIsSyncing(false);
+    }
+  }, [isAuthenticated, addToast]);
 
-    loadData();
-  }, [isAuthenticated, demoMode]);
+  // Initial load, user switch, or session restore
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setDatasets([]);
+      setSelectedDatasetId(null);
+      setModels([]);
+      setSelectedModelId(null);
+      setTrainingHistory([]);
+      setPredictions([]);
+      setFetchError(null);
+      setIsLoading(false);
+      setIsSyncing(false);
+      return;
+    }
 
-  // Selected dataset object
+    const cached = readWorkspaceCache(user?.id);
+    if (cached) {
+      const cachedDs = Array.isArray(cached.datasets) ? cached.datasets : [];
+      const cachedMods = Array.isArray(cached.models) ? cached.models : [];
+      setDatasets(cachedDs);
+      setSelectedDatasetId(cachedDs[0]?.id || null);
+      setModels(cachedMods);
+      setSelectedModelId(cachedMods[0]?.id || null);
+      setTrainingHistory(Array.isArray(cached.trainingHistory) ? cached.trainingHistory : []);
+      setPredictions(Array.isArray(cached.predictions) ? cached.predictions : []);
+      setIsLoading(false);
+      refreshData({ silent: true });
+    } else {
+      setDatasets([]);
+      setModels([]);
+      setTrainingHistory([]);
+      setPredictions([]);
+      refreshData({ silent: false });
+    }
+  }, [isAuthenticated, user?.id, demoMode, refreshData]);
+
   const selectedDataset = useMemo(() => {
     return datasets.find((d) => d.id === selectedDatasetId) || datasets[0] || null;
   }, [datasets, selectedDatasetId]);
 
-  // Selected model object
   const selectedModel = useMemo(() => {
     return models.find((m) => m.id === selectedModelId) || models[0] || null;
   }, [models, selectedModelId]);
 
-  // Computed dashboard statistics matching reference screenshot
   const stats = useMemo(() => {
     const totalDatasets = datasets.length;
     const modelsTrained = models.length;
     const totalPredictions = predictions.length;
 
-    const classificationModels = models.filter((m) => (m.problemType || m.problem_type) === 'Classification' && (m.accuracy || m.metrics?.accuracy));
-    const bestAcc = classificationModels.length > 0
-      ? Math.max(...classificationModels.map((m) => m.accuracy || m.metrics?.accuracy || 0))
-      : 0;
+    const classificationModels = models.filter(
+      (m) => (m.problemType || m.problem_type) === 'Classification' && (m.accuracy || m.metrics?.accuracy)
+    );
+    const bestAcc =
+      classificationModels.length > 0
+        ? Math.max(...classificationModels.map((m) => m.accuracy || m.metrics?.accuracy || 0))
+        : 0;
 
     return {
       totalDatasets,
@@ -140,11 +219,14 @@ export const DatasetProvider = ({ children }) => {
     };
   }, [datasets, models, predictions]);
 
-  // Actions
   const addDataset = async (datasetData) => {
     try {
       const created = await datasetService.uploadDataset(datasetData);
-      setDatasets((prev) => [created, ...prev]);
+      setDatasets((prev) => {
+        const next = [created, ...prev];
+        writeWorkspaceCache(user?.id, { datasets: next });
+        return next;
+      });
       setSelectedDatasetId(created.id);
       addToast({
         type: 'success',
@@ -161,11 +243,23 @@ export const DatasetProvider = ({ children }) => {
   const deleteDataset = async (id) => {
     try {
       await datasetService.deleteDataset(id);
-      setDatasets((prev) => prev.filter((d) => d.id !== id));
-      if (selectedDatasetId === id) {
-        const remaining = datasets.filter((d) => d.id !== id);
-        setSelectedDatasetId(remaining[0]?.id || null);
-      }
+      setDatasets((prev) => {
+        const next = prev.filter((d) => d.id !== id);
+        writeWorkspaceCache(user?.id, { datasets: next });
+        if (selectedDatasetId === id) {
+          setSelectedDatasetId(next[0]?.id || null);
+        }
+        return next;
+      });
+      // Refresh models because deleting a dataset cascades to its associated models
+      modelService
+        .getAllModels()
+        .then((list) => {
+          const loaded = Array.isArray(list) ? list : [];
+          setModels(loaded);
+          writeWorkspaceCache(user?.id, { models: loaded });
+        })
+        .catch(() => {});
       addToast({ type: 'info', message: 'Dataset removed successfully.' });
     } catch (err) {
       addToast({ type: 'error', message: 'Failed to delete dataset.' });
@@ -175,15 +269,36 @@ export const DatasetProvider = ({ children }) => {
   const trainModels = async (config, onProgress) => {
     try {
       const trained = await modelService.trainModels(config, onProgress);
-      setModels((prev) => [...trained, ...prev]);
+      // Re-fetch authoritative model list so isBest badges stay synchronized
+      try {
+        const freshModels = await modelService.getAllModels();
+        if (Array.isArray(freshModels) && freshModels.length > 0) {
+          setModels(freshModels);
+          writeWorkspaceCache(user?.id, { models: freshModels });
+        } else {
+          setModels((prev) => {
+            const next = [...trained, ...prev];
+            writeWorkspaceCache(user?.id, { models: next });
+            return next;
+          });
+        }
+      } catch {
+        setModels((prev) => {
+          const next = [...trained, ...prev];
+          writeWorkspaceCache(user?.id, { models: next });
+          return next;
+        });
+      }
+
       if (trained[0]) {
         setSelectedModelId(trained[0].id);
       }
 
-      // Update history
       try {
         const hist = await modelService.getTrainingHistory();
-        setTrainingHistory(hist);
+        const loadedHist = Array.isArray(hist) ? hist : [];
+        setTrainingHistory(loadedHist);
+        writeWorkspaceCache(user?.id, { trainingHistory: loadedHist });
       } catch (e) {
         console.warn('Could not refresh training history:', e);
       }
@@ -203,11 +318,14 @@ export const DatasetProvider = ({ children }) => {
   const deleteModel = async (id) => {
     try {
       await modelService.deleteModel(id);
-      setModels((prev) => prev.filter((m) => m.id !== id));
-      if (selectedModelId === id) {
-        const remaining = models.filter((m) => m.id !== id);
-        setSelectedModelId(remaining[0]?.id || null);
-      }
+      setModels((prev) => {
+        const next = prev.filter((m) => m.id !== id);
+        writeWorkspaceCache(user?.id, { models: next });
+        if (selectedModelId === id) {
+          setSelectedModelId(next[0]?.id || null);
+        }
+        return next;
+      });
       addToast({ type: 'info', message: 'Model deleted.' });
     } catch (err) {
       addToast({ type: 'error', message: 'Failed to delete model.' });
@@ -217,7 +335,11 @@ export const DatasetProvider = ({ children }) => {
   const makePrediction = async (model, inputs) => {
     try {
       const result = await predictionService.predict(model, inputs);
-      setPredictions((prev) => [result, ...prev]);
+      setPredictions((prev) => {
+        const next = [result, ...prev];
+        writeWorkspaceCache(user?.id, { predictions: next });
+        return next;
+      });
       addToast({
         type: 'success',
         title: 'Prediction Generated',
@@ -231,10 +353,7 @@ export const DatasetProvider = ({ children }) => {
   };
 
   const resetToSampleData = () => {
-    localStorage.removeItem('neuroml_datasets');
-    localStorage.removeItem('neuroml_models');
-    localStorage.removeItem('neuroml_training_history');
-    localStorage.removeItem('neuroml_predictions');
+    clearWorkspaceCache(user?.id);
     setDatasets([]);
     setSelectedDatasetId(null);
     setModels([]);
@@ -259,6 +378,9 @@ export const DatasetProvider = ({ children }) => {
         predictions,
         stats,
         isLoading,
+        isSyncing,
+        fetchError,
+        refreshData,
         toasts,
         addToast,
         removeToast,

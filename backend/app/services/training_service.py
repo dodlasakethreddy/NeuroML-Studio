@@ -7,7 +7,7 @@ from typing import List, Dict, Any, Optional
 import pandas as pd
 import joblib
 from fastapi import HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import LabelEncoder
@@ -452,6 +452,7 @@ class TrainingService:
     def get_user_training_history(user: User, db: Session) -> List[Dict[str, Any]]:
         models = (
             db.query(TrainedModel)
+            .options(joinedload(TrainedModel.dataset))
             .filter(TrainedModel.user_id == user.id)
             .order_by(TrainedModel.created_at.desc())
             .all()

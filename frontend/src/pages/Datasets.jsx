@@ -11,6 +11,7 @@ import {
   Sliders,
   Cpu,
   Trash2,
+  RefreshCw,
 } from 'lucide-react';
 import { useDataset } from '../context/DatasetContext';
 import PageHeader from '../components/layout/PageHeader';
@@ -28,6 +29,8 @@ export const Datasets = () => {
     setSelectedDatasetId,
     deleteDataset,
     isLoading,
+    fetchError,
+    refreshData,
   } = useDataset();
 
   const [viewMode, setViewMode] = useState('grid'); // 'grid' or 'table'
@@ -145,8 +148,17 @@ export const Datasets = () => {
           <Database className="w-12 h-12 text-purple-400 mx-auto mb-3 animate-pulse" />
           <h3 className="text-lg font-bold text-white">Loading Datasets...</h3>
           <p className="text-xs text-slate-400 mt-1">
-            Fetching your datasets from Neon &amp; Supabase Storage.
+            Syncing your datasets from Neon &amp; Supabase Storage. If Render just woke up, this takes a few seconds.
           </p>
+        </div>
+      ) : fetchError && datasets.length === 0 ? (
+        <div className="text-center py-16 neu-card p-8 max-w-md mx-auto">
+          <Database className="w-12 h-12 text-amber-400 mx-auto mb-3" />
+          <h3 className="text-lg font-bold text-white">Could Not Reach Backend</h3>
+          <p className="text-xs text-slate-400 mt-1 mb-4">{fetchError}</p>
+          <Button variant="primary" leftIcon={RefreshCw} onClick={() => refreshData({ silent: false })}>
+            Retry Sync
+          </Button>
         </div>
       ) : filteredDatasets.length === 0 ? (
         <div className="text-center py-16 neu-card p-8 max-w-md mx-auto">
