@@ -149,6 +149,7 @@ class PredictionService:
 
         return {
             "id": pred_record.id,
+            "prediction_id": pred_record.id,
             "model_id": model.id,
             "model_name": model.model_name,
             "algorithm": model.algorithm,
@@ -353,6 +354,28 @@ class PredictionService:
         csv_bytes = StorageService.download_bytes(storage_path)
         filename = meta.get("download_filename") or posixpath.basename(storage_path) or f"{pred.id}_predictions.csv"
         return filename, csv_bytes
+
+    @staticmethod
+    def delete_prediction(
+        prediction_id: str,
+        user: User,
+        db: Session,
+    ) -> bool:
+        """Delete a prediction log entry and its associated batch CSV in Supabase Storage if present."""
+        pred = db.query(Prediction).filter(Prediction.id == prediction_id).first()
+        if not pred:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Prediction record not found")
+        if pred.user_id != user.id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied to this prediction")
+
+        meta = pred.input_data if isinstance(pred.input_data, dict) else {}
+        storage_path = meta.get("output_file_path")
+        if storage_path:
+            StorageService.delete_object(storage_path)
+
+        db.delete(pred)
+        db.commit()
+        return True
 
     @staticmethod
     def get_user_prediction_history(user: User, db: Session) -> List[Dict[str, Any]]:

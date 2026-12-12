@@ -389,6 +389,21 @@ export const DatasetProvider = ({ children }) => {
     }
   };
 
+  const deletePrediction = async (predictionId) => {
+    try {
+      await predictionService.deletePrediction(predictionId);
+      setPredictions((prev) => {
+        const next = prev.filter((p) => (p.prediction_id || p.id) !== predictionId && p.id !== predictionId);
+        writeWorkspaceCache(user?.id, { predictions: next });
+        return next;
+      });
+      addToast({ type: 'info', message: 'Prediction record and CSV deleted.' });
+    } catch (err) {
+      addToast({ type: 'error', title: 'Delete Failed', message: err.message || 'Failed to delete prediction.' });
+      throw err;
+    }
+  };
+
   const resetToSampleData = () => {
     clearWorkspaceCache(user?.id);
     setDatasets([]);
@@ -439,6 +454,7 @@ export const DatasetProvider = ({ children }) => {
         deleteModel,
         makePrediction,
         makeBatchPrediction,
+        deletePrediction,
         resetToSampleData,
         clearAllCloudData,
       }}

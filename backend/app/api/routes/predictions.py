@@ -36,6 +36,15 @@ def download_batch_prediction_csv(
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
+@router.delete("/{prediction_id}", status_code=status.HTTP_200_OK)
+def delete_prediction(
+    prediction_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    PredictionService.delete_prediction(prediction_id, current_user, db)
+    return {"message": "Prediction record deleted successfully.", "prediction_id": prediction_id}
+
 @router.post("/{model_id}/batch", status_code=status.HTTP_200_OK)
 async def make_batch_prediction(
     model_id: str,

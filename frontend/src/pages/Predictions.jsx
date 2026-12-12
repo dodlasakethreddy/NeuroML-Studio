@@ -12,6 +12,7 @@ import {
   UserCheck,
   CheckCircle2,
   X,
+  Trash2,
 } from 'lucide-react';
 import { useDataset } from '../context/DatasetContext';
 import predictionService from '../services/predictionService';
@@ -32,6 +33,7 @@ export const Predictions = () => {
     predictions,
     makePrediction,
     makeBatchPrediction,
+    deletePrediction,
     addToast,
   } = useDataset();
 
@@ -43,6 +45,7 @@ export const Predictions = () => {
   const [batchFile, setBatchFile] = useState(null);
   const [isBatchPredicting, setIsBatchPredicting] = useState(false);
   const [batchResult, setBatchResult] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
   const batchInputRef = useRef(null);
 
   const rankedModels = useMemo(() => sortModelsByRank(models), [models]);
@@ -603,7 +606,7 @@ export const Predictions = () => {
                 <th className="p-3.5">Confidence</th>
                 <th className="p-3.5">Latency</th>
                 <th className="p-3.5">Status</th>
-                <th className="p-3.5 text-right">CSV</th>
+                <th className="p-3.5 text-right">CSV / Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#27334A]/40 text-slate-200">
@@ -623,26 +626,50 @@ export const Predictions = () => {
                     <Badge variant="green" size="xs">Success</Badge>
                   </td>
                   <td className="p-3.5 text-right">
-                    {p.has_batch_csv && p.prediction_id ? (
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          try {
-                            await predictionService.downloadBatchCsv(p.prediction_id, p.download_filename);
-                            addToast({ type: 'success', message: `Downloaded ${p.download_filename || 'batch_predictions.csv'}` });
-                          } catch (err) {
-                            addToast({ type: 'error', title: 'Download Failed', message: err.message });
-                          }
-                        }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-600/15 border border-purple-500/35 hover:bg-purple-600/30 text-purple-300 text-[11px] font-semibold transition-colors"
-                        title="Download scored CSV from Supabase Storage"
-                      >
-                        <Download className="w-3 h-3" />
-                        <span>CSV</span>
-                      </button>
-                    ) : (
-                      <span className="text-slate-500 text-[11px]">—</span>
-                    )}
+                    <div className="inline-flex items-center justify-end gap-2">
+                      {p.has_batch_csv && p.prediction_id ? (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await predictionService.downloadBatchCsv(p.prediction_id, p.download_filename);
+                              addToast({ type: 'success', message: `Downloaded ${p.download_filename || 'batch_predictions.csv'}` });
+                            } catch (err) {
+                              addToast({ type: 'error', title: 'Download Failed', message: err.message });
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-600/15 border border-purple-500/35 hover:bg-purple-600/30 text-purple-300 text-[11px] font-semibold transition-colors"
+                          title="Download scored CSV from Supabase Storage"
+                        >
+                          <Download className="w-3 h-3" />
+                          <span>CSV</span>
+                        </button>
+                      ) : (
+                        <span className="text-slate-500 text-[11px]">—</span>
+                      )}
+                      {(p.prediction_id || p.id) && (
+                        <button
+                          type="button"
+                          disabled={deletingId === (p.prediction_id || p.id)}
+                          onClick={async () => {
+                            const targetId = p.prediction_id || p.id;
+                            setDeletingId(targetId);
+                            try {
+                              await deletePrediction(targetId);
+                            } catch {
+                              // Toast handled in context
+                            } finally {
+                              setDeletingId(null);
+                            }
+                          }}
+                          className="inline-flex items-center justify-center p-1.5 rounded-lg bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500/25 text-rose-400 transition-colors disabled:opacity-50"
+                          title={p.has_batch_csv ? 'Delete prediction and CSV file' : 'Delete prediction record'}
+                          aria-label={p.has_batch_csv ? 'Delete prediction and CSV file' : 'Delete prediction record'}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}

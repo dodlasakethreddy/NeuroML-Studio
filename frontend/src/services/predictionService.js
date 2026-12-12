@@ -17,6 +17,7 @@ export const predictionService = {
 
     return {
       ...res,
+      prediction_id: res.prediction_id || res.id,
       prediction: String(predResult),
       predicted_result: predResult,
       confidence: confidenceVal,
@@ -54,6 +55,11 @@ export const predictionService = {
   // Get previous predictions history
   getPredictionHistory: async () => {
     return await api.get('/predictions/history');
+  },
+
+  // Delete a prediction history record (and its batch CSV in Supabase Storage if present)
+  deletePrediction: async (predictionId) => {
+    return await api.delete(`/predictions/${predictionId}`);
   },
 };
 
