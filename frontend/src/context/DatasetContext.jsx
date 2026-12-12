@@ -358,6 +358,7 @@ export const DatasetProvider = ({ children }) => {
       const result = await predictionService.predictBatch(model, file);
       const historyEntry = {
         id: `pred-${String(result.id || Date.now()).slice(0, 8)}`,
+        prediction_id: result.prediction_id || result.id,
         model_id: model.id,
         model_name: model.name,
         algorithm: model.algorithm,
@@ -368,6 +369,8 @@ export const DatasetProvider = ({ children }) => {
           result.summary?.avg_confidence != null ? result.summary.avg_confidence / 100 : null,
         latency: result.latency_ms,
         status: 'Success',
+        has_batch_csv: Boolean(result.has_batch_csv),
+        download_filename: result.download_filename,
       };
       setPredictions((prev) => {
         const next = [historyEntry, ...prev];

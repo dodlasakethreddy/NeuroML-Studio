@@ -108,7 +108,7 @@ def logout(response: Response, current_user: User = Depends(get_current_user)):
 
 
 def _delete_user_storage_artifacts(user_id: int, db: Session) -> int:
-    """Collect and delete all Supabase Storage datasets and model bundles owned by user_id."""
+    """Collect and delete all Supabase Storage datasets, models, and batch prediction CSVs owned by user_id."""
     model_paths = [
         row[0]
         for row in db.query(TrainedModel.model_path).filter(TrainedModel.user_id == user_id).all()
@@ -119,7 +119,12 @@ def _delete_user_storage_artifacts(user_id: int, db: Session) -> int:
         for row in db.query(Dataset.file_path).filter(Dataset.user_id == user_id).all()
         if row[0]
     ]
-    all_storage_paths = list(dict.fromkeys(model_paths + dataset_paths))
+    batch_paths = [
+        row[0].get("output_file_path")
+        for row in db.query(Prediction.input_data).filter(Prediction.user_id == user_id).all()
+        if isinstance(row[0], dict) and row[0].get("output_file_path")
+    ]
+    all_storage_paths = list(dict.fromkeys(model_paths + dataset_paths + batch_paths))
     if all_storage_paths:
         StorageService.delete_objects(all_storage_paths)
     return len(all_storage_paths)

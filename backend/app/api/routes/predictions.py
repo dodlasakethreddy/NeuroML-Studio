@@ -1,5 +1,7 @@
+import io
 from typing import List
 from fastapi import APIRouter, Depends, UploadFile, File, HTTPException, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from app.database.connection import get_db
 from app.database.models import User
@@ -20,6 +22,19 @@ def get_prediction_history(
 ):
     history = PredictionService.get_user_prediction_history(current_user, db)
     return [PredictionHistoryItem(**item) for item in history]
+
+@router.get("/batch/{prediction_id}/download")
+def download_batch_prediction_csv(
+    prediction_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    filename, csv_bytes = PredictionService.get_batch_download(prediction_id, current_user, db)
+    return StreamingResponse(
+        io.BytesIO(csv_bytes),
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 @router.post("/{model_id}/batch", status_code=status.HTTP_200_OK)
 async def make_batch_prediction(

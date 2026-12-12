@@ -24,6 +24,7 @@ class PredictionResponse(BaseModel):
 
 class PredictionHistoryItem(BaseModel):
     id: str
+    prediction_id: Optional[str] = None
     model_id: str
     model_name: str
     algorithm: str
@@ -34,3 +35,5 @@ class PredictionHistoryItem(BaseModel):
     confidence: Optional[float] = None
     latency: str
     status: str
+    has_batch_csv: bool = False
+    download_filename: Optional[str] = None

@@ -36,6 +36,21 @@ export const predictionService = {
     });
   },
 
+  // Download a previously saved batch prediction CSV from Supabase Storage
+  downloadBatchCsv: async (predictionId, filename) => {
+    const blob = await api.get(`/predictions/batch/${predictionId}/download`, {
+      responseType: 'blob',
+    });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', filename || `${predictionId}_predictions.csv`);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  },
+
   // Get previous predictions history
   getPredictionHistory: async () => {
     return await api.get('/predictions/history');

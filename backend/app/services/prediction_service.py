@@ -1,4 +1,6 @@
 import io
+import os
+import posixpath
 import time
 import uuid
 from typing import Dict, Any, List, Tuple
@@ -268,24 +270,47 @@ class PredictionService:
 
         elapsed_ms = round((time.time() - start_time) * 1000, 1)
 
-        # Log batch run summary into prediction history
+        preview_df = output_df.head(25).replace({np.nan: None})
+        csv_content = output_df.to_csv(index=False)
+        csv_bytes = csv_content.encode("utf-8")
+
+        pred_id = str(uuid.uuid4())
+        safe_base = os.path.basename(filename or "batch.csv").replace(" ", "_").rsplit(".", 1)[0] or "batch"
+        download_filename = f"{safe_base}_predictions.csv"
+        batch_storage_path = f"batch_predictions/user_{user.id}/{pred_id}_{download_filename}"
+
+        StorageService.upload_bytes(
+            object_path=batch_storage_path,
+            data=csv_bytes,
+            content_type="text/csv",
+        )
+
+        # Log batch run + Supabase CSV path in PostgreSQL
         pred_record = Prediction(
-            id=str(uuid.uuid4()),
+            id=pred_id,
             user_id=user.id,
             model_id=model.id,
-            input_data={"batch_file": filename, "rows_scored": len(output_df)},
+            input_data={
+                "batch_file": filename,
+                "rows_scored": int(len(output_df)),
+                "output_file_path": batch_storage_path,
+                "download_filename": download_filename,
+            },
             predicted_result=f"Batch ({len(output_df)} rows)",
             prediction_probability=(round(float(np.mean(confidences)) / 100, 4) if confidences else None),
         )
-        db.add(pred_record)
-        db.commit()
-        db.refresh(pred_record)
-
-        preview_df = output_df.head(25).replace({np.nan: None})
-        csv_content = output_df.to_csv(index=False)
+        try:
+            db.add(pred_record)
+            db.commit()
+            db.refresh(pred_record)
+        except Exception:
+            db.rollback()
+            StorageService.delete_object(batch_storage_path, ignore_errors=True)
+            raise
 
         return {
             "id": pred_record.id,
+            "prediction_id": pred_record.id,
             "model_id": model.id,
             "model_name": model.model_name,
             "algorithm": model.algorithm,
@@ -293,6 +318,8 @@ class PredictionService:
             "target_column": target_col,
             "prediction_column": pred_col_name,
             "filename": filename,
+            "download_filename": download_filename,
+            "has_batch_csv": True,
             "total_rows": int(len(output_df)),
             "latency_ms": f"{elapsed_ms}ms",
             "timestamp": pred_record.created_at.strftime("%Y-%m-%d %H:%M:%S"),
@@ -301,6 +328,31 @@ class PredictionService:
             "preview_rows": preview_df.to_dict(orient="records"),
             "csv_content": csv_content,
         }
+
+    @staticmethod
+    def get_batch_download(
+        prediction_id: str,
+        user: User,
+        db: Session,
+    ) -> Tuple[str, bytes]:
+        """Verify ownership and download a previously saved batch prediction CSV from Supabase."""
+        pred = db.query(Prediction).filter(Prediction.id == prediction_id).first()
+        if not pred:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Prediction record not found")
+        if pred.user_id != user.id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied to this prediction")
+
+        meta = pred.input_data if isinstance(pred.input_data, dict) else {}
+        storage_path = meta.get("output_file_path")
+        if not storage_path:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="No saved batch CSV file exists for this prediction record.",
+            )
+
+        csv_bytes = StorageService.download_bytes(storage_path)
+        filename = meta.get("download_filename") or posixpath.basename(storage_path) or f"{pred.id}_predictions.csv"
+        return filename, csv_bytes
 
     @staticmethod
     def get_user_prediction_history(user: User, db: Session) -> List[Dict[str, Any]]:
@@ -322,17 +374,24 @@ class PredictionService:
                 except Exception:
                     conf = None
 
+            meta = p.input_data if isinstance(p.input_data, dict) else {}
+            has_batch = bool(meta.get("output_file_path"))
+            safe_inputs = {k: v for k, v in meta.items() if k != "output_file_path"}
+
             history.append({
                 "id": f"pred-{p.id[:8]}",
+                "prediction_id": p.id,
                 "model_id": p.model_id,
                 "model_name": p.model.model_name if p.model else "Model",
                 "algorithm": p.model.algorithm if p.model else "Algorithm",
                 "dataset_name": p.model.dataset.dataset_name if (p.model and p.model.dataset) else "Dataset",
                 "timestamp": p.created_at.strftime("%Y-%m-%d %H:%M:%S"),
-                "inputs": p.input_data,
+                "inputs": safe_inputs,
                 "prediction": p.predicted_result,
                 "confidence": conf,
                 "latency": "22ms",
                 "status": "Success",
+                "has_batch_csv": has_batch,
+                "download_filename": meta.get("download_filename"),
             })
         return history

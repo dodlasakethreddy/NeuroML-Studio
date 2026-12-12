@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useDataset } from '../context/DatasetContext';
+import predictionService from '../services/predictionService';
 import PageHeader from '../components/layout/PageHeader';
 import PredictionForm from '../components/models/PredictionForm';
 import Button from '../components/common/Button';
@@ -602,6 +603,7 @@ export const Predictions = () => {
                 <th className="p-3.5">Confidence</th>
                 <th className="p-3.5">Latency</th>
                 <th className="p-3.5">Status</th>
+                <th className="p-3.5 text-right">CSV</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#27334A]/40 text-slate-200">
@@ -619,6 +621,28 @@ export const Predictions = () => {
                   <td className="p-3.5 font-mono text-slate-400">{p.latency || p.latency_ms || '-'}</td>
                   <td className="p-3.5">
                     <Badge variant="green" size="xs">Success</Badge>
+                  </td>
+                  <td className="p-3.5 text-right">
+                    {p.has_batch_csv && p.prediction_id ? (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            await predictionService.downloadBatchCsv(p.prediction_id, p.download_filename);
+                            addToast({ type: 'success', message: `Downloaded ${p.download_filename || 'batch_predictions.csv'}` });
+                          } catch (err) {
+                            addToast({ type: 'error', title: 'Download Failed', message: err.message });
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-600/15 border border-purple-500/35 hover:bg-purple-600/30 text-purple-300 text-[11px] font-semibold transition-colors"
+                        title="Download scored CSV from Supabase Storage"
+                      >
+                        <Download className="w-3 h-3" />
+                        <span>CSV</span>
+                      </button>
+                    ) : (
+                      <span className="text-slate-500 text-[11px]">—</span>
+                    )}
                   </td>
                 </tr>
               ))}
