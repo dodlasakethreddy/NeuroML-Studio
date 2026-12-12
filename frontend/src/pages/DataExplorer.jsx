@@ -12,6 +12,13 @@ import {
   Cpu,
   ArrowRight,
   TrendingUp,
+  ClipboardList,
+  FileText,
+  BrainCircuit,
+  Target,
+  Layers,
+  Settings,
+  GraduationCap,
 } from 'lucide-react';
 import { useDataset } from '../context/DatasetContext';
 import datasetService from '../services/datasetService';
@@ -72,6 +79,14 @@ export const DataExplorer = () => {
   } = selectedDataset;
 
   const previewRows = livePreview.length > 0 ? livePreview : (selectedDataset.previewRows || []);
+  const computedMissing =
+    missingValues ||
+    columnsList.reduce((sum, col) => sum + (Number(col.missing) || 0), 0);
+  const estimatedBytes = Math.max(1024, (rows || 0) * Math.max(columns || columnsList.length || 1, 1) * 16);
+  const formattedMemory =
+    estimatedBytes >= 1024 * 1024
+      ? `~${(estimatedBytes / (1024 * 1024)).toFixed(1)} MB`
+      : `~${Math.round(estimatedBytes / 1024)} KB`;
 
   // Schema columns definition for Table View
   const tableHeaders = columnsList.length > 0
@@ -195,7 +210,7 @@ export const DataExplorer = () => {
           <div>
             <div className="text-xs text-slate-400 font-medium">Missing Values</div>
             <div className="text-xl font-extrabold text-white leading-tight mt-0.5">
-              {missingValues}
+              {computedMissing.toLocaleString()}
             </div>
           </div>
         </div>
@@ -242,87 +257,150 @@ export const DataExplorer = () => {
 
       {/* Tab 1: Overview */}
       {activeTab === 'overview' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="neu-card p-5 lg:col-span-1 flex flex-col gap-4">
-            <h3 className="text-sm font-bold text-white border-b border-[#27334A] pb-2">
-              Dataset Profile
-            </h3>
-            <div className="space-y-3 text-xs">
-              <div>
-                <span className="text-slate-400 block mb-0.5">Dataset Filename</span>
-                <span className="font-semibold text-white">{name}</span>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left: Dataset Profile Card */}
+          <div className="neu-card relative overflow-hidden p-5 lg:col-span-4 flex flex-col gap-5">
+            <div className="pointer-events-none absolute -bottom-16 -right-12 w-56 h-56 rounded-full bg-gradient-to-tr from-purple-600/20 via-blue-500/15 to-transparent blur-2xl" />
+
+            <div className="relative flex items-center justify-between gap-2 pb-3 border-b border-[#27334A]">
+              <div className="flex items-center gap-2.5">
+                <div className="p-1.5 rounded-lg bg-blue-500/15 border border-blue-500/30 text-blue-400">
+                  <ClipboardList className="w-4 h-4" />
+                </div>
+                <h3 className="text-sm font-bold text-white">Dataset Profile</h3>
               </div>
-              <div>
-                <span className="text-slate-400 block mb-0.5">Problem Type</span>
-                <span className="text-purple-400 font-semibold">{type}</span>
+              <span className="px-2.5 py-1 rounded-full bg-[#10172A] border border-[#27334A] text-[11px] font-medium text-slate-300">
+                Quick Summary
+              </span>
+            </div>
+
+            <div className="relative space-y-4 text-xs">
+              <div className="flex items-start gap-3">
+                <div className="p-2 rounded-lg bg-[#10172A] border border-[#27334A] text-slate-400 shrink-0 mt-0.5">
+                  <FileText className="w-4 h-4" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <span className="text-slate-400 block text-[11px] mb-0.5">Dataset Filename</span>
+                  <span className="font-semibold text-white break-all leading-snug" title={name}>
+                    {name}
+                  </span>
+                </div>
               </div>
-              <div>
-                <span className="text-slate-400 block mb-0.5">Target Column</span>
-                <span className="text-amber-400 font-bold">{target || 'Not Set'}</span>
+
+              <div className="flex items-start gap-3">
+                <div className="p-2 rounded-lg bg-[#10172A] border border-[#27334A] text-purple-400 shrink-0 mt-0.5">
+                  <BrainCircuit className="w-4 h-4" />
+                </div>
+                <div>
+                  <span className="text-slate-400 block text-[11px] mb-1">Problem Type</span>
+                  <Badge variant={type === 'Classification' ? 'purple' : 'blue'} size="xs">
+                    {type}
+                  </Badge>
+                </div>
               </div>
-              <div>
-                <span className="text-slate-400 block mb-0.5">Memory Usage</span>
-                <span className="text-slate-200 font-mono">~3.2 MB in RAM</span>
+
+              <div className="flex items-start gap-3">
+                <div className="p-2 rounded-lg bg-[#10172A] border border-[#27334A] text-emerald-400 shrink-0 mt-0.5">
+                  <Target className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-slate-400 block text-[11px] mb-0.5">Target Column</span>
+                  <span className="text-emerald-400 font-bold text-sm font-mono">
+                    {target || 'Not Set'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <div className="p-2 rounded-lg bg-[#10172A] border border-[#27334A] text-blue-400 shrink-0 mt-0.5">
+                  <Database className="w-4 h-4" />
+                </div>
+                <div>
+                  <span className="text-slate-400 block text-[11px] mb-0.5">Memory Usage</span>
+                  <span className="text-slate-200 font-mono font-semibold">{formattedMemory}</span>
+                </div>
               </div>
             </div>
 
-            <div className="pt-4 border-t border-[#27334A] flex flex-col gap-2">
-              <Button
-                variant="primary"
-                size="sm"
+            <div className="relative pt-4 border-t border-[#27334A] flex flex-col gap-2.5">
+              <button
+                type="button"
                 onClick={() => navigate('/preprocessing')}
-                rightIcon={Sliders}
+                className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white text-xs font-bold shadow-lg shadow-purple-600/25 flex items-center justify-center gap-2 transition-all active:scale-[0.99]"
               >
-                Configure Preprocessing
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
+                <span>Configure Preprocessing</span>
+                <Settings className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
                 onClick={() => navigate('/model-training')}
-                rightIcon={Cpu}
+                className="w-full py-2.5 px-4 rounded-xl bg-[#10172A] hover:bg-[#18223B] border border-[#27334A] hover:border-purple-500/40 text-slate-200 text-xs font-semibold flex items-center justify-center gap-2 transition-all"
               >
-                Train Models Now
-              </Button>
+                <GraduationCap className="w-4 h-4 text-slate-300" />
+                <span>Train Models Now</span>
+                <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+              </button>
             </div>
           </div>
 
-          <div className="neu-card p-5 lg:col-span-2 flex flex-col gap-4">
-            <h3 className="text-sm font-bold text-white border-b border-[#27334A] pb-2 flex items-center justify-between">
-              <span>Feature Schema Breakdown</span>
-              <span className="text-xs text-slate-400 font-normal">
-                {columnsList.length} total columns
+          {/* Right: Feature Schema Breakdown */}
+          <div className="neu-card p-5 lg:col-span-8 flex flex-col gap-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="p-1.5 rounded-lg bg-blue-500/15 border border-blue-500/30 text-blue-400">
+                  <Layers className="w-4 h-4" />
+                </div>
+                <h3 className="text-sm font-bold text-white">Feature Schema Breakdown</h3>
+              </div>
+              <span className="px-3 py-1 rounded-full bg-[#10172A] border border-[#27334A] text-[11px] font-semibold text-slate-300">
+                {columnsList.length} Total Columns
               </span>
-            </h3>
+            </div>
 
-            <div className="overflow-x-auto max-h-96">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="text-slate-400 border-b border-[#27334A]">
-                    <th className="py-2.5 font-semibold">Column Name</th>
-                    <th className="py-2.5 font-semibold">Data Type</th>
-                    <th className="py-2.5 font-semibold">Missing</th>
-                    <th className="py-2.5 font-semibold">Unique</th>
-                    <th className="py-2.5 font-semibold">Role</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#27334A]/40 text-slate-300">
-                  {columnsList.map((col, idx) => (
-                    <tr key={idx} className="hover:bg-slate-800/30">
-                      <td className="py-2.5 font-semibold text-white">{col.name}</td>
-                      <td className="py-2.5 font-mono text-purple-300">{col.type}</td>
-                      <td className="py-2.5 font-mono">{col.missing || 0}</td>
-                      <td className="py-2.5 font-mono">{col.unique || '-'}</td>
-                      <td className="py-2.5">
-                        {col.isTarget ? (
-                          <Badge variant="amber" size="xs">Target</Badge>
-                        ) : (
-                          <span className="text-slate-500 text-[11px]">Feature</span>
-                        )}
-                      </td>
+            <div className="rounded-xl border border-[#27334A] bg-[#10172A]/60 overflow-hidden">
+              <div className="overflow-x-auto max-h-[380px]">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="bg-[#10172A] border-b border-[#27334A] text-slate-400 sticky top-0 z-10">
+                    <tr>
+                      <th className="py-3 px-4 font-semibold">Column Name</th>
+                      <th className="py-3 px-4 font-semibold">Data Type</th>
+                      <th className="py-3 px-4 font-semibold">Missing</th>
+                      <th className="py-3 px-4 font-semibold">Unique</th>
+                      <th className="py-3 px-4 font-semibold text-right">Role</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-[#27334A]/50 text-slate-300">
+                    {columnsList.map((col, idx) => {
+                      const isNumeric = (col.type || '').toLowerCase() === 'numeric' || (col.type || '').toLowerCase() === 'integer' || (col.type || '').toLowerCase() === 'float';
+                      const isTargetCol = col.isTarget || (target && col.name === target);
+                      const missingCount = Number(col.missing || 0);
+                      return (
+                        <tr key={col.name || idx} className="hover:bg-[#18223B]/60 transition-colors">
+                          <td className="py-2.5 px-4 font-semibold text-white">{col.name}</td>
+                          <td className="py-2.5 px-4">
+                            <Badge variant={isNumeric ? 'green' : 'purple'} size="xs">
+                              {col.type || (isNumeric ? 'Numeric' : 'Categorical')}
+                            </Badge>
+                          </td>
+                          <td className={`py-2.5 px-4 font-mono ${missingCount > 0 ? 'text-amber-400 font-semibold' : 'text-slate-300'}`}>
+                            {missingCount}
+                          </td>
+                          <td className="py-2.5 px-4 font-mono text-slate-300">
+                            {col.unique ?? '-'}
+                          </td>
+                          <td className="py-2.5 px-4 text-right">
+                            {isTargetCol ? (
+                              <Badge variant="amber" size="xs">Target</Badge>
+                            ) : (
+                              <Badge variant="blue" size="xs">Feature</Badge>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         </div>
