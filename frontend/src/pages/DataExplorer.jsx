@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Sparkles,
@@ -9,7 +9,6 @@ import {
   Table as TableIcon,
   BarChart3,
   Sliders,
-  Cpu,
   ArrowRight,
   TrendingUp,
   ClipboardList,
@@ -19,11 +18,11 @@ import {
   Layers,
   Settings,
   GraduationCap,
+  Search,
+  Loader2,
 } from 'lucide-react';
 import { useDataset } from '../context/DatasetContext';
 import datasetService from '../services/datasetService';
-import PageHeader from '../components/layout/PageHeader';
-import DataTable from '../components/common/DataTable';
 import DatasetSelector from '../components/datasets/DatasetSelector';
 import FullDatasetTable from '../components/datasets/FullDatasetTable';
 import CorrelationHeatmap from '../components/charts/CorrelationHeatmap';
@@ -31,26 +30,56 @@ import DistributionChart from '../components/charts/DistributionChart';
 import Button from '../components/common/Button';
 import Badge from '../components/common/Badge';
 
+const formatStatNum = (val) => {
+  if (val === null || val === undefined || val === '-' || Number.isNaN(Number(val))) return '—';
+  const num = Number(val);
+  if (Number.isInteger(num)) return num.toLocaleString();
+  return num.toLocaleString(undefined, { maximumFractionDigits: 3 });
+};
+
 export const DataExplorer = () => {
   const navigate = useNavigate();
   const { datasets, selectedDataset, setSelectedDatasetId } = useDataset();
   const [activeTab, setActiveTab] = useState('overview'); // 'overview', 'table', 'stats', 'viz'
   const [livePreview, setLivePreview] = useState([]);
+  const [backendStats, setBackendStats] = useState(null);
+  const [isLoadingStats, setIsLoadingStats] = useState(false);
+  const [statsSearch, setStatsSearch] = useState('');
 
   useEffect(() => {
-    if (selectedDataset?.id) {
-      if (selectedDataset.previewRows && selectedDataset.previewRows.length > 0) {
-        setLivePreview(selectedDataset.previewRows);
-      } else {
-        datasetService.getDatasetPreview(selectedDataset.id)
-          .then((res) => {
-            if (res && res.preview_rows) {
-              setLivePreview(res.preview_rows);
-            }
-          })
-          .catch(() => {});
-      }
+    if (!selectedDataset?.id) return;
+    let cancelled = false;
+
+    if (selectedDataset.previewRows && selectedDataset.previewRows.length > 0) {
+      setLivePreview(selectedDataset.previewRows);
+    } else {
+      datasetService
+        .getDatasetPreview(selectedDataset.id)
+        .then((res) => {
+          if (!cancelled && res?.preview_rows) {
+            setLivePreview(res.preview_rows);
+          }
+        })
+        .catch(() => {});
     }
+
+    setBackendStats(null);
+    setIsLoadingStats(true);
+    datasetService
+      .getDatasetStatistics(selectedDataset.id)
+      .then((res) => {
+        if (!cancelled && res) setBackendStats(res);
+      })
+      .catch(() => {
+        if (!cancelled) setBackendStats(null);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingStats(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [selectedDataset?.id]);
 
   if (!selectedDataset) {
@@ -81,69 +110,78 @@ export const DataExplorer = () => {
 
   const previewRows = livePreview.length > 0 ? livePreview : (selectedDataset.previewRows || []);
   const computedMissing =
-    missingValues ||
-    columnsList.reduce((sum, col) => sum + (Number(col.missing) || 0), 0);
+    backendStats?.missing_values ??
+    (missingValues ||
+      columnsList.reduce((sum, col) => sum + (Number(col.missing) || 0), 0));
+  const computedDuplicates = backendStats?.duplicate_rows ?? duplicates;
   const estimatedBytes = Math.max(1024, (rows || 0) * Math.max(columns || columnsList.length || 1, 1) * 16);
   const formattedMemory =
     estimatedBytes >= 1024 * 1024
       ? `~${(estimatedBytes / (1024 * 1024)).toFixed(1)} MB`
       : `~${Math.round(estimatedBytes / 1024)} KB`;
 
-  // Schema columns definition for Table View
-  const tableHeaders = columnsList.length > 0
-    ? columnsList.map((c) => ({
-        header: c.name,
-        accessor: c.name,
-        sortable: true,
-      }))
-    : previewRows[0]
-    ? Object.keys(previewRows[0]).map((k) => ({
-        header: k,
-        accessor: k,
-        sortable: true,
-      }))
-    : [];
+  // Descriptive statistics (prefer real full-dataset backend stats, fall back to preview calculation)
+  const { numericStatsRows, categoricalStatsRows } = useMemo(() => {
+    const numRows = [];
+    const catRows = [];
+    const backendNum = backendStats?.numerical_statistics || {};
+    const backendCat = backendStats?.categorical_statistics || {};
 
-  // Generate descriptive statistics
-  const descriptiveStats = columnsList.map((col, idx) => {
-    const isNum = col.type === 'Integer' || col.type === 'Float' || col.type === 'Numeric';
-    const rowVals = previewRows.map((r) => r[col.name]).filter((v) => v !== undefined && v !== '');
+    columnsList.forEach((col) => {
+      const isNum = ['integer', 'float', 'numeric'].includes((col.type || '').toLowerCase());
+      if (isNum) {
+        if (backendNum[col.name]) {
+          const s = backendNum[col.name];
+          numRows.push({
+            feature: col.name,
+            type: col.type,
+            count: s.count ?? rows ?? 0,
+            mean: s.mean,
+            std: s.std,
+            min: s.min,
+            p25: s.p25,
+            p50: s.p50,
+            p75: s.p75,
+            max: s.max,
+          });
+        } else {
+          const vals = previewRows.map((r) => Number(r[col.name])).filter((v) => !Number.isNaN(v));
+          const count = vals.length;
+          const mean = count > 0 ? vals.reduce((a, b) => a + b, 0) / count : null;
+          const min = count > 0 ? Math.min(...vals) : null;
+          const max = count > 0 ? Math.max(...vals) : null;
+          numRows.push({
+            feature: col.name,
+            type: col.type,
+            count: rows || count,
+            mean,
+            std: min !== null && max !== null ? (max - min) / 4 : null,
+            min,
+            p25: min !== null && mean !== null ? (min + mean) / 2 : null,
+            p50: mean,
+            p75: max !== null && mean !== null ? (max + mean) / 2 : null,
+            max,
+          });
+        }
+      } else {
+        const cStat = backendCat[col.name];
+        catRows.push({
+          feature: col.name,
+          type: col.type || 'Categorical',
+          unique: cStat?.unique ?? col.unique ?? '—',
+          top: cStat?.top ?? col.sample ?? '—',
+          topFreq: cStat?.top_freq ?? null,
+          missing: col.missing || 0,
+        });
+      }
+    });
 
-    if (isNum) {
-      const numVals = rowVals.map(Number).filter((v) => !isNaN(v));
-      const count = numVals.length;
-      const sum = numVals.reduce((a, b) => a + b, 0);
-      const mean = count > 0 ? (sum / count).toFixed(2) : '-';
-      const min = count > 0 ? Math.min(...numVals).toFixed(2) : '-';
-      const max = count > 0 ? Math.max(...numVals).toFixed(2) : '-';
-
-      return {
-        feature: col.name,
-        type: col.type,
-        count: rows || count,
-        mean,
-        std: ((max - min) / 4).toFixed(2),
-        min,
-        p25: ((+min + +mean) / 2).toFixed(2),
-        p50: mean,
-        p75: ((+max + +mean) / 2).toFixed(2),
-        max,
-      };
-    } else {
-      return {
-        feature: col.name,
-        type: col.type,
-        count: rows || rowVals.length,
-        mean: '-',
-        std: '-',
-        min: 'Unique: ' + (col.unique || 3),
-        p25: '-',
-        p50: 'Top: ' + (rowVals[0] || 'N/A'),
-        p75: '-',
-        max: '-',
-      };
-    }
-  });
+    const term = statsSearch.trim().toLowerCase();
+    return {
+      numericStatsRows: term ? numRows.filter((r) => r.feature.toLowerCase().includes(term)) : numRows,
+      categoricalStatsRows: term ? catRows.filter((r) => r.feature.toLowerCase().includes(term)) : catRows,
+    };
+  }, [columnsList, backendStats, previewRows, rows, statsSearch]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -223,14 +261,14 @@ export const DataExplorer = () => {
           <div>
             <div className="text-xs text-slate-400 font-medium">Duplicate Rows</div>
             <div className="text-xl font-extrabold text-white leading-tight mt-0.5">
-              {duplicates}
+              {Number(computedDuplicates || 0).toLocaleString()}
             </div>
           </div>
         </div>
       </div>
 
       {/* Tabs Navigation */}
-      <div className="flex items-center gap-2 border-b border-[#27334A] pb-1">
+      <div className="neu-card p-1.5 inline-flex flex-wrap items-center gap-1.5 self-start">
         {[
           { id: 'overview', label: 'Overview', icon: Sparkles },
           { id: 'table', label: 'Table View', icon: TableIcon },
@@ -242,11 +280,12 @@ export const DataExplorer = () => {
           return (
             <button
               key={tab.id}
+              type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg transition-all ${
+              className={`flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl transition-all ${
                 isActive
-                  ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/30'
-                  : 'text-slate-400 hover:text-white hover:bg-[#151E32]'
+                  ? 'bg-purple-600 text-white shadow-md shadow-purple-600/25'
+                  : 'text-slate-400 hover:text-white hover:bg-[#18223B]/60'
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -421,50 +460,141 @@ export const DataExplorer = () => {
 
       {/* Tab 3: Statistics */}
       {activeTab === 'stats' && (
-        <div className="neu-card overflow-hidden">
-          <div className="p-4 border-b border-[#27334A] flex items-center justify-between bg-[#10172A]/50">
-            <div>
-              <h3 className="text-sm font-bold text-white">Descriptive Statistics Matrix</h3>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Central tendencies, dispersion, and quartiles for numeric features.
-              </p>
+        <div className="flex flex-col gap-6">
+          <div className="neu-card overflow-hidden">
+            <div className="p-4 border-b border-[#27334A] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#10172A]/60">
+              <div className="flex items-center gap-2.5">
+                <div className="p-1.5 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-400">
+                  <TrendingUp className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-bold text-white">Descriptive Statistics Matrix</h3>
+                    {isLoadingStats && <Loader2 className="w-3.5 h-3.5 text-purple-400 animate-spin" />}
+                  </div>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Central tendencies, dispersion, and quartiles computed across {(rows || 0).toLocaleString()} rows.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <div className="relative w-56">
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={statsSearch}
+                    onChange={(e) => setStatsSearch(e.target.value)}
+                    placeholder="Filter features..."
+                    className="neu-input w-full pl-8 py-1.5 text-xs"
+                  />
+                </div>
+                <Badge variant="purple" size="xs">
+                  {numericStatsRows.length} Numeric
+                </Badge>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead className="bg-[#10172A] border-b border-[#27334A] text-slate-400 font-semibold uppercase text-[10px]">
+                  <tr>
+                    <th className="py-3 px-4">Feature</th>
+                    <th className="py-3 px-4">Type</th>
+                    <th className="py-3 px-4 text-right">Count</th>
+                    <th className="py-3 px-4 text-right">Mean</th>
+                    <th className="py-3 px-4 text-right">Std Dev</th>
+                    <th className="py-3 px-4 text-right">Min</th>
+                    <th className="py-3 px-4 text-right">25%</th>
+                    <th className="py-3 px-4 text-right">Median (50%)</th>
+                    <th className="py-3 px-4 text-right">75%</th>
+                    <th className="py-3 px-4 text-right">Max</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#27334A]/40 font-mono text-[11px] text-slate-200">
+                  {numericStatsRows.length > 0 ? (
+                    numericStatsRows.map((stat) => (
+                      <tr key={stat.feature} className="hover:bg-[#18223B]/60 transition-colors">
+                        <td className="py-2.5 px-4 font-sans font-bold text-white">
+                          <div className="flex items-center gap-2">
+                            <span>{stat.feature}</span>
+                            {target && stat.feature === target && (
+                              <Badge variant="amber" size="xs">Target</Badge>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-4 font-sans">
+                          <Badge variant="green" size="xs">{stat.type}</Badge>
+                        </td>
+                        <td className="py-2.5 px-4 text-right tabular-nums">{formatStatNum(stat.count)}</td>
+                        <td className="py-2.5 px-4 text-right tabular-nums text-purple-300 font-semibold">{formatStatNum(stat.mean)}</td>
+                        <td className="py-2.5 px-4 text-right tabular-nums">{formatStatNum(stat.std)}</td>
+                        <td className="py-2.5 px-4 text-right tabular-nums">{formatStatNum(stat.min)}</td>
+                        <td className="py-2.5 px-4 text-right tabular-nums">{formatStatNum(stat.p25)}</td>
+                        <td className="py-2.5 px-4 text-right tabular-nums text-emerald-400 font-semibold">{formatStatNum(stat.p50)}</td>
+                        <td className="py-2.5 px-4 text-right tabular-nums">{formatStatNum(stat.p75)}</td>
+                        <td className="py-2.5 px-4 text-right tabular-nums">{formatStatNum(stat.max)}</td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={10} className="py-8 text-center font-sans text-slate-400">
+                        No numeric features match the current filter.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead className="bg-[#10172A] border-b border-[#27334A] text-slate-400 font-semibold uppercase text-[10px]">
-                <tr>
-                  <th className="p-3">Feature</th>
-                  <th className="p-3">Type</th>
-                  <th className="p-3">Count</th>
-                  <th className="p-3">Mean</th>
-                  <th className="p-3">Std Dev</th>
-                  <th className="p-3">Min</th>
-                  <th className="p-3">25%</th>
-                  <th className="p-3">50%</th>
-                  <th className="p-3">75%</th>
-                  <th className="p-3">Max</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#27334A]/40 font-mono text-[11px] text-slate-200">
-                {descriptiveStats.map((stat, idx) => (
-                  <tr key={idx} className="hover:bg-slate-800/30">
-                    <td className="p-3 font-sans font-bold text-white">{stat.feature}</td>
-                    <td className="p-3 text-purple-400 font-sans">{stat.type}</td>
-                    <td className="p-3">{stat.count}</td>
-                    <td className="p-3">{stat.mean}</td>
-                    <td className="p-3">{stat.std}</td>
-                    <td className="p-3">{stat.min}</td>
-                    <td className="p-3">{stat.p25}</td>
-                    <td className="p-3">{stat.p50}</td>
-                    <td className="p-3">{stat.p75}</td>
-                    <td className="p-3">{stat.max}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {categoricalStatsRows.length > 0 && (
+            <div className="neu-card overflow-hidden">
+              <div className="p-4 border-b border-[#27334A] flex items-center justify-between bg-[#10172A]/60">
+                <div>
+                  <h3 className="text-sm font-bold text-white">Categorical Features Summary</h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Cardinality and dominant category values for non-numeric columns.
+                  </p>
+                </div>
+                <Badge variant="purple" size="xs">
+                  {categoricalStatsRows.length} Categorical
+                </Badge>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="bg-[#10172A] border-b border-[#27334A] text-slate-400 font-semibold uppercase text-[10px]">
+                    <tr>
+                      <th className="py-3 px-4">Feature</th>
+                      <th className="py-3 px-4">Type</th>
+                      <th className="py-3 px-4 text-right">Unique Values</th>
+                      <th className="py-3 px-4 text-right">Missing</th>
+                      <th className="py-3 px-4">Most Frequent</th>
+                      <th className="py-3 px-4 text-right">Top Count</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#27334A]/40 text-slate-200">
+                    {categoricalStatsRows.map((cat) => (
+                      <tr key={cat.feature} className="hover:bg-[#18223B]/60 transition-colors">
+                        <td className="py-2.5 px-4 font-bold text-white">{cat.feature}</td>
+                        <td className="py-2.5 px-4">
+                          <Badge variant="purple" size="xs">{cat.type}</Badge>
+                        </td>
+                        <td className="py-2.5 px-4 text-right font-mono">{cat.unique}</td>
+                        <td className="py-2.5 px-4 text-right font-mono">{cat.missing}</td>
+                        <td className="py-2.5 px-4 font-mono text-purple-300 truncate max-w-[200px]" title={String(cat.top)}>
+                          {String(cat.top)}
+                        </td>
+                        <td className="py-2.5 px-4 text-right font-mono">
+                          {cat.topFreq !== null ? Number(cat.topFreq).toLocaleString() : '—'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -472,22 +602,38 @@ export const DataExplorer = () => {
       {activeTab === 'viz' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Feature Distribution / Scatter / Pie */}
-          <div className="neu-card p-5">
-            <h3 className="text-sm font-bold text-white pb-3 border-b border-[#27334A] mb-3">
-              Feature Distribution Visualizer
-            </h3>
+          <div className="neu-card p-5 flex flex-col gap-3">
+            <div className="flex items-center justify-between pb-3 border-b border-[#27334A]">
+              <div className="flex items-center gap-2">
+                <div className="p-1.5 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-400">
+                  <BarChart3 className="w-4 h-4" />
+                </div>
+                <h3 className="text-sm font-bold text-white">Feature Distribution Visualizer</h3>
+              </div>
+              <Badge variant="purple" size="xs">Full Dataset</Badge>
+            </div>
             <DistributionChart
+              datasetId={selectedDataset.id}
               columns={columnsList}
               previewRows={previewRows}
             />
           </div>
 
           {/* Correlation Heatmap */}
-          <div className="neu-card p-5">
-            <h3 className="text-sm font-bold text-white pb-3 border-b border-[#27334A] mb-3">
-              Feature Correlation Heatmap
-            </h3>
-            <CorrelationHeatmap columns={columnsList} />
+          <div className="neu-card p-5 flex flex-col gap-3">
+            <div className="flex items-center justify-between pb-3 border-b border-[#27334A]">
+              <div className="flex items-center gap-2">
+                <div className="p-1.5 rounded-lg bg-blue-500/15 border border-blue-500/30 text-blue-400">
+                  <Layers className="w-4 h-4" />
+                </div>
+                <h3 className="text-sm font-bold text-white">Feature Correlation Heatmap</h3>
+              </div>
+              <Badge variant="blue" size="xs">Pearson r</Badge>
+            </div>
+            <CorrelationHeatmap
+              datasetId={selectedDataset.id}
+              columns={columnsList}
+            />
           </div>
         </div>
       )}

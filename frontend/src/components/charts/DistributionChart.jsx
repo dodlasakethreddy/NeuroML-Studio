@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   BarChart,
   Bar,
@@ -14,44 +14,88 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts';
+import { BarChart3, Loader2 } from 'lucide-react';
+import datasetService from '../../services/datasetService';
 
 export const DistributionChart = ({
+  datasetId = null,
   columns = [],
   previewRows = [],
 }) => {
-  const [selectedColumn, setSelectedColumn] = useState(columns[0]?.name || 'Age');
+  const [selectedColumn, setSelectedColumn] = useState(columns[0]?.name || '');
   const [chartMode, setChartMode] = useState('histogram'); // 'histogram', 'scatter', 'pie'
-  const [secondaryCol, setSecondaryCol] = useState(columns[1]?.name || columns[0]?.name || 'Income');
+  const [secondaryCol, setSecondaryCol] = useState(columns[1]?.name || columns[0]?.name || '');
+  const [backendDist, setBackendDist] = useState(null);
+  const [isLoadingDist, setIsLoadingDist] = useState(false);
 
-  const activeColObj = columns.find((c) => c.name === selectedColumn) || columns[0];
+  // Sync selected columns when dataset changes
+  useEffect(() => {
+    if (columns.length > 0) {
+      if (!columns.some((c) => c.name === selectedColumn)) {
+        setSelectedColumn(columns[0].name);
+      }
+      if (!columns.some((c) => c.name === secondaryCol)) {
+        setSecondaryCol(columns[1]?.name || columns[0].name);
+      }
+    }
+  }, [datasetId, columns]);
 
-  // Colors
+  // Fetch full-dataset distribution from backend when available
+  useEffect(() => {
+    if (!datasetId || !selectedColumn || chartMode === 'scatter') return;
+    let cancelled = false;
+    setIsLoadingDist(true);
+    datasetService
+      .getDatasetDistribution(datasetId, selectedColumn)
+      .then((res) => {
+        if (!cancelled && Array.isArray(res?.distribution)) {
+          setBackendDist(res.distribution);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setBackendDist(null);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingDist(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [datasetId, selectedColumn, chartMode]);
+
   const COLORS = ['#8B5CF6', '#3B82F6', '#10B981', '#F59E0B', '#EC4899', '#06B6D4', '#84CC16'];
 
-  // Histogram / Frequency Data
-  const distData = React.useMemo(() => {
-    if (!previewRows || previewRows.length === 0) return [];
+  // Histogram / Frequency Data (prefer full-dataset backend distribution, fall back to preview rows)
+  const distData = useMemo(() => {
+    if (Array.isArray(backendDist) && backendDist.length > 0) {
+      return backendDist.slice(0, 15);
+    }
+    if (!previewRows || previewRows.length === 0 || !selectedColumn) return [];
     const counts = {};
     previewRows.forEach((r) => {
       const val = r[selectedColumn];
-      const key = val !== undefined && val !== null ? String(val) : 'Missing';
+      const key = val !== undefined && val !== null && val !== '' ? String(val) : 'Missing';
       counts[key] = (counts[key] || 0) + 1;
     });
 
-    return Object.entries(counts).map(([name, count]) => ({
-      name,
-      count,
-    }));
-  }, [previewRows, selectedColumn]);
+    return Object.entries(counts)
+      .slice(0, 15)
+      .map(([name, count]) => ({
+        name,
+        count,
+      }));
+  }, [backendDist, previewRows, selectedColumn]);
 
-  // Scatter plot data
-  const scatterData = React.useMemo(() => {
+  // Scatter plot data from sample rows
+  const scatterData = useMemo(() => {
     if (!previewRows || previewRows.length === 0) return [];
-    return previewRows.map((r, i) => ({
-      x: Number(r[selectedColumn]) || i,
-      y: Number(r[secondaryCol]) || (i * 2),
-      id: i,
-    }));
+    return previewRows
+      .map((r, i) => ({
+        x: Number(r[selectedColumn]),
+        y: Number(r[secondaryCol]),
+        id: i,
+      }))
+      .filter((pt) => !Number.isNaN(pt.x) && !Number.isNaN(pt.y));
   }, [previewRows, selectedColumn, secondaryCol]);
 
   return (
@@ -60,7 +104,7 @@ export const DistributionChart = ({
       <div className="flex flex-wrap items-center justify-between gap-3 bg-[#10172A]/60 p-3 rounded-xl border border-[#27334A]">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-400 font-semibold">Primary Feature:</span>
+            <span className="text-xs text-slate-400 font-semibold">Feature:</span>
             <select
               value={selectedColumn}
               onChange={(e) => setSelectedColumn(e.target.value)}
@@ -76,7 +120,7 @@ export const DistributionChart = ({
 
           {chartMode === 'scatter' && (
             <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-400 font-semibold">Y-Axis Feature:</span>
+              <span className="text-xs text-slate-400 font-semibold">Y-Axis:</span>
               <select
                 value={secondaryCol}
                 onChange={(e) => setSecondaryCol(e.target.value)}
@@ -90,90 +134,113 @@ export const DistributionChart = ({
               </select>
             </div>
           )}
+
+          {isLoadingDist && (
+            <Loader2 className="w-3.5 h-3.5 text-purple-400 animate-spin" />
+          )}
         </div>
 
         {/* Chart Mode Toggle */}
-        <div className="flex items-center gap-1 bg-[#0B1020] p-1 rounded-lg border border-[#27334A] text-xs">
-          <button
-            onClick={() => setChartMode('histogram')}
-            className={`px-3 py-1 rounded font-medium transition-colors ${
-              chartMode === 'histogram' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            Histogram / Bar
-          </button>
-          <button
-            onClick={() => setChartMode('scatter')}
-            className={`px-3 py-1 rounded font-medium transition-colors ${
-              chartMode === 'scatter' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            Scatter 2D
-          </button>
-          <button
-            onClick={() => setChartMode('pie')}
-            className={`px-3 py-1 rounded font-medium transition-colors ${
-              chartMode === 'pie' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            Pie Chart
-          </button>
+        <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-xl border border-[#27334A] text-xs">
+          {[
+            { id: 'histogram', label: 'Bar / Histogram' },
+            { id: 'scatter', label: 'Scatter 2D' },
+            { id: 'pie', label: 'Pie Chart' },
+          ].map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => setChartMode(m.id)}
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+                chartMode === m.id
+                  ? 'bg-purple-600 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-white hover:bg-[#18223B]/60'
+              }`}
+            >
+              {m.label}
+            </button>
+          ))}
         </div>
       </div>
 
       {/* Chart Output */}
-      <div style={{ width: '100%', height: 320 }}>
-        <ResponsiveContainer width="100%" height="100%">
-          {chartMode === 'histogram' ? (
-            <BarChart data={distData} margin={{ top: 20, right: 20, left: -20, bottom: 20 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#27334A" vertical={false} opacity={0.5} />
-              <XAxis dataKey="name" stroke="#94A3B8" fontSize={11} angle={-25} textAnchor="end" height={45} />
-              <YAxis stroke="#94A3B8" fontSize={11} />
-              <Tooltip
-                contentStyle={{ backgroundColor: '#151E32', borderColor: '#27334A', borderRadius: '0.75rem' }}
-                itemStyle={{ color: '#F8FAFC' }}
-              />
-              <Bar dataKey="count" fill="#8B5CF6" radius={[4, 4, 0, 0]}>
-                {distData.map((_, index) => (
-                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                ))}
-              </Bar>
-            </BarChart>
-          ) : chartMode === 'scatter' ? (
-            <ScatterChart margin={{ top: 20, right: 20, left: -10, bottom: 20 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#27334A" opacity={0.5} />
-              <XAxis dataKey="x" name={selectedColumn} stroke="#94A3B8" fontSize={11} />
-              <YAxis dataKey="y" name={secondaryCol} stroke="#94A3B8" fontSize={11} />
-              <Tooltip
-                cursor={{ strokeDasharray: '3 3' }}
-                contentStyle={{ backgroundColor: '#151E32', borderColor: '#27334A', borderRadius: '0.75rem' }}
-              />
-              <Scatter name="Data Points" data={scatterData} fill="#3B82F6" />
-            </ScatterChart>
-          ) : (
-            <PieChart>
-              <Pie
-                data={distData}
-                dataKey="count"
-                nameKey="name"
-                cx="50%"
-                cy="50%"
-                outerRadius={100}
-                innerRadius={50}
-                paddingAngle={4}
-                label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`}
-              >
-                {distData.map((_, index) => (
-                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                ))}
-              </Pie>
-              <Tooltip
-                contentStyle={{ backgroundColor: '#151E32', borderColor: '#27334A', borderRadius: '0.75rem' }}
-              />
-              <Legend wrapperStyle={{ fontSize: '11px', color: '#94A3B8' }} />
-            </PieChart>
-          )}
-        </ResponsiveContainer>
+      <div className="rounded-xl border border-[#27334A] bg-[#10172A]/40 p-3" style={{ width: '100%', height: 330 }}>
+        {chartMode === 'scatter' && scatterData.length === 0 ? (
+          <div className="h-full flex flex-col items-center justify-center text-xs text-slate-400 gap-2">
+            <BarChart3 className="w-7 h-7 text-slate-500" />
+            <span>Select two numeric features to plot a 2D scatter relationship.</span>
+          </div>
+        ) : (
+          <ResponsiveContainer width="100%" height="100%">
+            {chartMode === 'histogram' ? (
+              <BarChart data={distData} margin={{ top: 16, right: 16, left: -12, bottom: 20 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#27334A" vertical={false} opacity={0.45} />
+                <XAxis dataKey="name" stroke="#94A3B8" fontSize={11} angle={-20} textAnchor="end" height={48} />
+                <YAxis stroke="#94A3B8" fontSize={11} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: '#151E32',
+                    borderColor: '#27334A',
+                    borderRadius: '0.75rem',
+                    color: '#F8FAFC',
+                    fontSize: '12px',
+                  }}
+                  itemStyle={{ color: '#F8FAFC' }}
+                />
+                <Bar dataKey="count" fill="#8B5CF6" radius={[6, 6, 0, 0]}>
+                  {distData.map((_, index) => (
+                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                  ))}
+                </Bar>
+              </BarChart>
+            ) : chartMode === 'scatter' ? (
+              <ScatterChart margin={{ top: 16, right: 16, left: -8, bottom: 16 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#27334A" opacity={0.45} />
+                <XAxis dataKey="x" name={selectedColumn} stroke="#94A3B8" fontSize={11} />
+                <YAxis dataKey="y" name={secondaryCol} stroke="#94A3B8" fontSize={11} />
+                <Tooltip
+                  cursor={{ strokeDasharray: '3 3' }}
+                  contentStyle={{
+                    backgroundColor: '#151E32',
+                    borderColor: '#27334A',
+                    borderRadius: '0.75rem',
+                    color: '#F8FAFC',
+                    fontSize: '12px',
+                  }}
+                />
+                <Scatter name="Samples" data={scatterData} fill="#3B82F6" />
+              </ScatterChart>
+            ) : (
+              <PieChart>
+                <Pie
+                  data={distData.slice(0, 8)}
+                  dataKey="count"
+                  nameKey="name"
+                  cx="50%"
+                  cy="48%"
+                  outerRadius={95}
+                  innerRadius={48}
+                  paddingAngle={4}
+                  label={({ name, percent }) => `${String(name).slice(0, 12)} (${(percent * 100).toFixed(0)}%)`}
+                >
+                  {distData.slice(0, 8).map((_, index) => (
+                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: '#151E32',
+                    borderColor: '#27334A',
+                    borderRadius: '0.75rem',
+                    color: '#F8FAFC',
+                    fontSize: '12px',
+                  }}
+                />
+                <Legend wrapperStyle={{ fontSize: '11px', color: '#94A3B8' }} />
+              </PieChart>
+            )}
+          </ResponsiveContainer>
+        )}
       </div>
     </div>
   );
