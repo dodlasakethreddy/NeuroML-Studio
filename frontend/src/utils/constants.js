@@ -130,6 +130,22 @@ export const ALGORITHMS = {
   ],
   regression: [
     {
+      id: 'xgboost_regressor',
+      name: 'XGBoost Regressor',
+      category: 'Boosting',
+      description: 'Extreme gradient boosting optimized for fast, high-accuracy continuous tabular predictions.',
+      speed: 'Fast',
+      accuracyRating: 'Very High',
+      icon: 'Zap',
+      recommendedFor: 'Structured regression tasks requiring top predictive performance.',
+      params: [
+        { id: 'n_estimators', label: 'Number of Estimators', type: 'number', default: 120, min: 20, max: 500, step: 10 },
+        { id: 'learning_rate', label: 'Learning Rate', type: 'number', default: 0.08, min: 0.01, max: 0.5, step: 0.01 },
+        { id: 'max_depth', label: 'Max Depth', type: 'number', default: 6, min: 1, max: 15, step: 1 },
+        { id: 'subsample', label: 'Subsample Ratio', type: 'number', default: 0.8, min: 0.2, max: 1.0, step: 0.05 },
+      ]
+    },
+    {
       id: 'rf_regressor',
       name: 'Random Forest Regressor',
       category: 'Ensemble',

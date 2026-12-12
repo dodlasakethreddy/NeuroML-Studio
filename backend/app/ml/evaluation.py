@@ -1,10 +1,12 @@
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 import numpy as np
+from sklearn.inspection import permutation_importance
 from sklearn.metrics import (
     accuracy_score,
     precision_score,
     recall_score,
     f1_score,
+    roc_auc_score,
     confusion_matrix,
     classification_report,
     r2_score,
@@ -20,6 +22,21 @@ def evaluate_classification(y_true, y_pred, y_prob=None, labels: List[Any] = Non
     precision = float(precision_score(y_true, y_pred, average="weighted", zero_division=0))
     recall = float(recall_score(y_true, y_pred, average="weighted", zero_division=0))
     f1 = float(f1_score(y_true, y_pred, average="weighted", zero_division=0))
+
+    roc_auc: Optional[float] = None
+    if y_prob is not None:
+        try:
+            probs = np.asarray(y_prob)
+            distinct_classes = np.unique(y_true)
+            if len(distinct_classes) == 2 and probs.ndim == 2 and probs.shape[1] >= 2:
+                roc_auc = round(float(roc_auc_score(y_true, probs[:, 1])) * 100, 2)
+            elif len(distinct_classes) > 2 and probs.ndim == 2 and probs.shape[1] >= len(distinct_classes):
+                roc_auc = round(
+                    float(roc_auc_score(y_true, probs, multi_class="ovr", average="weighted")) * 100,
+                    2,
+                )
+        except Exception:
+            roc_auc = None
 
     # Confusion matrix
     if labels is None:
@@ -38,6 +55,7 @@ def evaluate_classification(y_true, y_pred, y_prob=None, labels: List[Any] = Non
         "precision": round(precision * 100, 2),
         "recall": round(recall * 100, 2),
         "f1Score": round(f1 * 100, 2),
+        "roc_auc": roc_auc,
         "raw_accuracy": acc,
         "raw_precision": precision,
         "raw_recall": recall,
@@ -76,3 +94,118 @@ def evaluate_regression(y_true, y_pred) -> Dict[str, Any]:
         "rmse": round(rmse, 4),
         "residuals": residuals_sample
     }
+
+
+def _map_transformed_scores_to_features(
+    preprocessor,
+    raw_transformed: np.ndarray,
+    features: List[str],
+) -> Optional[Dict[str, float]]:
+    """Aggregate encoded/scaled feature weights back to original input column names."""
+    if preprocessor is None or not hasattr(preprocessor, "transformers_"):
+        return None
+
+    col_scores: Dict[str, float] = {col: 0.0 for col in features}
+    idx = 0
+
+    for name, transformer, cols in preprocessor.transformers_:
+        if name == "remainder" or transformer == "drop":
+            continue
+        if name == "num":
+            for c in cols:
+                if idx >= len(raw_transformed):
+                    return None
+                col_scores[c] = col_scores.get(c, 0.0) + float(raw_transformed[idx])
+                idx += 1
+        elif name == "cat":
+            enc = transformer.named_steps.get("encoder") if hasattr(transformer, "named_steps") else None
+            if enc is not None and hasattr(enc, "categories_"):
+                for c, cats in zip(cols, enc.categories_):
+                    span = len(cats)
+                    if idx + span > len(raw_transformed):
+                        return None
+                    col_scores[c] = col_scores.get(c, 0.0) + float(np.sum(raw_transformed[idx:idx + span]))
+                    idx += span
+            else:
+                for c in cols:
+                    if idx >= len(raw_transformed):
+                        return None
+                    col_scores[c] = col_scores.get(c, 0.0) + float(raw_transformed[idx])
+                    idx += 1
+
+    if idx != len(raw_transformed):
+        return None
+    return col_scores
+
+
+def compute_feature_importance(
+    full_pipeline,
+    X_test,
+    y_test,
+    features: List[str],
+) -> List[Dict[str, Any]]:
+    """
+    Compute normalized percentage feature importance for any fitted pipeline.
+    Uses intrinsic tree importances or linear coefficients when aligned with the
+    preprocessor output, and falls back to permutation importance otherwise.
+    """
+    if not features:
+        return []
+
+    model = full_pipeline.named_steps.get("model") if hasattr(full_pipeline, "named_steps") else None
+    preprocessor = full_pipeline.named_steps.get("preprocessor") if hasattr(full_pipeline, "named_steps") else None
+
+    col_scores: Optional[Dict[str, float]] = None
+    method = "permutation"
+
+    if model is not None:
+        raw_weights = None
+        if hasattr(model, "feature_importances_"):
+            raw_weights = np.abs(np.asarray(model.feature_importances_, dtype=float)).ravel()
+            method = "tree_importance"
+        elif hasattr(model, "coef_"):
+            coef = np.asarray(model.coef_, dtype=float)
+            raw_weights = np.mean(np.abs(coef), axis=0).ravel() if coef.ndim > 1 else np.abs(coef).ravel()
+            method = "linear_coef"
+
+        if raw_weights is not None:
+            col_scores = _map_transformed_scores_to_features(preprocessor, raw_weights, features)
+
+    if col_scores is None:
+        method = "permutation"
+        try:
+            sample_n = min(300, len(X_test))
+            if sample_n < 2:
+                return []
+            X_sample = X_test.iloc[:sample_n] if hasattr(X_test, "iloc") else X_test[:sample_n]
+            y_sample = y_test[:sample_n]
+            perm = permutation_importance(
+                full_pipeline,
+                X_sample,
+                y_sample,
+                n_repeats=5,
+                random_state=42,
+                n_jobs=1,
+            )
+            means = np.maximum(np.asarray(perm.importances_mean, dtype=float), 0.0)
+            col_scores = {
+                feat: float(means[i]) if i < len(means) else 0.0
+                for i, feat in enumerate(features)
+            }
+        except Exception:
+            return []
+
+    total = float(sum(max(v, 0.0) for v in col_scores.values()))
+    ranked = sorted(col_scores.items(), key=lambda kv: kv[1], reverse=True)
+
+    result: List[Dict[str, Any]] = []
+    for feat, score in ranked[:15]:
+        positive_score = max(float(score), 0.0)
+        pct = round((positive_score / total) * 100, 2) if total > 0 else 0.0
+        result.append({
+            "feature": feat,
+            "importance": pct,
+            "raw_score": round(positive_score, 4),
+            "method": method,
+        })
+    return result

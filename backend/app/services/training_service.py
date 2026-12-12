@@ -19,7 +19,11 @@ from app.services.dataset_service import DatasetService
 from app.services.storage_service import StorageService
 from app.ml.preprocessing import separate_feature_types, build_preprocessor
 from app.ml.model_factory import create_model
-from app.ml.evaluation import evaluate_classification, evaluate_regression
+from app.ml.evaluation import (
+    evaluate_classification,
+    evaluate_regression,
+    compute_feature_importance,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -262,6 +266,10 @@ class TrainingService:
                 else:
                     metrics = evaluate_regression(y_test, y_pred)
 
+                metrics["feature_importance"] = compute_feature_importance(
+                    full_pipeline, X_test, y_test, features
+                )
+                metrics["hyperparameters"] = algo_params
                 metrics["training_duration"] = duration_str
 
                 # 12. Serialize full fitted pipeline + preprocessing artifact and upload to Supabase Storage
@@ -395,6 +403,19 @@ class TrainingService:
 
         dataset_name = job.dataset.dataset_name if job.dataset else "Dataset"
         models = db.query(TrainedModel).filter(TrainedModel.training_job_id == job_id).all()
+        is_classification = (job.problem_type or "").lower() == "classification"
+        best_id = None
+        if models:
+            best_obj = max(
+                models,
+                key=lambda m: (
+                    (m.metrics or {}).get("accuracy", 0.0)
+                    if is_classification
+                    else (m.metrics or {}).get("r2Score", -9999.0)
+                ),
+            )
+            best_id = best_obj.id
+
         models_data = []
         for m in models:
             models_data.append({
@@ -410,7 +431,7 @@ class TrainingService:
                 "metrics": m.metrics,
                 "duration": m.metrics.get("training_duration", "1.5s"),
                 "created_at": m.created_at.isoformat() if m.created_at else None,
-                "is_best": False
+                "is_best": (m.id == best_id),
             })
 
         return {

@@ -17,6 +17,15 @@ def get_all_models(
     db: Session = Depends(get_db)
 ):
     models = ModelService.get_user_models(current_user, db)
+    best_by_group = {}
+    for m in models:
+        group_key = (m.dataset_id, (m.problem_type or "").lower())
+        is_cls = group_key[1] == "classification"
+        score = (m.metrics or {}).get("accuracy", 0.0) if is_cls else (m.metrics or {}).get("r2Score", -9999.0)
+        if group_key not in best_by_group or score > best_by_group[group_key][1]:
+            best_by_group[group_key] = (m.id, score)
+    best_ids = {pair[0] for pair in best_by_group.values()}
+
     return [
         TrainedModelResponse(
             id=m.id,
@@ -29,7 +38,8 @@ def get_all_models(
             feature_columns=m.feature_columns,
             metrics=m.metrics,
             created_at=m.created_at,
-            duration=m.metrics.get("training_duration", "1.5s")
+            duration=m.metrics.get("training_duration", "1.5s"),
+            is_best=(m.id in best_ids),
         )
         for m in models
     ]

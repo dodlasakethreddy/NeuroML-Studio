@@ -59,6 +59,7 @@ REGRESSION_MAP = {
     "lasso": get_lasso,
     "lasso_regression": get_lasso,
     "lasso regression": get_lasso,
+    "dt_regressor": get_decision_tree_regressor,
     "decision_tree_regressor": get_decision_tree_regressor,
     "decision tree regressor": get_decision_tree_regressor,
     "decision_tree": get_decision_tree_regressor,

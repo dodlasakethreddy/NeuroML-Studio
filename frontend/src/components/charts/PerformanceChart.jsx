@@ -41,13 +41,23 @@ export const PerformanceChart = ({
     }
   });
 
-  const historyData = [
-    { epoch: 'Epoch 10', loss: 0.62, val_acc: 72.4 },
-    { epoch: 'Epoch 20', loss: 0.48, val_acc: 81.1 },
-    { epoch: 'Epoch 30', loss: 0.35, val_acc: 88.5 },
-    { epoch: 'Epoch 40', loss: 0.24, val_acc: 93.2 },
-    { epoch: 'Epoch 50', loss: 0.18, val_acc: 96.8 },
-  ];
+  // Derive real metric trend directly from the provided trained models
+  const lineData = models.map((m) => {
+    if (isClassification) {
+      return {
+        name: m.algorithm || m.name,
+        Accuracy: m.accuracy || 0,
+        F1Score: m.f1Score || 0,
+        ROC_AUC: m.rocAuc ?? m.accuracy ?? 0,
+      };
+    }
+    return {
+      name: m.algorithm || m.name,
+      R2Score: m.r2Score ? Number((m.r2Score * 100).toFixed(1)) : 0,
+      MAE: m.mae ? Number(m.mae.toFixed(3)) : 0,
+      RMSE: m.rmse ? Number(m.rmse.toFixed(3)) : 0,
+    };
+  });
 
   const CustomTooltip = ({ active, payload, label }) => {
     if (active && payload && payload.length) {
@@ -90,7 +100,7 @@ export const PerformanceChart = ({
               chartType === 'line' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'
             }`}
           >
-            Convergence Line
+            Trend Profile
           </button>
         </div>
       </div>
@@ -120,14 +130,24 @@ export const PerformanceChart = ({
               )}
             </BarChart>
           ) : (
-            <LineChart data={historyData} margin={{ top: 10, right: 10, left: -20, bottom: 5 }}>
+            <LineChart data={lineData} margin={{ top: 10, right: 10, left: -20, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#27334A" vertical={false} opacity={0.5} />
-              <XAxis dataKey="epoch" stroke="#94A3B8" fontSize={11} tickLine={false} />
+              <XAxis dataKey="name" stroke="#94A3B8" fontSize={11} tickLine={false} />
               <YAxis stroke="#94A3B8" fontSize={11} tickLine={false} />
               <Tooltip content={<CustomTooltip />} />
               <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
-              <Line type="monotone" dataKey="val_acc" name="Val Accuracy (%)" stroke="#8B5CF6" strokeWidth={2.5} dot={{ r: 4 }} />
-              <Line type="monotone" dataKey="loss" name="Training Loss" stroke="#EF4444" strokeWidth={2} dot={{ r: 3 }} />
+              {isClassification ? (
+                <>
+                  <Line type="monotone" dataKey="Accuracy" name="Accuracy (%)" stroke="#8B5CF6" strokeWidth={2.5} dot={{ r: 4 }} />
+                  <Line type="monotone" dataKey="F1Score" name="F1 Score (%)" stroke="#F59E0B" strokeWidth={2} dot={{ r: 3 }} />
+                  <Line type="monotone" dataKey="ROC_AUC" name="ROC-AUC (%)" stroke="#10B981" strokeWidth={2} dot={{ r: 3 }} />
+                </>
+              ) : (
+                <>
+                  <Line type="monotone" dataKey="R2Score" name="R² Score (%)" stroke="#8B5CF6" strokeWidth={2.5} dot={{ r: 4 }} />
+                  <Line type="monotone" dataKey="RMSE" name="RMSE" stroke="#EF4444" strokeWidth={2} dot={{ r: 3 }} />
+                </>
+              )}
             </LineChart>
           )}
         </ResponsiveContainer>

@@ -3,17 +3,16 @@ import { useNavigate } from 'react-router-dom';
 import {
   Cpu,
   Database,
-  Sliders,
   Play,
-  ArrowRight,
   Settings,
   Sparkles,
+  Wand2,
   CheckCircle2,
-  AlertCircle,
-  HelpCircle,
+  Target,
+  Layers,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { useDataset } from '../context/DatasetContext';
-import PageHeader from '../components/layout/PageHeader';
 import AlgorithmCard from '../components/models/AlgorithmCard';
 import ColumnSelector from '../components/datasets/ColumnSelector';
 import TrainingProgress from '../components/models/TrainingProgress';
@@ -25,58 +24,60 @@ import { inferProblemType } from '../services/datasetService';
 
 export const ModelTraining = () => {
   const navigate = useNavigate();
-  const { datasets, selectedDataset, setSelectedDatasetId, trainModels, addToast } = useDataset();
+  const {
+    datasets,
+    selectedDataset,
+    setSelectedDatasetId,
+    setSelectedModelId,
+    trainModels,
+    addToast,
+  } = useDataset();
 
-  // Step 1: Problem Type
   const [problemType, setProblemType] = useState('Classification');
-
-  // Step 2: Target Column
   const [targetColumn, setTargetColumn] = useState('');
-
-  // Step 3: Selected Features
   const [selectedFeatures, setSelectedFeatures] = useState([]);
-
-  // Step 4: Selected Algorithms
   const [selectedAlgorithms, setSelectedAlgorithms] = useState([]);
-
-  // Step 5: Hyperparameters mapping { [algoId]: { [paramId]: value } }
   const [hyperparameters, setHyperparameters] = useState({});
   const [activeParamModalAlgo, setActiveParamModalAlgo] = useState(null);
 
-  // Step 6: Training Execution State
   const [isTraining, setIsTraining] = useState(false);
   const [trainingComplete, setTrainingComplete] = useState(false);
   const [trainingProgress, setTrainingProgress] = useState(null);
   const [trainingLogs, setTrainingLogs] = useState([]);
+  const [lastTrainedModels, setLastTrainedModels] = useState([]);
 
-  const applyProblemType = (newType) => {
-    setProblemType(newType);
-    const defaultAlgos = newType === 'Classification'
-      ? ALGORITHMS.classification.slice(0, 3)
-      : ALGORITHMS.regression.slice(0, 3);
-    setSelectedAlgorithms(defaultAlgos);
-
-    const initialParams = {};
-    defaultAlgos.forEach((algo) => {
-      initialParams[algo.id] = {};
+  const buildDefaultHyperparams = (algos) => {
+    const initial = {};
+    algos.forEach((algo) => {
+      initial[algo.id] = {};
       algo.params.forEach((p) => {
-        initialParams[algo.id][p.id] = p.default;
+        initial[algo.id][p.id] = p.default;
       });
     });
-    setHyperparameters(initialParams);
+    return initial;
   };
 
-  // Set default target & features when dataset changes
+  const applyProblemType = (newType, selectAll = false) => {
+    setProblemType(newType);
+    const pool = newType === 'Classification' ? ALGORITHMS.classification : ALGORITHMS.regression;
+    const chosen = selectAll ? pool : pool.slice(0, 3);
+    setSelectedAlgorithms(chosen);
+    setHyperparameters(buildDefaultHyperparams(pool));
+  };
+
   useEffect(() => {
     if (selectedDataset) {
-      const target = selectedDataset.target || selectedDataset.columnsList?.[selectedDataset.columnsList.length - 1]?.name || 'Target';
+      const target =
+        selectedDataset.target ||
+        selectedDataset.columnsList?.[selectedDataset.columnsList.length - 1]?.name ||
+        'Target';
       setTargetColumn(target);
 
       const targetMeta = selectedDataset.columnsList?.find((c) => c.name === target);
       const type = targetMeta
         ? inferProblemType(targetMeta, selectedDataset.rows || 0)
-        : (selectedDataset.type || 'Classification');
-      applyProblemType(type);
+        : selectedDataset.type || 'Classification';
+      applyProblemType(type, false);
 
       const feats = selectedDataset.columnsList
         ? selectedDataset.columnsList.filter((c) => c.name !== target).map((c) => c.name)
@@ -88,13 +89,15 @@ export const ModelTraining = () => {
   const handleTargetChange = (newTarget) => {
     setTargetColumn(newTarget);
     if (selectedDataset?.columnsList) {
-      const feats = selectedDataset.columnsList.filter((c) => c.name !== newTarget).map((c) => c.name);
+      const feats = selectedDataset.columnsList
+        .filter((c) => c.name !== newTarget)
+        .map((c) => c.name);
       setSelectedFeatures(feats);
       const targetMeta = selectedDataset.columnsList.find((c) => c.name === newTarget);
       if (targetMeta) {
         const inferred = inferProblemType(targetMeta, selectedDataset.rows || 0);
         if (inferred !== problemType) {
-          applyProblemType(inferred);
+          applyProblemType(inferred, false);
           addToast({
             type: 'info',
             message: `Auto-switched Problem Type to ${inferred} for target "${newTarget}".`,
@@ -106,11 +109,11 @@ export const ModelTraining = () => {
 
   if (!selectedDataset) {
     return (
-      <div className="text-center py-16 neu-card p-8 max-w-md mx-auto">
-        <Cpu className="w-12 h-12 text-slate-500 mx-auto mb-3" />
+      <div className="text-center py-16 rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-8 max-w-md mx-auto">
+        <Cpu className="w-12 h-12 text-purple-400 mx-auto mb-3" />
         <h3 className="text-lg font-bold text-white">No Dataset Selected</h3>
-        <p className="text-xs text-slate-400 mt-1 mb-4">
-          Select or upload a dataset before configuring training pipelines.
+        <p className="text-xs text-slate-400 mt-1 mb-5">
+          Select or upload a CSV dataset to configure AutoML training pipelines.
         </p>
         <Button variant="primary" onClick={() => navigate('/upload-dataset')}>
           Upload Dataset
@@ -119,22 +122,21 @@ export const ModelTraining = () => {
     );
   }
 
-  const currentAvailableAlgos = problemType === 'Classification'
-    ? ALGORITHMS.classification
-    : ALGORITHMS.regression;
+  const currentAvailableAlgos =
+    problemType === 'Classification' ? ALGORITHMS.classification : ALGORITHMS.regression;
 
-  // Toggle Algorithm selection
+  const isAllSelected = selectedAlgorithms.length === currentAvailableAlgos.length;
+
   const handleToggleAlgorithm = (algo) => {
     const isSelected = selectedAlgorithms.some((a) => a.id === algo.id);
     if (isSelected) {
       if (selectedAlgorithms.length === 1) {
-        addToast({ type: 'warning', message: 'You must select at least one algorithm to train.' });
+        addToast({ type: 'warning', message: 'Select at least one algorithm to train.' });
         return;
       }
       setSelectedAlgorithms(selectedAlgorithms.filter((a) => a.id !== algo.id));
     } else {
       setSelectedAlgorithms([...selectedAlgorithms, algo]);
-      // set defaults for this algo
       setHyperparameters((prev) => ({
         ...prev,
         [algo.id]: algo.params.reduce((acc, p) => ({ ...acc, [p.id]: p.default }), {}),
@@ -142,33 +144,53 @@ export const ModelTraining = () => {
     }
   };
 
-  const handleStartTraining = async () => {
+  const handleSelectAllAlgos = () => {
+    setSelectedAlgorithms(currentAvailableAlgos);
+    setHyperparameters((prev) => ({
+      ...buildDefaultHyperparams(currentAvailableAlgos),
+      ...prev,
+    }));
+  };
+
+  const handleSelectTopThree = () => {
+    setSelectedAlgorithms(currentAvailableAlgos.slice(0, 3));
+  };
+
+  const runTrainingPipeline = async (algosOverride = null) => {
+    const algosToRun = algosOverride || selectedAlgorithms;
+
     if (selectedFeatures.length === 0) {
       addToast({ type: 'error', message: 'Please select at least one input feature.' });
       return;
     }
-    if (selectedAlgorithms.length === 0) {
-      addToast({ type: 'error', message: 'Please select at least one algorithm to train.' });
+    if (algosToRun.length === 0) {
+      addToast({ type: 'error', message: 'Please select at least one algorithm.' });
       return;
     }
 
+    if (algosOverride) {
+      setSelectedAlgorithms(algosOverride);
+    }
+
+    setLastTrainedModels([]);
     setIsTraining(true);
     setTrainingComplete(false);
+    setTrainingProgress({ percent: 8, stage: 'Preparing training job...' });
     setTrainingLogs([
-      `[INIT] Training job started for dataset: ${selectedDataset.name}`,
-      `[TASK] Problem Type: ${problemType} | Target: ${targetColumn}`,
-      `[FEATURES] Selected ${selectedFeatures.length} input features: [${selectedFeatures.slice(0, 4).join(', ')}...]`,
-      `[QUEUE] Queued ${selectedAlgorithms.length} algorithm pipelines for execution`,
+      `[INIT] Training pipeline started for dataset: ${selectedDataset.name}`,
+      `[TASK] Mode: ${algosToRun.length === currentAvailableAlgos.length ? 'AutoML Full Benchmark' : 'Custom Pipeline'} | ${problemType} | Target: ${targetColumn}`,
+      `[FEATURES] ${selectedFeatures.length} input columns selected`,
+      `[QUEUE] Dispatching ${algosToRun.length} algorithms to worker...`,
     ]);
 
     try {
-      await trainModels(
+      const trained = await trainModels(
         {
           dataset: selectedDataset,
           problemType,
           target: targetColumn,
           features: selectedFeatures,
-          algorithms: selectedAlgorithms,
+          algorithms: algosToRun,
           hyperparameters,
         },
         (progressEvent) => {
@@ -179,241 +201,342 @@ export const ModelTraining = () => {
         }
       );
 
+      setLastTrainedModels(Array.isArray(trained) ? trained : []);
       setTrainingComplete(true);
       setTrainingLogs((prev) => [
         ...prev,
-        `[FINISH] All models trained and saved to registry.`,
-        `[READY] Cross-validation scores computed. Proceeding to Model Comparison.`,
+        `[FINISH] Successfully trained ${trained?.length || algosToRun.length} models and uploaded artifacts to Supabase.`,
+        `[READY] Feature importance & evaluation metrics computed.`,
       ]);
     } catch (err) {
       setTrainingLogs((prev) => [...prev, `[ERROR] Training interrupted: ${err.message}`]);
+      setIsTraining(false);
     } finally {
       setIsTraining(false);
     }
   };
 
+  const handleAutoMLTrainAll = () => {
+    const allAlgos = currentAvailableAlgos;
+    const defaults = { ...buildDefaultHyperparams(allAlgos), ...hyperparameters };
+    setHyperparameters(defaults);
+    runTrainingPipeline(allAlgos);
+  };
+
   return (
     <div className="flex flex-col gap-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#27334A]/80">
-        <div>
-          <div className="flex items-center gap-3">
-            <h2 className="text-2xl font-extrabold tracking-tight text-white">Model Training Studio</h2>
-            <Badge variant="purple" size="sm">Pipeline Configurator</Badge>
+      {/* Hero Header */}
+      <div className="relative rounded-2xl overflow-hidden border border-[#1F2A44] bg-gradient-to-br from-[#131B2E] via-[#10172A] to-[#0D1323] p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div className="absolute -top-24 -right-24 w-64 h-64 bg-purple-600/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="relative z-10">
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-purple-500/10 border border-purple-500/25 text-[11px] font-semibold text-purple-300 mb-2.5">
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>AutoML &amp; Explainable Training Studio</span>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
-            Configure problem type, input features, machine learning algorithms, and hyperparameters.
+          <h2 className="text-2xl font-bold text-white tracking-tight">
+            Model Training &amp; AutoML Benchmark
+          </h2>
+          <p className="text-xs text-slate-400 mt-1 max-w-2xl">
+            Train a single tuned model or benchmark all {currentAvailableAlgos.length}{' '}
+            {problemType.toLowerCase()} algorithms at once with automatic feature importance &amp; winner ranking.
           </p>
         </div>
 
-        {/* Dataset Switcher */}
-        <div className="flex items-center gap-2 bg-[#151E32] p-1.5 rounded-xl border border-[#27334A]">
-          <Database className="w-4 h-4 text-purple-400 ml-2" />
-          <select
-            value={selectedDataset.id}
-            onChange={(e) => setSelectedDatasetId(e.target.value)}
-            className="bg-transparent text-xs text-white font-semibold pr-4 py-1 focus:outline-none cursor-pointer"
-          >
-            {datasets.map((d) => (
-              <option key={d.id} value={d.id} className="bg-[#10172A] text-slate-200">
-                {d.name}
-              </option>
-            ))}
-          </select>
+        <div className="relative z-10 flex flex-wrap items-center gap-3">
+          {/* Dataset Switcher */}
+          <div className="flex items-center gap-2 bg-[#0D1323] px-3 py-2 rounded-xl border border-[#1F2A44]">
+            <Database className="w-4 h-4 text-purple-400 shrink-0" />
+            <select
+              value={selectedDataset.id}
+              onChange={(e) => setSelectedDatasetId(e.target.value)}
+              className="bg-transparent text-xs text-white font-semibold pr-2 focus:outline-none cursor-pointer"
+            >
+              {datasets.map((d) => (
+                <option key={d.id} value={d.id} className="bg-[#10172A] text-slate-200">
+                  {d.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {!isTraining && !trainingComplete && (
+            <button
+              type="button"
+              onClick={handleAutoMLTrainAll}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white text-xs font-bold shadow-lg shadow-purple-600/25 transition-all active:scale-[0.98]"
+            >
+              <Wand2 className="w-4 h-4" />
+              <span>1-Click AutoML (Train All {currentAvailableAlgos.length})</span>
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Training In Progress or Complete View */}
-      {(isTraining || trainingComplete) ? (
+      {/* Training In Progress / Completion View */}
+      {isTraining || trainingComplete ? (
         <TrainingProgress
           progress={trainingProgress}
           isFinished={trainingComplete}
           algorithms={selectedAlgorithms}
           logs={trainingLogs}
+          trainedModels={lastTrainedModels}
+          problemType={problemType}
           onViewComparison={() => navigate('/model-comparison')}
+          onUseModel={(model) => {
+            setSelectedModelId(model.id);
+            navigate('/predictions');
+          }}
           onReset={() => {
             setIsTraining(false);
             setTrainingComplete(false);
             setTrainingLogs([]);
+            setLastTrainedModels([]);
           }}
         />
       ) : (
-        <div className="flex flex-col gap-6">
-          {/* STEP 1: Problem Type Selection */}
-          <div className="neu-card p-5">
-            <div className="flex items-center justify-between pb-3 border-b border-[#27334A] mb-4">
-              <div>
-                <h3 className="font-bold text-white text-sm">STEP 1: Select Problem Type</h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Choose between predicting categorical labels or continuous numerical values.
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div
-                onClick={() => applyProblemType('Classification')}
-                className={`p-4 rounded-xl border cursor-pointer flex items-center justify-between transition-all ${
-                  problemType === 'Classification'
-                    ? 'bg-purple-950/40 border-purple-500 shadow-glow-purple ring-1 ring-purple-500'
-                    : 'bg-[#10172A] border-[#27334A] hover:border-slate-600'
-                }`}
-              >
-                <div>
-                  <h4 className="font-bold text-white text-sm mb-1">Classification</h4>
-                  <p className="text-xs text-slate-400">
-                    Predict discrete classes, churn, risk, or pass/fail labels.
-                  </p>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left Configuration Column */}
+          <div className="lg:col-span-8 flex flex-col gap-6">
+            {/* Step 1 & 2 Combined: Task Type + Target Variable */}
+            <div className="rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-5">
+              <div className="flex items-center justify-between pb-3 border-b border-[#1F2A44] mb-4">
+                <div className="flex items-center gap-2">
+                  <Target className="w-4 h-4 text-purple-400" />
+                  <h3 className="font-bold text-white text-sm">1. Task &amp; Target Variable</h3>
                 </div>
-                <input
-                  type="radio"
-                  name="problem_type"
-                  checked={problemType === 'Classification'}
-                  onChange={() => {}}
-                  className="accent-purple-600 w-4 h-4"
-                />
+                <Badge variant="purple" size="xs">
+                  {problemType}
+                </Badge>
               </div>
 
-              <div
-                onClick={() => applyProblemType('Regression')}
-                className={`p-4 rounded-xl border cursor-pointer flex items-center justify-between transition-all ${
-                  problemType === 'Regression'
-                    ? 'bg-purple-950/40 border-purple-500 shadow-glow-purple ring-1 ring-purple-500'
-                    : 'bg-[#10172A] border-[#27334A] hover:border-slate-600'
-                }`}
-              >
-                <div>
-                  <h4 className="font-bold text-white text-sm mb-1">Regression</h4>
-                  <p className="text-xs text-slate-400">
-                    Forecast continuous real numbers, prices, sales, or quantities.
-                  </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Problem Type Selector */}
+                <div className="grid grid-cols-2 gap-2.5">
+                  {['Classification', 'Regression'].map((type) => {
+                    const active = problemType === type;
+                    return (
+                      <button
+                        key={type}
+                        type="button"
+                        onClick={() => applyProblemType(type, isAllSelected)}
+                        className={`p-3.5 rounded-xl border text-left transition-all ${
+                          active
+                            ? 'bg-purple-600/15 border-purple-500 text-white shadow-sm'
+                            : 'bg-[#0D1323] border-[#1F2A44] text-slate-300 hover:border-[#2D3D63]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-xs font-bold">{type}</span>
+                          {active && <CheckCircle2 className="w-3.5 h-3.5 text-purple-400" />}
+                        </div>
+                        <p className="text-[11px] text-slate-400 leading-snug">
+                          {type === 'Classification'
+                            ? 'Discrete labels & categories'
+                            : 'Continuous numeric values'}
+                        </p>
+                      </button>
+                    );
+                  })}
                 </div>
-                <input
-                  type="radio"
-                  name="problem_type"
-                  checked={problemType === 'Regression'}
-                  onChange={() => {}}
-                  className="accent-purple-600 w-4 h-4"
-                />
+
+                {/* Target Column Dropdown */}
+                <div className="flex flex-col justify-center bg-[#0D1323] border border-[#1F2A44] rounded-xl p-3.5">
+                  <label className="text-[11px] font-semibold text-slate-400 mb-1.5">
+                    Target Column (Y to predict)
+                  </label>
+                  <select
+                    value={targetColumn}
+                    onChange={(e) => handleTargetChange(e.target.value)}
+                    className="neu-input w-full py-2 text-xs font-semibold"
+                  >
+                    {selectedDataset.columnsList?.map((col) => (
+                      <option key={col.name} value={col.name}>
+                        {col.name} ({col.type}
+                        {col.unique ? ` • ${col.unique} unique` : ''})
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* STEP 2: Target Column */}
-          <div className="neu-card p-5">
-            <div className="flex items-center justify-between pb-3 border-b border-[#27334A] mb-4">
-              <div>
-                <h3 className="font-bold text-white text-sm">STEP 2: Select Target Column (Dependent Variable)</h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  The ground-truth column that the algorithms will learn to predict.
-                </p>
+            {/* Step 2: Feature Selection */}
+            <div className="rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-5">
+              <div className="flex items-center justify-between pb-3 border-b border-[#1F2A44] mb-4">
+                <div className="flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-blue-400" />
+                  <div>
+                    <h3 className="font-bold text-white text-sm">2. Input Features</h3>
+                    <p className="text-[11px] text-slate-400">
+                      Choose predictor columns; missing values &amp; categorical encoding run automatically inside the pipeline.
+                    </p>
+                  </div>
+                </div>
+                <Badge variant="blue" size="xs">
+                  {selectedFeatures.length} Active
+                </Badge>
               </div>
-              <Badge variant="amber" size="xs">Target Column</Badge>
+
+              <ColumnSelector
+                columns={selectedDataset.columnsList || []}
+                selectedColumns={selectedFeatures}
+                onSelectionChange={setSelectedFeatures}
+                targetColumn={targetColumn}
+              />
             </div>
 
-            <div className="max-w-md">
-              <select
-                value={targetColumn}
-                onChange={(e) => handleTargetChange(e.target.value)}
-                className="neu-input w-full py-2.5 text-xs font-semibold"
-              >
-                {selectedDataset.columnsList?.map((col) => (
-                  <option key={col.name} value={col.name}>
-                    {col.name} ({col.type}{col.unique ? ` • ${col.unique} unique` : ''})
-                  </option>
+            {/* Step 3: Algorithms & AutoML Benchmark */}
+            <div className="rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#1F2A44] mb-4">
+                <div className="flex items-center gap-2">
+                  <Cpu className="w-4 h-4 text-emerald-400" />
+                  <div>
+                    <h3 className="font-bold text-white text-sm">
+                      3. Algorithms &amp; AutoML Benchmark
+                    </h3>
+                    <p className="text-[11px] text-slate-400">
+                      Select multiple models to compare them head-to-head and rank the best performer.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Quick Mode Presets */}
+                <div className="flex items-center gap-1.5 bg-[#0D1323] p-1 rounded-xl border border-[#1F2A44]">
+                  <button
+                    type="button"
+                    onClick={handleSelectAllAlgos}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${
+                      isAllSelected
+                        ? 'bg-purple-600 text-white'
+                        : 'text-slate-300 hover:text-white hover:bg-[#18223B]'
+                    }`}
+                  >
+                    AutoML All ({currentAvailableAlgos.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSelectTopThree}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${
+                      !isAllSelected && selectedAlgorithms.length === 3
+                        ? 'bg-purple-600/80 text-white'
+                        : 'text-slate-400 hover:text-white hover:bg-[#18223B]'
+                    }`}
+                  >
+                    Top 3 Recommended
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                {currentAvailableAlgos.map((algo) => (
+                  <AlgorithmCard
+                    key={algo.id}
+                    algorithm={algo}
+                    isSelected={selectedAlgorithms.some((a) => a.id === algo.id)}
+                    onToggle={() => handleToggleAlgorithm(algo)}
+                    onConfigure={() => setActiveParamModalAlgo(algo)}
+                  />
                 ))}
-              </select>
+              </div>
             </div>
           </div>
 
-          {/* STEP 3: Feature Selection */}
-          <div className="neu-card p-5">
-            <div className="flex items-center justify-between pb-3 border-b border-[#27334A] mb-4">
-              <div>
-                <h3 className="font-bold text-white text-sm">STEP 3: Select Input Features (Independent Variables)</h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Select feature columns used as inputs for model training. Target is excluded automatically.
-                </p>
+          {/* Right Sticky Pipeline Summary Rail */}
+          <div className="lg:col-span-4 lg:sticky lg:top-6 flex flex-col gap-4">
+            <div className="rounded-2xl border border-[#1F2A44] bg-[#131B2E]/95 p-5 flex flex-col gap-4 shadow-xl">
+              <div className="flex items-center justify-between pb-3 border-b border-[#1F2A44]">
+                <div className="flex items-center gap-2">
+                  <SlidersHorizontal className="w-4 h-4 text-purple-400" />
+                  <h3 className="text-sm font-bold text-white">Pipeline Blueprint</h3>
+                </div>
+                {isAllSelected && <Badge variant="purple" size="xs">AutoML Mode</Badge>}
               </div>
-              <Badge variant="purple" size="xs">
-                {selectedFeatures.length} Features
-              </Badge>
-            </div>
 
-            <ColumnSelector
-              columns={selectedDataset.columnsList || []}
-              selectedColumns={selectedFeatures}
-              onSelectionChange={setSelectedFeatures}
-              targetColumn={targetColumn}
-            />
-          </div>
-
-          {/* STEP 4: Select Algorithms */}
-          <div className="neu-card p-5">
-            <div className="flex items-center justify-between pb-3 border-b border-[#27334A] mb-4">
-              <div>
-                <h3 className="font-bold text-white text-sm">STEP 4: Select Algorithms to Train & Benchmark</h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Pick one or multiple algorithms. NeuroML Studio will train and rank them side-by-side.
-                </p>
+              <div className="space-y-3 text-xs">
+                <div className="flex items-center justify-between py-1.5 border-b border-[#1F2A44]/60">
+                  <span className="text-slate-400">Dataset</span>
+                  <span className="font-semibold text-white truncate max-w-[170px]">
+                    {selectedDataset.name}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-1.5 border-b border-[#1F2A44]/60">
+                  <span className="text-slate-400">Dataset Shape</span>
+                  <span className="font-mono text-slate-200">
+                    {selectedDataset.rows?.toLocaleString() || '—'} × {selectedDataset.columns || '—'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-1.5 border-b border-[#1F2A44]/60">
+                  <span className="text-slate-400">Task &amp; Target</span>
+                  <span className="font-semibold text-purple-300">
+                    {problemType} → {targetColumn}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-1.5 border-b border-[#1F2A44]/60">
+                  <span className="text-slate-400">Input Features</span>
+                  <span className="font-mono font-bold text-blue-300">
+                    {selectedFeatures.length} columns
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-1.5 border-b border-[#1F2A44]/60">
+                  <span className="text-slate-400">Train / Test Split</span>
+                  <span className="font-mono text-slate-200">80% / 20%</span>
+                </div>
+                <div className="flex items-center justify-between py-1.5">
+                  <span className="text-slate-400">Explainability</span>
+                  <span className="text-emerald-400 font-semibold">Feature Importance + ROC</span>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-400">
-                  Selected <strong className="text-purple-400">{selectedAlgorithms.length}</strong> of{' '}
-                  {currentAvailableAlgos.length}
-                </span>
+
+              {/* Selected Algorithms Chips */}
+              <div className="rounded-xl bg-[#0D1323] border border-[#1F2A44] p-3">
+                <div className="flex items-center justify-between text-[11px] mb-2">
+                  <span className="text-slate-400 font-medium">Queued Algorithms</span>
+                  <span className="font-bold text-purple-400">
+                    {selectedAlgorithms.length} / {currentAvailableAlgos.length}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
+                  {selectedAlgorithms.map((a) => (
+                    <span
+                      key={a.id}
+                      className="px-2 py-0.5 rounded-md bg-purple-500/15 border border-purple-500/30 text-purple-200 text-[10px] font-semibold"
+                    >
+                      {a.name}
+                    </span>
+                  ))}
+                </div>
               </div>
+
+              <Button
+                variant="primary"
+                size="lg"
+                onClick={() => runTrainingPipeline()}
+                leftIcon={isAllSelected ? Wand2 : Play}
+                className="w-full shadow-glow-purple"
+              >
+                {isAllSelected
+                  ? `Run AutoML (${selectedAlgorithms.length} Models)`
+                  : `Train ${selectedAlgorithms.length} ${selectedAlgorithms.length === 1 ? 'Model' : 'Models'}`}
+              </Button>
+
+              {!isAllSelected && (
+                <button
+                  type="button"
+                  onClick={handleAutoMLTrainAll}
+                  className="w-full py-2.5 px-4 rounded-xl border border-[#27334A] bg-[#0D1323] hover:bg-[#18223B] hover:border-purple-500/40 text-xs font-semibold text-slate-200 flex items-center justify-center gap-2 transition-all"
+                >
+                  <Wand2 className="w-3.5 h-3.5 text-purple-400" />
+                  <span>Or Benchmark All {currentAvailableAlgos.length} Algorithms</span>
+                </button>
+              )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {currentAvailableAlgos.map((algo) => (
-                <AlgorithmCard
-                  key={algo.id}
-                  algorithm={algo}
-                  isSelected={selectedAlgorithms.some((a) => a.id === algo.id)}
-                  onToggle={() => handleToggleAlgorithm(algo)}
-                  onConfigure={() => setActiveParamModalAlgo(algo)}
-                />
-              ))}
+            <div className="rounded-xl border border-[#1F2A44] bg-[#0D1323]/80 p-3.5 flex items-start gap-2.5 text-[11px] text-slate-400">
+              <Settings className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
+              <span>
+                Trained Scikit-learn / XGBoost pipelines and preprocessing scalers are serialized together and saved privately in Supabase Storage.
+              </span>
             </div>
-          </div>
-
-          {/* STEP 5: Hyperparameters Preview / Notice */}
-          <div className="neu-card p-5 bg-gradient-to-r from-[#151E32] to-[#10172A]">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="font-bold text-white text-sm flex items-center gap-2">
-                  <Settings className="w-4 h-4 text-purple-400" />
-                  <span>STEP 5: Hyperparameter Configuration</span>
-                </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Sensible default hyperparameters have been calibrated. Click "Params" on any card to tune parameters.
-                </p>
-              </div>
-              <Badge variant="blue" size="xs">Auto-Tuned Defaults</Badge>
-            </div>
-          </div>
-
-          {/* STEP 6: Launch Training Bar */}
-          <div className="neu-card p-6 bg-gradient-to-r from-purple-950/40 via-[#151E32] to-[#151E32] border border-purple-500/40 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
-            <div>
-              <h4 className="text-base font-extrabold text-white">
-                Ready to initiate training pipeline?
-              </h4>
-              <p className="text-xs text-slate-300 mt-1">
-                Training {selectedAlgorithms.length} {problemType} algorithms on {selectedFeatures.length} features with 5-fold cross-validation.
-              </p>
-            </div>
-
-            <Button
-              variant="primary"
-              size="lg"
-              onClick={handleStartTraining}
-              leftIcon={Play}
-              className="w-full sm:w-auto px-8 shadow-glow-purple"
-            >
-              Start Training
-            </Button>
           </div>
         </div>
       )}

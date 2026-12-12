@@ -7,13 +7,22 @@ from sklearn.ensemble import RandomForestRegressor, GradientBoostingRegressor
 from sklearn.svm import SVR
 import xgboost as xgb
 
+def _parse_bool(val: Any, default: bool = True) -> bool:
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, str):
+        return val.strip().lower() in ("true", "1", "yes")
+    if val is None:
+        return default
+    return bool(val)
+
 def get_linear_regression(params: Dict[str, Any]) -> LinearRegression:
-    fit_intercept = bool(params.get("fit_intercept", True))
+    fit_intercept = _parse_bool(params.get("fit_intercept", True), default=True)
     return LinearRegression(fit_intercept=fit_intercept)
 
 def get_polynomial_regression(params: Dict[str, Any]) -> Pipeline:
     degree = int(params.get("degree", 2))
-    include_bias = bool(params.get("include_bias", False))
+    include_bias = _parse_bool(params.get("include_bias", False), default=False)
     return Pipeline([
         ("poly", PolynomialFeatures(degree=degree, include_bias=include_bias)),
         ("linear", LinearRegression())
