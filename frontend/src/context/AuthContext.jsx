@@ -140,6 +140,20 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const deleteAccount = async () => {
+    await authService.deleteAccount();
+    try {
+      localStorage.removeItem('neuroml_token');
+      localStorage.removeItem('neuroml_user');
+      localStorage.removeItem('neuroml_datasets');
+      localStorage.removeItem('neuroml_models');
+      localStorage.removeItem('neuroml_training_history');
+      localStorage.removeItem('neuroml_predictions');
+    } catch (e) {}
+    setUser(null);
+    setIsAuthenticated(false);
+  };
+
   const updateProfile = (data) => {
     setUser((prev) => {
       const updated = { ...prev, ...data };
@@ -159,6 +173,7 @@ export const AuthProvider = ({ children }) => {
         login,
         register,
         logout,
+        deleteAccount,
         updateProfile,
         demoMode,
         toggleDemoMode,

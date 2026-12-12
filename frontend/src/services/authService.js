@@ -20,6 +20,11 @@ export const authService = {
   logout: async () => {
     return await api.post('/auth/logout');
   },
+
+  // Permanently delete current user account and all cloud artifacts
+  deleteAccount: async () => {
+    return await api.delete('/auth/me');
+  },
 };
 
 export default authService;

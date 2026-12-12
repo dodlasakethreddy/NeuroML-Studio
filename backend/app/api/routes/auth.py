@@ -1,11 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 from app.database.connection import get_db
-from app.database.models import User
+from app.database.models import User, Dataset, TrainedModel
 from app.schemas.auth import UserRegister, UserLogin, UserResponse, Token
 from app.core.security import hash_password, verify_password, create_access_token
 from app.core.dependencies import get_current_user
 from app.core.config import settings
+from app.services.storage_service import StorageService
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -104,3 +105,39 @@ def logout(response: Response, current_user: User = Depends(get_current_user)):
         httponly=True
     )
     return {"message": "Successfully logged out. Client authentication cookie cleared."}
+
+
+@router.delete("/me")
+def delete_current_user_account(
+    response: Response,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Permanently delete the authenticated user, Supabase Storage artifacts, and DB records."""
+    model_paths = [
+        row[0]
+        for row in db.query(TrainedModel.model_path).filter(TrainedModel.user_id == current_user.id).all()
+        if row[0]
+    ]
+    dataset_paths = [
+        row[0]
+        for row in db.query(Dataset.file_path).filter(Dataset.user_id == current_user.id).all()
+        if row[0]
+    ]
+    all_storage_paths = list(dict.fromkeys(model_paths + dataset_paths))
+
+    if all_storage_paths:
+        StorageService.delete_objects(all_storage_paths)
+
+    db.delete(current_user)
+    db.commit()
+
+    response.delete_cookie(
+        key=COOKIE_NAME,
+        samesite="lax",
+        httponly=True,
+    )
+    return {
+        "message": "Account and all associated datasets, models, and predictions deleted successfully.",
+        "deleted_files_count": len(all_storage_paths),
+    }

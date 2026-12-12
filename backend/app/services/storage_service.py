@@ -133,6 +133,46 @@ class StorageService:
         return response.content
 
     @classmethod
+    def delete_objects(cls, object_paths: list[str], ignore_errors: bool = False) -> None:
+        """
+        Delete multiple objects from Supabase Storage in batches.
+        Raises HTTPException on failure unless ignore_errors=True (e.g. rollback cleanup).
+        """
+        cleaned_paths = [p.lstrip("/") for p in object_paths if p]
+        if not cleaned_paths:
+            return
+
+        supabase_url, secret_key, bucket = cls._validate_config()
+        url = f"{supabase_url}/storage/v1/object/{bucket}"
+        headers = cls._build_headers(secret_key, {"Content-Type": "application/json"})
+
+        batch_size = 100
+        for start in range(0, len(cleaned_paths), batch_size):
+            batch = cleaned_paths[start : start + batch_size]
+            try:
+                with httpx.Client(timeout=cls.REQUEST_TIMEOUT_SECONDS) as client:
+                    response = client.request("DELETE", url, headers=headers, json={"prefixes": batch})
+            except httpx.HTTPError as exc:
+                logger.error(f"Supabase delete network error for {len(batch)} objects: {exc}")
+                if ignore_errors:
+                    continue
+                raise HTTPException(
+                    status_code=status.HTTP_502_BAD_GATEWAY,
+                    detail=f"Failed to delete files from Supabase Storage: {exc}",
+                )
+
+            if response.status_code not in (200, 204, 404):
+                logger.error(
+                    f"Supabase delete failed ({response.status_code}) for {len(batch)} objects: {response.text}"
+                )
+                if ignore_errors:
+                    continue
+                raise HTTPException(
+                    status_code=status.HTTP_502_BAD_GATEWAY,
+                    detail=f"Supabase Storage delete error ({response.status_code}): {response.text}",
+                )
+
+    @classmethod
     def delete_object(cls, object_path: str, ignore_errors: bool = False) -> None:
         """
         Delete an object from Supabase Storage.
@@ -140,31 +180,4 @@ class StorageService:
         """
         if not object_path:
             return
-
-        supabase_url, secret_key, bucket = cls._validate_config()
-        cleaned_path = object_path.lstrip("/")
-        url = f"{supabase_url}/storage/v1/object/{bucket}"
-        headers = cls._build_headers(secret_key, {"Content-Type": "application/json"})
-
-        try:
-            with httpx.Client(timeout=cls.REQUEST_TIMEOUT_SECONDS) as client:
-                response = client.request("DELETE", url, headers=headers, json={"prefixes": [cleaned_path]})
-        except httpx.HTTPError as exc:
-            logger.error(f"Supabase delete network error for '{cleaned_path}': {exc}")
-            if ignore_errors:
-                return
-            raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
-                detail=f"Failed to delete file from Supabase Storage: {exc}",
-            )
-
-        if response.status_code not in (200, 204, 404):
-            logger.error(
-                f"Supabase delete failed ({response.status_code}) for '{cleaned_path}': {response.text}"
-            )
-            if ignore_errors:
-                return
-            raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
-                detail=f"Supabase Storage delete error ({response.status_code}): {response.text}",
-            )
+        cls.delete_objects([object_path], ignore_errors=ignore_errors)
