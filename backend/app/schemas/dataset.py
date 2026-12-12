@@ -37,6 +37,7 @@ class DatasetRowsResponse(BaseModel):
     page_size: int
     total_rows: int
     total_filtered: int
+    total_loaded: int
     total_pages: int
     headers: List[str]
     rows: List[Dict[str, Any]]

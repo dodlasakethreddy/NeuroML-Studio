@@ -164,13 +164,14 @@ class DatasetService:
         user: User,
         db: Session,
         page: int = 1,
-        page_size: int = 100,
+        page_size: int = 25,
+        max_rows: Optional[int] = None,
         show_all: bool = False,
         search: Optional[str] = None,
         sort_by: Optional[str] = None,
         sort_order: str = "asc",
     ) -> Dict[str, Any]:
-        """Return paginated, searchable, sortable rows from the full dataset CSV."""
+        """Return 25-per-page paginated, searchable, sortable rows up to max_rows (or all rows)."""
         dataset = DatasetService.get_dataset(dataset_id, user, db)
         df = DatasetService.load_dataframe(dataset)
         total_rows = int(len(df))
@@ -188,17 +189,18 @@ class DatasetService:
 
         total_filtered = int(len(df))
         if show_all:
-            effective_page_size = max(1, min(total_filtered, 50000))
-            total_pages = 1
-            safe_page = 1
-            start = 0
-            page_df = df.iloc[:effective_page_size].copy()
+            loaded_df = df.iloc[:50000]
+        elif max_rows is not None:
+            loaded_df = df.iloc[: max(1, min(max_rows, 50000))]
         else:
-            effective_page_size = max(1, min(page_size, 50000))
-            total_pages = max(1, (total_filtered + effective_page_size - 1) // effective_page_size)
-            safe_page = min(max(1, page), total_pages)
-            start = (safe_page - 1) * effective_page_size
-            page_df = df.iloc[start : start + effective_page_size].copy()
+            loaded_df = df
+
+        total_loaded = int(len(loaded_df))
+        effective_page_size = max(1, min(page_size, 200))
+        total_pages = max(1, (total_loaded + effective_page_size - 1) // effective_page_size)
+        safe_page = min(max(1, page), total_pages)
+        start = (safe_page - 1) * effective_page_size
+        page_df = loaded_df.iloc[start : start + effective_page_size].copy()
 
         # Convert NaN/Inf to None for strict JSON compliance
         page_df = page_df.replace([np.inf, -np.inf, np.nan], None)
@@ -213,6 +215,7 @@ class DatasetService:
             "page_size": effective_page_size,
             "total_rows": total_rows,
             "total_filtered": total_filtered,
+            "total_loaded": total_loaded,
             "total_pages": total_pages,
             "headers": [str(c) for c in df.columns],
             "rows": records,

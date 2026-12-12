@@ -16,6 +16,8 @@ import {
 import datasetService from '../../services/datasetService';
 import Badge from '../common/Badge';
 
+const ROWS_PER_PAGE = 25;
+
 const getPageNumbers = (currentPage, totalPages) => {
   if (totalPages <= 7) {
     return Array.from({ length: totalPages }, (_, i) => i + 1);
@@ -40,7 +42,7 @@ export const FullDatasetTable = ({
   fallbackRows = [],
 }) => {
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(100);
+  const [maxRows, setMaxRows] = useState(100);
   const [customRowInput, setCustomRowInput] = useState('100');
   const [showAll, setShowAll] = useState(false);
   const [searchInput, setSearchInput] = useState('');
@@ -53,6 +55,7 @@ export const FullDatasetTable = ({
   const [headers, setHeaders] = useState([]);
   const [totalRows, setTotalRows] = useState(totalRowsHint);
   const [totalFiltered, setTotalFiltered] = useState(totalRowsHint);
+  const [totalLoaded, setTotalLoaded] = useState(Math.min(100, totalRowsHint || 100));
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [isFallbackMode, setIsFallbackMode] = useState(false);
@@ -60,7 +63,7 @@ export const FullDatasetTable = ({
   // Reset pagination when switching datasets
   useEffect(() => {
     setPage(1);
-    setPageSize(100);
+    setMaxRows(100);
     setCustomRowInput('100');
     setShowAll(false);
     setSearchInput('');
@@ -90,7 +93,8 @@ export const FullDatasetTable = ({
       try {
         const res = await datasetService.getDatasetRows(datasetId, {
           page,
-          pageSize,
+          pageSize: ROWS_PER_PAGE,
+          maxRows,
           showAll,
           search: debouncedSearch,
           sortBy,
@@ -101,6 +105,7 @@ export const FullDatasetTable = ({
         setHeaders(Array.isArray(res.headers) ? res.headers : []);
         setTotalRows(res.total_rows ?? totalRowsHint);
         setTotalFiltered(res.total_filtered ?? 0);
+        setTotalLoaded(res.total_loaded ?? res.total_filtered ?? 0);
         setTotalPages(res.total_pages ?? 1);
         setIsFallbackMode(false);
       } catch {
@@ -117,6 +122,7 @@ export const FullDatasetTable = ({
         setHeaders(fallbackCols);
         setTotalRows(safeFallback.length);
         setTotalFiltered(safeFallback.length);
+        setTotalLoaded(safeFallback.length);
         setTotalPages(1);
         setIsFallbackMode(true);
       } finally {
@@ -128,7 +134,7 @@ export const FullDatasetTable = ({
     return () => {
       cancelled = true;
     };
-  }, [datasetId, page, pageSize, showAll, debouncedSearch, sortBy, sortOrder]);
+  }, [datasetId, page, maxRows, showAll, debouncedSearch, sortBy, sortOrder]);
 
   const colTypeMap = useMemo(() => {
     const map = new Map();
@@ -175,7 +181,7 @@ export const FullDatasetTable = ({
     const clamped = Math.min(Math.floor(parsed), 50000);
     setShowAll(false);
     setPage(1);
-    setPageSize(clamped);
+    setMaxRows(clamped);
     setCustomRowInput(String(clamped));
   };
 
@@ -183,7 +189,7 @@ export const FullDatasetTable = ({
     if (showAll) {
       setShowAll(false);
       setPage(1);
-      setPageSize(100);
+      setMaxRows(100);
       setCustomRowInput('100');
     } else {
       setShowAll(true);
@@ -192,9 +198,8 @@ export const FullDatasetTable = ({
     }
   };
 
-  const effectiveSize = showAll ? Math.max(totalFiltered, rows.length) : pageSize;
-  const startRow = totalFiltered === 0 ? 0 : (page - 1) * effectiveSize + 1;
-  const endRow = showAll ? totalFiltered : Math.min(page * effectiveSize, totalFiltered);
+  const startRow = totalLoaded === 0 ? 0 : (page - 1) * ROWS_PER_PAGE + 1;
+  const endRow = Math.min(page * ROWS_PER_PAGE, totalLoaded);
   const pageNumbers = getPageNumbers(page, totalPages);
 
   return (
@@ -236,15 +241,15 @@ export const FullDatasetTable = ({
             <Table2 className="w-3.5 h-3.5 text-purple-400" />
             <span>
               Rows <strong className="text-white font-mono">{startRow.toLocaleString()}–{endRow.toLocaleString()}</strong> of{' '}
-              <strong className="text-purple-300 font-mono">{totalFiltered.toLocaleString()}</strong>
-              {debouncedSearch && totalFiltered !== totalRows && (
-                <span className="text-slate-400"> (from {totalRows.toLocaleString()})</span>
+              <strong className="text-purple-300 font-mono">{totalLoaded.toLocaleString()}</strong> loaded
+              {totalLoaded < totalFiltered && (
+                <span className="text-slate-400"> ({totalFiltered.toLocaleString()} total)</span>
               )}
             </span>
           </div>
 
           <form onSubmit={handleApplyCustomRows} className="flex items-center gap-1.5">
-            <span className="text-slate-400 hidden sm:inline">Show rows:</span>
+            <span className="text-slate-400 hidden sm:inline">Load rows:</span>
             <input
               type="number"
               min={1}
@@ -253,11 +258,11 @@ export const FullDatasetTable = ({
               onChange={(e) => setCustomRowInput(e.target.value)}
               placeholder="100"
               className="neu-input w-20 py-1.5 px-2 text-xs font-mono text-center"
-              title="Enter how many rows to load"
+              title="Enter how many rows to load (25 rows shown per page)"
             />
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={isLoading || isFallbackMode}
               className="px-2.5 py-1.5 rounded-lg bg-[#10172A] hover:bg-[#18223B] border border-[#27334A] text-slate-200 font-semibold transition-colors disabled:opacity-50"
             >
               Load
@@ -410,7 +415,8 @@ export const FullDatasetTable = ({
       <div className="p-3.5 border-t border-[#27334A] bg-[#10172A]/60 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
         <div>
           Page <strong className="text-white font-mono">{page.toLocaleString()}</strong> of{' '}
-          <strong className="text-white font-mono">{totalPages.toLocaleString()}</strong>
+          <strong className="text-white font-mono">{totalPages.toLocaleString()}</strong>{' '}
+          <span className="text-slate-500">({ROWS_PER_PAGE} rows/page)</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
