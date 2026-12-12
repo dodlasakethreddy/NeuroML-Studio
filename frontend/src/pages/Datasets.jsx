@@ -12,6 +12,7 @@ import {
   Cpu,
   Trash2,
   RefreshCw,
+  X,
 } from 'lucide-react';
 import { useDataset } from '../context/DatasetContext';
 import PageHeader from '../components/layout/PageHeader';
@@ -91,21 +92,35 @@ export const Datasets = () => {
       />
 
       {/* Filter and View Controls Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-[#151E32] p-4 rounded-xl border border-[#27334A]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#151E32]/90 px-4 py-3 rounded-xl border border-[#27334A]">
         {/* Search */}
-        <div className="relative flex-1 min-w-[240px] max-w-md">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+        <div className="relative flex-1 min-w-[220px]">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search datasets by name or tags..."
-            className="neu-input w-full pl-9 py-2 text-xs"
+            placeholder="Search datasets by name..."
+            className="neu-input w-full pl-9 pr-8 py-2 text-xs"
           />
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={() => setSearchTerm('')}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+              title="Clear search"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
 
-        {/* Filter & View Mode */}
-        <div className="flex items-center gap-3">
+        {/* Filter, Count & View Mode */}
+        <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+          <span className="text-[11px] text-slate-400 font-medium hidden md:inline">
+            {filteredDatasets.length} {filteredDatasets.length === 1 ? 'dataset' : 'datasets'}
+          </span>
+
           <div className="flex items-center gap-2">
             <Filter className="w-3.5 h-3.5 text-slate-400" />
             <select
@@ -121,6 +136,7 @@ export const Datasets = () => {
 
           <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-lg border border-[#27334A]">
             <button
+              type="button"
               onClick={() => setViewMode('grid')}
               className={`p-1.5 rounded transition-colors ${
                 viewMode === 'grid' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'
@@ -130,6 +146,7 @@ export const Datasets = () => {
               <LayoutGrid className="w-4 h-4" />
             </button>
             <button
+              type="button"
               onClick={() => setViewMode('table')}
               className={`p-1.5 rounded transition-colors ${
                 viewMode === 'table' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'
@@ -211,9 +228,11 @@ export const Datasets = () => {
               <tbody className="divide-y divide-[#27334A]/40 text-slate-200">
                 {filteredDatasets.map((ds) => (
                   <tr key={ds.id} className="hover:bg-slate-800/40 transition-colors">
-                    <td className="p-3.5 font-bold text-white flex items-center gap-2.5">
-                      <Database className="w-4 h-4 text-purple-400 shrink-0" />
-                      <span>{ds.name}</span>
+                    <td className="p-3.5 font-bold text-white">
+                      <div className="flex items-center gap-2.5 max-w-xs">
+                        <Database className="w-4 h-4 text-purple-400 shrink-0" />
+                        <span className="truncate" title={ds.name}>{ds.name}</span>
+                      </div>
                     </td>
                     <td className="p-3.5">
                       <Badge variant={ds.type === 'Classification' ? 'purple' : 'blue'} size="xs">
