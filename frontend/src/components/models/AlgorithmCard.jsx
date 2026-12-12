@@ -10,6 +10,7 @@ import {
   Cpu,
   Shield,
   Sliders,
+  SlidersHorizontal,
   Maximize2,
   Check,
 } from 'lucide-react';
@@ -44,25 +45,27 @@ export const AlgorithmCard = ({
       onClick={onToggle}
       className={`neu-card p-4 flex flex-col justify-between transition-all duration-200 cursor-pointer relative select-none ${
         isSelected
-          ? 'border-purple-500 bg-[#1A1F38] shadow-glow-purple ring-1 ring-purple-500'
-          : 'hover:border-[#3B4A6B] hover:bg-[#18233D]'
+          ? 'border-purple-500 ring-1 ring-purple-500/40 bg-purple-600/10 shadow-glow-purple'
+          : 'hover:border-[#3B4A6B] hover:translate-y-[-1px]'
       }`}
     >
       <div>
         {/* Top Header */}
         <div className="flex items-start justify-between gap-3 mb-2.5">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
             <div
               className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
                 isSelected
-                  ? 'bg-purple-600 text-white shadow-md shadow-purple-600/40'
+                  ? 'bg-purple-600 text-white shadow-md shadow-purple-600/35'
                   : 'bg-purple-500/10 text-purple-400 border border-purple-500/30'
               }`}
             >
-              <IconComponent className="w-5 h-5" />
+              <IconComponent className="w-4 h-4" />
             </div>
-            <div>
-              <h4 className="font-bold text-sm text-white leading-tight">{name}</h4>
+            <div className="min-w-0">
+              <h4 className="font-bold text-sm text-white leading-tight truncate" title={name}>
+                {name}
+              </h4>
               <span className="text-[10px] text-purple-400 font-semibold tracking-wide uppercase">
                 {category}
               </span>
@@ -72,7 +75,7 @@ export const AlgorithmCard = ({
           <div
             className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition-all ${
               isSelected
-                ? 'bg-purple-600 text-white scale-110'
+                ? 'bg-purple-600 text-white'
                 : 'border border-slate-600 hover:border-slate-400'
             }`}
           >
@@ -81,17 +84,20 @@ export const AlgorithmCard = ({
         </div>
 
         {/* Description */}
-        <p className="text-xs text-slate-300 line-clamp-2 leading-relaxed mb-3">
+        <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed mb-3">
           {description}
         </p>
       </div>
 
       {/* Meta tags & Configure Action */}
-      <div className="pt-2.5 border-t border-[#27334A]/60 flex items-center justify-between text-[11px]">
-        <div className="flex items-center gap-2 text-slate-400">
-          <span>Speed: <strong className="text-slate-200">{speed}</strong></span>
-          <span>•</span>
-          <span>Acc: <strong className="text-emerald-400">{accuracyRating}</strong></span>
+      <div className="pt-2.5 border-t border-[#27334A]/60 flex items-center justify-between gap-2 text-[11px]">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <span className="px-2 py-0.5 rounded-md bg-[#10172A] border border-[#27334A] text-slate-300 font-medium">
+            {speed}
+          </span>
+          <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 font-semibold">
+            {accuracyRating}
+          </span>
         </div>
 
         {onConfigure && (
@@ -101,9 +107,11 @@ export const AlgorithmCard = ({
               e.stopPropagation();
               onConfigure(algorithm);
             }}
-            className="text-xs text-purple-400 hover:text-purple-300 font-semibold hover:underline"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#10172A] hover:bg-purple-600/20 border border-[#27334A] hover:border-purple-500/40 text-purple-300 text-[11px] font-semibold transition-colors shrink-0"
+            title={`Configure ${name} hyperparameters`}
           >
-            Params
+            <SlidersHorizontal className="w-3 h-3" />
+            <span>Tune</span>
           </button>
         )}
       </div>

@@ -175,8 +175,10 @@ export const ModelTraining = () => {
     setSelectedAlgorithms(currentAvailableAlgos.slice(0, 3));
   };
 
-  const runTrainingPipeline = async (algosOverride = null) => {
+  const runTrainingPipeline = async (algosOverride = null, saveTopKOverride = null) => {
     const algosToRun = algosOverride || selectedAlgorithms;
+    const isAllAlgosRun = algosToRun.length === currentAvailableAlgos.length;
+    const effectiveSaveTopK = saveTopKOverride ?? (isAllAlgosRun ? 3 : null);
 
     if (selectedFeatures.length === 0) {
       addToast({ type: 'error', message: 'Please select at least one input feature.' });
@@ -197,10 +199,10 @@ export const ModelTraining = () => {
     setTrainingProgress({ percent: 8, stage: 'Preparing training job...' });
     setTrainingLogs([
       `[INIT] Training pipeline started for dataset: ${selectedDataset.name}`,
-      `[TASK] Mode: ${algosToRun.length === currentAvailableAlgos.length ? 'AutoML Full Benchmark' : 'Custom Pipeline'} | ${problemType} | Target: ${targetColumn}`,
+      `[TASK] Mode: ${isAllAlgosRun ? 'AutoML Full Benchmark (Save Top 3)' : 'Custom Pipeline'} | ${problemType} | Target: ${targetColumn}`,
       `[PREPROC] Impute=${activeMissingValues}, Dedup=${activeRemoveDuplicates}, Encode=${activeEncoding}, Scale=${activeScaling}, Split=${activeTrainPct}/${100 - activeTrainPct}${problemType === 'Classification' && balanceClasses ? ' | Class Balancing=ON' : ''}`,
       `[FEATURES] ${selectedFeatures.length} input columns selected`,
-      `[QUEUE] Dispatching ${algosToRun.length} algorithms to worker...`,
+      `[QUEUE] Dispatching ${algosToRun.length} algorithms to worker${effectiveSaveTopK ? ` (persisting Top ${effectiveSaveTopK})` : ''}...`,
     ]);
 
     try {
@@ -218,6 +220,7 @@ export const ModelTraining = () => {
           encoding: activeEncoding,
           scaling: activeScaling,
           balanceClasses: problemType === 'Classification' ? balanceClasses : false,
+          saveTopK: effectiveSaveTopK,
         },
         (progressEvent) => {
           setTrainingProgress(progressEvent);
@@ -231,7 +234,7 @@ export const ModelTraining = () => {
       setTrainingComplete(true);
       setTrainingLogs((prev) => [
         ...prev,
-        `[FINISH] Successfully trained ${trained?.length || algosToRun.length} models and uploaded artifacts to Supabase.`,
+        `[FINISH] Successfully persisted ${trained?.length || algosToRun.length} top model(s) to PostgreSQL & Supabase Storage.`,
         `[READY] Feature importance & evaluation metrics computed.`,
       ]);
     } catch (err) {
@@ -246,13 +249,13 @@ export const ModelTraining = () => {
     const allAlgos = currentAvailableAlgos;
     const defaults = { ...buildDefaultHyperparams(allAlgos), ...hyperparameters };
     setHyperparameters(defaults);
-    runTrainingPipeline(allAlgos);
+    runTrainingPipeline(allAlgos, 3);
   };
 
   return (
     <div className="flex flex-col gap-6">
       {/* Hero Header */}
-      <div className="relative rounded-2xl border border-[#1F2A44] bg-gradient-to-br from-[#131B2E] via-[#10172A] to-[#0D1323] p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+      <div className="neu-card relative p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
         <div className="absolute inset-0 overflow-hidden rounded-2xl pointer-events-none">
           <div className="absolute -top-24 -right-24 w-64 h-64 bg-purple-600/10 rounded-full blur-3xl" />
         </div>
@@ -265,8 +268,8 @@ export const ModelTraining = () => {
             Model Training &amp; AutoML Benchmark
           </h2>
           <p className="text-xs text-slate-400 mt-1 max-w-2xl">
-            Train a single tuned model or benchmark all {currentAvailableAlgos.length}{' '}
-            {problemType.toLowerCase()} algorithms at once with automatic feature importance &amp; winner ranking.
+            Train custom models or 1-Click AutoML across all {currentAvailableAlgos.length}{' '}
+            {problemType.toLowerCase()} algorithms (evaluates all, saves the Top 3 winners to your database).
           </p>
         </div>
 
@@ -285,7 +288,7 @@ export const ModelTraining = () => {
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white text-xs font-bold shadow-lg shadow-purple-600/25 transition-all active:scale-[0.98]"
             >
               <Wand2 className="w-4 h-4" />
-              <span>1-Click AutoML (Train All {currentAvailableAlgos.length})</span>
+              <span>1-Click AutoML (Top 3 of {currentAvailableAlgos.length})</span>
             </button>
           )}
         </div>
@@ -317,10 +320,12 @@ export const ModelTraining = () => {
           {/* Left Configuration Column */}
           <div className="lg:col-span-8 flex flex-col gap-6">
             {/* Step 1 & 2 Combined: Task Type + Target Variable */}
-            <div className="rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-5">
-              <div className="flex items-center justify-between pb-3 border-b border-[#1F2A44] mb-4">
-                <div className="flex items-center gap-2">
-                  <Target className="w-4 h-4 text-purple-400" />
+            <div className="neu-card p-5">
+              <div className="flex items-center justify-between pb-3 border-b border-[#27334A] mb-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-1.5 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-400">
+                    <Target className="w-4 h-4" />
+                  </div>
                   <h3 className="font-bold text-white text-sm">1. Task &amp; Target Variable</h3>
                 </div>
                 <Badge variant="purple" size="xs">
@@ -412,10 +417,12 @@ export const ModelTraining = () => {
             </div>
 
             {/* Step 2: Feature Selection */}
-            <div className="rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-5">
-              <div className="flex items-center justify-between pb-3 border-b border-[#1F2A44] mb-4">
-                <div className="flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-blue-400" />
+            <div className="neu-card p-5">
+              <div className="flex items-center justify-between pb-3 border-b border-[#27334A] mb-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-1.5 rounded-lg bg-blue-500/15 border border-blue-500/30 text-blue-400">
+                    <Layers className="w-4 h-4" />
+                  </div>
                   <div>
                     <h3 className="font-bold text-white text-sm">2. Input Features</h3>
                     <p className="text-[11px] text-slate-400">
@@ -437,29 +444,31 @@ export const ModelTraining = () => {
             </div>
 
             {/* Step 3: Algorithms & AutoML Benchmark */}
-            <div className="rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#1F2A44] mb-4">
-                <div className="flex items-center gap-2">
-                  <Cpu className="w-4 h-4 text-emerald-400" />
+            <div className="neu-card p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#27334A] mb-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">
+                    <Cpu className="w-4 h-4" />
+                  </div>
                   <div>
                     <h3 className="font-bold text-white text-sm">
                       3. Algorithms &amp; AutoML Benchmark
                     </h3>
                     <p className="text-[11px] text-slate-400">
-                      Select multiple models to compare them head-to-head and rank the best performer.
+                      Select multiple models to compare head-to-head; AutoML All saves the Top 3 winners.
                     </p>
                   </div>
                 </div>
 
                 {/* Quick Mode Presets */}
-                <div className="flex items-center gap-1.5 bg-[#0D1323] p-1 rounded-xl border border-[#1F2A44]">
+                <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-xl border border-[#27334A]">
                   <button
                     type="button"
                     onClick={handleSelectAllAlgos}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${
+                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all ${
                       isAllSelected
-                        ? 'bg-purple-600 text-white'
-                        : 'text-slate-300 hover:text-white hover:bg-[#18223B]'
+                        ? 'bg-purple-600 text-white shadow-sm'
+                        : 'text-slate-300 hover:text-white hover:bg-[#18223B]/60'
                     }`}
                   >
                     AutoML All ({currentAvailableAlgos.length})
@@ -467,10 +476,10 @@ export const ModelTraining = () => {
                   <button
                     type="button"
                     onClick={handleSelectTopThree}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${
+                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all ${
                       !isAllSelected && selectedAlgorithms.length === 3
-                        ? 'bg-purple-600/80 text-white'
-                        : 'text-slate-400 hover:text-white hover:bg-[#18223B]'
+                        ? 'bg-purple-600 text-white shadow-sm'
+                        : 'text-slate-400 hover:text-white hover:bg-[#18223B]/60'
                     }`}
                   >
                     Top 3 Recommended
@@ -494,13 +503,15 @@ export const ModelTraining = () => {
 
           {/* Right Sticky Pipeline Summary Rail */}
           <div className="lg:col-span-4 lg:sticky lg:top-6 flex flex-col gap-4">
-            <div className="rounded-2xl border border-[#1F2A44] bg-[#131B2E]/95 p-5 flex flex-col gap-4 shadow-xl">
-              <div className="flex items-center justify-between pb-3 border-b border-[#1F2A44]">
+            <div className="neu-card p-5 flex flex-col gap-4 shadow-xl">
+              <div className="flex items-center justify-between pb-3 border-b border-[#27334A]">
                 <div className="flex items-center gap-2">
-                  <SlidersHorizontal className="w-4 h-4 text-purple-400" />
+                  <div className="p-1.5 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-400">
+                    <SlidersHorizontal className="w-4 h-4" />
+                  </div>
                   <h3 className="text-sm font-bold text-white">Pipeline Blueprint</h3>
                 </div>
-                {isAllSelected && <Badge variant="purple" size="xs">AutoML Mode</Badge>}
+                {isAllSelected && <Badge variant="purple" size="xs">Save Top 3</Badge>}
               </div>
 
               <div className="space-y-3 text-xs">
@@ -589,7 +600,7 @@ export const ModelTraining = () => {
                 className="w-full shadow-glow-purple"
               >
                 {isAllSelected
-                  ? `Run AutoML (${selectedAlgorithms.length} Models)`
+                  ? `Run AutoML (${selectedAlgorithms.length} → Save Top 3)`
                   : `Train ${selectedAlgorithms.length} ${selectedAlgorithms.length === 1 ? 'Model' : 'Models'}`}
               </Button>
 
@@ -597,10 +608,10 @@ export const ModelTraining = () => {
                 <button
                   type="button"
                   onClick={handleAutoMLTrainAll}
-                  className="w-full py-2.5 px-4 rounded-xl border border-[#27334A] bg-[#0D1323] hover:bg-[#18223B] hover:border-purple-500/40 text-xs font-semibold text-slate-200 flex items-center justify-center gap-2 transition-all"
+                  className="w-full py-2.5 px-4 rounded-xl border border-[#27334A] bg-[#10172A] hover:bg-[#18223B] hover:border-purple-500/40 text-xs font-semibold text-slate-200 flex items-center justify-center gap-2 transition-all"
                 >
                   <Wand2 className="w-3.5 h-3.5 text-purple-400" />
-                  <span>Or Benchmark All {currentAvailableAlgos.length} Algorithms</span>
+                  <span>1-Click AutoML All {currentAvailableAlgos.length} (Save Top 3)</span>
                 </button>
               )}
             </div>

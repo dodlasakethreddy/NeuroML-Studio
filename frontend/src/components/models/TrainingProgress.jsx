@@ -60,12 +60,16 @@ export const TrainingProgress = ({
               <div>
                 <h3 className="text-lg font-bold text-white">
                   {isFinished
-                    ? `Benchmark Completed (${rankedModels.length} ${rankedModels.length === 1 ? 'Model' : 'Models'})`
+                    ? algorithms.length > rankedModels.length
+                      ? `AutoML Complete (Top ${rankedModels.length} of ${algorithms.length} Saved)`
+                      : `Benchmark Completed (${rankedModels.length} ${rankedModels.length === 1 ? 'Model' : 'Models'})`
                     : 'AutoML Pipeline Running...'}
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">
                   {isFinished
-                    ? 'All pipelines finished training, uploaded to Supabase Storage, and logged to Neon PostgreSQL.'
+                    ? algorithms.length > rankedModels.length
+                      ? `Evaluated all ${algorithms.length} algorithms and persisted only the Top ${rankedModels.length} performers to Supabase Storage & PostgreSQL.`
+                      : 'All pipelines finished training, uploaded to Supabase Storage, and logged to Neon PostgreSQL.'
                     : `Fitting preprocessing & evaluating ${algorithms.length} ${problemType.toLowerCase()} algorithms.`}
                 </p>
               </div>
@@ -207,7 +211,9 @@ export const TrainingProgress = ({
               {/* Run Leaderboard Table */}
               <div className="rounded-xl border border-[#1F2A44] bg-[#0D1323] overflow-hidden">
                 <div className="px-4 py-2.5 border-b border-[#1F2A44] flex items-center justify-between">
-                  <span className="text-xs font-bold text-white">Run Leaderboard</span>
+                  <span className="text-xs font-bold text-white">
+                    {algorithms.length > rankedModels.length ? 'Top 3 Saved Leaderboard' : 'Run Leaderboard'}
+                  </span>
                   <span className="text-[10px] text-slate-400">Ranked by validation score</span>
                 </div>
                 <div className="divide-y divide-[#1F2A44]/60">

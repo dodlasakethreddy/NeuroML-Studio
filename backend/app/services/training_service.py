@@ -30,6 +30,107 @@ logger = logging.getLogger(__name__)
 class TrainingService:
 
     @staticmethod
+    def _rank_key(metrics: Dict[str, Any], is_classification: bool) -> tuple:
+        if is_classification:
+            return (
+                float(metrics.get("accuracy", 0.0)),
+                float(metrics.get("f1Score", 0.0)),
+            )
+        return (
+            float(metrics.get("r2Score", -9999.0)),
+            -float(metrics.get("rmse", 999999.0)),
+        )
+
+    @staticmethod
+    def _persist_trained_model(
+        *,
+        db: Session,
+        user_id: int,
+        dataset_id_val: str,
+        dataset_name_val: str,
+        job_id: str,
+        req: TrainingRequest,
+        algo_identifier: str,
+        full_pipeline: Pipeline,
+        features: List[str],
+        num_cols: List[str],
+        cat_cols: List[str],
+        class_labels: Optional[List[str]],
+        label_encoder: Any,
+        metrics: Dict[str, Any],
+        algo_params: Dict[str, Any],
+        duration_str: str,
+    ) -> Dict[str, Any]:
+        """Serialize pipeline bundle to Supabase Storage and record TrainedModel in PostgreSQL."""
+        model_id = str(uuid.uuid4())
+        model_filename = f"{model_id}.joblib"
+        model_storage_path = f"trained_models/user_{user_id}/{model_filename}"
+
+        artifact_bundle = {
+            "pipeline": full_pipeline,
+            "model_id": model_id,
+            "user_id": user_id,
+            "dataset_id": dataset_id_val,
+            "dataset_name": dataset_name_val,
+            "algorithm": algo_identifier,
+            "problem_type": req.problem_type,
+            "target_column": req.target_column,
+            "feature_columns": features,
+            "numerical_columns": num_cols,
+            "categorical_columns": cat_cols,
+            "class_labels": class_labels,
+            "label_encoder": label_encoder,
+            "metrics": metrics,
+            "hyperparameters": algo_params,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+
+        model_buffer = io.BytesIO()
+        joblib.dump(artifact_bundle, model_buffer, compress=3)
+        StorageService.upload_bytes(
+            object_path=model_storage_path,
+            data=model_buffer.getvalue(),
+            content_type="application/octet-stream",
+        )
+
+        db_model = TrainedModel(
+            id=model_id,
+            user_id=user_id,
+            dataset_id=dataset_id_val,
+            training_job_id=job_id,
+            model_name=f"{algo_identifier} ({dataset_name_val.replace('.csv', '')})",
+            algorithm=algo_identifier,
+            problem_type=req.problem_type,
+            target_column=req.target_column,
+            feature_columns=features,
+            model_path=model_storage_path,
+            metrics=metrics,
+        )
+        try:
+            db.add(db_model)
+            db.commit()
+            db.refresh(db_model)
+        except Exception:
+            db.rollback()
+            StorageService.delete_object(model_storage_path, ignore_errors=True)
+            raise
+
+        return {
+            "id": db_model.id,
+            "name": db_model.model_name,
+            "model_name": db_model.model_name,
+            "algorithm": db_model.algorithm,
+            "problem_type": db_model.problem_type,
+            "target_column": db_model.target_column,
+            "dataset_id": db_model.dataset_id,
+            "dataset_name": dataset_name_val,
+            "feature_columns": db_model.feature_columns,
+            "metrics": metrics,
+            "duration": duration_str,
+            "model_path": model_storage_path,
+        }
+
+    @staticmethod
     def run_background_training(job_id: str, user_id: int, req: TrainingRequest):
         """Asynchronous background worker execution for training job."""
         db: Optional[Session] = None
@@ -223,6 +324,10 @@ class TrainingService:
                 if pos_count > 0 and neg_count > 0:
                     xgb_scale_pos_weight = round(neg_count / pos_count, 4)
 
+            save_top_k = getattr(req, "save_top_k", None)
+            use_top_k = save_top_k is not None and save_top_k < len(req.algorithms)
+            top_candidates = []
+
             # 8-12. Loop through selected algorithms
             for algo_identifier in req.algorithms:
                 start_time = time.time()
@@ -306,75 +411,62 @@ class TrainingService:
                     "balance_classes": balance_classes,
                 }
 
-                # 12. Serialize full fitted pipeline + preprocessing artifact and upload to Supabase Storage
-                model_id = str(uuid.uuid4())
-                model_filename = f"{model_id}.joblib"
-                model_storage_path = f"trained_models/user_{user_id}/{model_filename}"
+                if use_top_k:
+                    rank_key = TrainingService._rank_key(metrics, is_classification)
+                    top_candidates.append((
+                        rank_key,
+                        algo_identifier,
+                        full_pipeline,
+                        metrics,
+                        algo_params,
+                        duration_str,
+                    ))
+                    top_candidates.sort(key=lambda item: item[0], reverse=True)
+                    top_candidates = top_candidates[:save_top_k]
+                else:
+                    trained_results.append(
+                        TrainingService._persist_trained_model(
+                            db=db,
+                            user_id=user_id,
+                            dataset_id_val=dataset_id_val,
+                            dataset_name_val=dataset_name_val,
+                            job_id=job_id,
+                            req=req,
+                            algo_identifier=algo_identifier,
+                            full_pipeline=full_pipeline,
+                            features=features,
+                            num_cols=num_cols,
+                            cat_cols=cat_cols,
+                            class_labels=class_labels,
+                            label_encoder=label_encoder,
+                            metrics=metrics,
+                            algo_params=algo_params,
+                            duration_str=duration_str,
+                        )
+                    )
 
-                artifact_bundle = {
-                    "pipeline": full_pipeline,
-                    "model_id": model_id,
-                    "user_id": user_id,
-                    "dataset_id": dataset_id_val,
-                    "dataset_name": dataset_name_val,
-                    "algorithm": algo_identifier,
-                    "problem_type": req.problem_type,
-                    "target_column": req.target_column,
-                    "feature_columns": features,
-                    "numerical_columns": num_cols,
-                    "categorical_columns": cat_cols,
-                    "class_labels": class_labels,
-                    "label_encoder": label_encoder,
-                    "metrics": metrics,
-                    "hyperparameters": algo_params,
-                    "created_at": datetime.now(timezone.utc).isoformat()
-                }
-
-                model_buffer = io.BytesIO()
-                joblib.dump(artifact_bundle, model_buffer, compress=3)
-                StorageService.upload_bytes(
-                    object_path=model_storage_path,
-                    data=model_buffer.getvalue(),
-                    content_type="application/octet-stream",
-                )
-
-                # 13. Save metadata and Supabase storage path in PostgreSQL
-                db_model = TrainedModel(
-                    id=model_id,
-                    user_id=user_id,
-                    dataset_id=dataset_id_val,
-                    training_job_id=job_id,
-                    model_name=f"{algo_identifier} ({dataset_name_val.replace('.csv', '')})",
-                    algorithm=algo_identifier,
-                    problem_type=req.problem_type,
-                    target_column=req.target_column,
-                    feature_columns=features,
-                    model_path=model_storage_path,
-                    metrics=metrics
-                )
-                try:
-                    db.add(db_model)
-                    db.commit()
-                    db.refresh(db_model)
-                except Exception:
-                    db.rollback()
-                    StorageService.delete_object(model_storage_path, ignore_errors=True)
-                    raise
-
-                trained_results.append({
-                    "id": db_model.id,
-                    "name": db_model.model_name,
-                    "model_name": db_model.model_name,
-                    "algorithm": db_model.algorithm,
-                    "problem_type": db_model.problem_type,
-                    "target_column": db_model.target_column,
-                    "dataset_id": db_model.dataset_id,
-                    "dataset_name": dataset_name_val,
-                    "feature_columns": db_model.feature_columns,
-                    "metrics": metrics,
-                    "duration": duration_str,
-                    "model_path": model_storage_path
-                })
+            if use_top_k:
+                for _, algo_identifier, full_pipeline, metrics, algo_params, duration_str in top_candidates:
+                    trained_results.append(
+                        TrainingService._persist_trained_model(
+                            db=db,
+                            user_id=user_id,
+                            dataset_id_val=dataset_id_val,
+                            dataset_name_val=dataset_name_val,
+                            job_id=job_id,
+                            req=req,
+                            algo_identifier=algo_identifier,
+                            full_pipeline=full_pipeline,
+                            features=features,
+                            num_cols=num_cols,
+                            cat_cols=cat_cols,
+                            class_labels=class_labels,
+                            label_encoder=label_encoder,
+                            metrics=metrics,
+                            algo_params=algo_params,
+                            duration_str=duration_str,
+                        )
+                    )
 
             # Update job status on a fresh transaction
             job_row = db.query(TrainingJob).filter(TrainingJob.id == job_id).first()

@@ -90,6 +90,7 @@ export const modelService = {
     const encoding = config.encoding || 'one_hot';
     const scaling = config.scaling || 'standard';
     const balanceClasses = Boolean(config.balanceClasses ?? config.balance_classes ?? false);
+    const saveTopK = config.saveTopK ?? config.save_top_k ?? null;
 
     if (onProgress) {
       onProgress({ percent: 10, stage: 'Queuing job...', log: `Dispatched ${algorithms.length} algorithm pipelines to background queue...` });
@@ -109,6 +110,7 @@ export const modelService = {
       encoding,
       scaling,
       balance_classes: balanceClasses,
+      save_top_k: saveTopK,
     });
 
     const jobId = startRes.job_id || startRes.id;
