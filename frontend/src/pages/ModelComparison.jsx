@@ -17,6 +17,7 @@ import ConfusionMatrix from '../components/charts/ConfusionMatrix';
 import FeatureImportanceChart from '../components/charts/FeatureImportanceChart';
 import Button from '../components/common/Button';
 import Badge from '../components/common/Badge';
+import { sortModelsByRank } from '../utils/formatters';
 
 export const ModelComparison = () => {
   const navigate = useNavigate();
@@ -39,12 +40,7 @@ export const ModelComparison = () => {
     return matchesType && matchesDataset;
   });
 
-  const sortedModels = [...relevantModels].sort((a, b) => {
-    if (activeType === 'Classification') {
-      return (b.accuracy || 0) - (a.accuracy || 0);
-    }
-    return (b.r2Score || 0) - (a.r2Score || 0);
-  });
+  const sortedModels = sortModelsByRank(relevantModels);
 
   const bestModel = sortedModels[0] || null;
   const currentInspectedModel =

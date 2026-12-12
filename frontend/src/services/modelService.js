@@ -1,17 +1,23 @@
 import api from './api';
+import { formatAlgorithmName } from '../utils/formatters';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://neuroml-studio-backend.onrender.com';
 
 export const normalizeModel = (m) => {
   if (!m) return null;
   const metrics = m.metrics || {};
+  const rawAlgo = m.algorithm || m.model_name || m.name || 'Model';
+  const cleanAlgo = formatAlgorithmName(rawAlgo);
+  const cleanDataset = m.dataset_name || m.datasetName || 'Dataset';
   return {
     ...m,
     id: m.id,
-    name: m.model_name || m.name || m.algorithm,
-    modelName: m.model_name || m.name || m.algorithm,
-    model_name: m.model_name || m.name || m.algorithm,
-    algorithm: m.algorithm,
+    name: cleanAlgo,
+    modelName: cleanAlgo,
+    model_name: cleanAlgo,
+    rawName: m.model_name || m.name || rawAlgo,
+    rawAlgorithm: m.algorithm,
+    algorithm: cleanAlgo,
     problemType: m.problem_type || m.problemType || 'Classification',
     problem_type: m.problem_type || m.problemType || 'Classification',
     target: m.target_column || m.target,
@@ -20,7 +26,7 @@ export const normalizeModel = (m) => {
     feature_columns: m.feature_columns || m.features || [],
     datasetId: m.dataset_id || m.datasetId,
     dataset_id: m.dataset_id || m.datasetId,
-    datasetName: m.dataset_name || m.datasetName || 'Dataset',
+    datasetName: cleanDataset,
     metrics: metrics,
     accuracy: metrics.accuracy ?? m.accuracy,
     precision: metrics.precision ?? m.precision,

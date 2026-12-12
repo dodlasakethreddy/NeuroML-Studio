@@ -16,6 +16,7 @@ import PageHeader from '../components/layout/PageHeader';
 import Modal from '../components/common/Modal';
 import Button from '../components/common/Button';
 import Badge from '../components/common/Badge';
+import { formatAlgorithmName } from '../utils/formatters';
 
 export const TrainingHistory = () => {
   const navigate = useNavigate();
@@ -75,11 +76,19 @@ export const TrainingHistory = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#27334A]/40 text-slate-200">
-              {filteredHistory.map((run) => (
+              {filteredHistory.map((run) => {
+                const displayAlgo = formatAlgorithmName(run.algorithm || run.modelName);
+                const summaryMetric =
+                  run.problemType === 'Classification'
+                    ? `Accuracy: ${run.metrics?.accuracy ?? '—'}% | F1: ${run.metrics?.f1Score ?? '—'}%`
+                    : `R²: ${run.metrics?.r2Score ?? '—'} | RMSE: ${run.metrics?.rmse ?? '—'}`;
+                return (
                 <tr key={run.id} className="hover:bg-slate-800/40 transition-colors">
-                  <td className="p-3.5 font-mono text-purple-400 font-bold">{run.id}</td>
+                  <td className="p-3.5 font-mono text-purple-400 font-bold" title={run.id}>
+                    {String(run.id).slice(0, 8)}
+                  </td>
                   <td className="p-3.5 font-medium text-white">{run.datasetName}</td>
-                  <td className="p-3.5 font-semibold text-slate-300">{run.algorithm}</td>
+                  <td className="p-3.5 font-semibold text-slate-200">{displayAlgo}</td>
                   <td className="p-3.5">
                     <Badge variant={run.problemType === 'Classification' ? 'purple' : 'blue'} size="xs">
                       {run.problemType}
@@ -88,14 +97,14 @@ export const TrainingHistory = () => {
                   <td className="p-3.5 text-slate-400">{run.trainingDate}</td>
                   <td className="p-3.5 text-slate-400 font-mono">{run.duration || '3.2s'}</td>
                   <td className="p-3.5 font-mono text-emerald-300 font-semibold">
-                    {run.metrics ? Object.entries(run.metrics).map(([k, v]) => `${k}: ${v}`).join(' | ') : 'N/A'}
+                    {summaryMetric}
                   </td>
                   <td className="p-3.5">
                     <Badge variant="green" size="xs">Completed</Badge>
                   </td>
                   <td className="p-3.5 text-right">
                     <button
-                      onClick={() => setSelectedRun(run)}
+                      onClick={() => setSelectedRun({ ...run, displayAlgo })}
                       className="p-1.5 rounded-lg bg-slate-800 hover:bg-purple-600/30 text-slate-300 hover:text-purple-300 transition-colors"
                       title="Inspect Training Run"
                     >
@@ -103,7 +112,8 @@ export const TrainingHistory = () => {
                     </button>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -114,8 +124,8 @@ export const TrainingHistory = () => {
         <Modal
           isOpen={!!selectedRun}
           onClose={() => setSelectedRun(null)}
-          title={`Training Run Details: ${selectedRun.id}`}
-          subtitle={`${selectedRun.algorithm} on ${selectedRun.datasetName}`}
+          title={`Training Run Details: ${String(selectedRun.id).slice(0, 8)}`}
+          subtitle={`${selectedRun.displayAlgo || formatAlgorithmName(selectedRun.algorithm)} on ${selectedRun.datasetName}`}
           footer={
             <Button variant="secondary" size="sm" onClick={() => setSelectedRun(null)}>
               Close
@@ -126,7 +136,9 @@ export const TrainingHistory = () => {
             <div className="grid grid-cols-2 gap-3">
               <div className="bg-[#10172A] p-3 rounded-lg border border-[#27334A]">
                 <span className="text-slate-400 block text-[10px]">Algorithm:</span>
-                <span className="font-bold text-white text-sm">{selectedRun.algorithm}</span>
+                <span className="font-bold text-white text-sm">
+                  {selectedRun.displayAlgo || formatAlgorithmName(selectedRun.algorithm)}
+                </span>
               </div>
               <div className="bg-[#10172A] p-3 rounded-lg border border-[#27334A]">
                 <span className="text-slate-400 block text-[10px]">Elapsed Time:</span>

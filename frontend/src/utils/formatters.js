@@ -39,3 +39,82 @@ export const truncate = (str, maxLen = 30) => {
   if (str.length <= maxLen) return str;
   return str.substring(0, maxLen) + '...';
 };
+
+const ALGORITHM_DISPLAY_NAMES = {
+  random_forest: 'Random Forest',
+  random_forest_classifier: 'Random Forest',
+  xgboost: 'XGBoost',
+  xgboost_classifier: 'XGBoost',
+  gradient_boosting: 'Gradient Boosting',
+  gradient_boosting_classifier: 'Gradient Boosting',
+  svm: 'Support Vector Machine (SVM)',
+  svc: 'Support Vector Machine (SVM)',
+  support_vector_machine: 'Support Vector Machine (SVM)',
+  logistic_regression: 'Logistic Regression',
+  knn: 'K-Nearest Neighbors',
+  k_nearest_neighbors: 'K-Nearest Neighbors',
+  decision_tree: 'Decision Tree',
+  decision_tree_classifier: 'Decision Tree',
+  naive_bayes: 'Naive Bayes',
+  gaussian_nb: 'Naive Bayes',
+  rf_regressor: 'Random Forest Regressor',
+  random_forest_regressor: 'Random Forest Regressor',
+  gb_regressor: 'Gradient Boosting Regressor',
+  gradient_boosting_regressor: 'Gradient Boosting Regressor',
+  xgboost_regressor: 'XGBoost Regressor',
+  linear_regression: 'Linear Regression',
+  ridge: 'Ridge Regression',
+  ridge_regression: 'Ridge Regression',
+  lasso: 'Lasso Regression',
+  lasso_regression: 'Lasso Regression',
+  dt_regressor: 'Decision Tree Regressor',
+  decision_tree_regressor: 'Decision Tree Regressor',
+  svr: 'Support Vector Regressor',
+  support_vector_regressor: 'Support Vector Regressor',
+  polynomial_regression: 'Polynomial Regression',
+};
+
+export const formatAlgorithmName = (raw) => {
+  if (!raw) return 'Model';
+  const base = String(raw).split(' (')[0].trim();
+  const key = base.toLowerCase().replace(/[\s-]+/g, '_');
+  if (ALGORITHM_DISPLAY_NAMES[key]) return ALGORITHM_DISPLAY_NAMES[key];
+  return base
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+};
+
+export const sortModelsByRank = (models = []) => {
+  return [...models].sort((a, b) => {
+    const aIsCls = (a.problemType || a.problem_type || '').toLowerCase() === 'classification';
+    const bIsCls = (b.problemType || b.problem_type || '').toLowerCase() === 'classification';
+
+    if (aIsCls === bIsCls) {
+      const aPrimary = aIsCls ? Number(a.accuracy ?? 0) : Number(a.r2Score ?? -9999);
+      const bPrimary = bIsCls ? Number(b.accuracy ?? 0) : Number(b.r2Score ?? -9999);
+      if (bPrimary !== aPrimary) return bPrimary - aPrimary;
+
+      if (aIsCls) {
+        const aF1 = Number(a.f1Score ?? 0);
+        const bF1 = Number(b.f1Score ?? 0);
+        if (bF1 !== aF1) return bF1 - aF1;
+
+        const aAuc = Number(a.rocAuc ?? 0);
+        const bAuc = Number(b.rocAuc ?? 0);
+        if (bAuc !== aAuc) return bAuc - aAuc;
+      } else {
+        const aRmse = Number(a.rmse ?? 999999);
+        const bRmse = Number(b.rmse ?? 999999);
+        if (aRmse !== bRmse) return aRmse - bRmse;
+      }
+    }
+
+    if (Boolean(b.isBest) !== Boolean(a.isBest)) {
+      return Number(Boolean(b.isBest)) - Number(Boolean(a.isBest));
+    }
+
+    const aTime = new Date(a.createdDate || a.trainingDate || 0).getTime() || 0;
+    const bTime = new Date(b.createdDate || b.trainingDate || 0).getTime() || 0;
+    return bTime - aTime;
+  });
+};

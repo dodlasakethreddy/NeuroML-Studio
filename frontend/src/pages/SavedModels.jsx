@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Cpu,
@@ -12,6 +12,7 @@ import {
   Sparkles,
   BarChart3,
   RefreshCw,
+  ArrowUpDown,
 } from 'lucide-react';
 import { useDataset } from '../context/DatasetContext';
 import modelService from '../services/modelService';
@@ -20,7 +21,7 @@ import FeatureImportanceChart from '../components/charts/FeatureImportanceChart'
 import Modal from '../components/common/Modal';
 import Button from '../components/common/Button';
 import Badge from '../components/common/Badge';
-import { formatDate } from '../utils/formatters';
+import { formatDate, sortModelsByRank } from '../utils/formatters';
 
 export const SavedModels = () => {
   const navigate = useNavigate();
@@ -36,17 +37,39 @@ export const SavedModels = () => {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
+  const [datasetFilter, setDatasetFilter] = useState('all');
+  const [sortBy, setSortBy] = useState('rank');
   const [modelToView, setModelToView] = useState(null);
   const [modelToDelete, setModelToDelete] = useState(null);
+
+  const availableDatasets = useMemo(() => {
+    return Array.from(new Set(models.map((m) => m.datasetName || 'Dataset')));
+  }, [models]);
 
   const filteredModels = models.filter((m) => {
     const matchesSearch =
       m.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       m.algorithm.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      m.datasetName.toLowerCase().includes(searchTerm.toLowerCase());
+      m.datasetName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (m.target || '').toLowerCase().includes(searchTerm.toLowerCase());
     const matchesType = typeFilter === 'all' || m.problemType === typeFilter;
-    return matchesSearch && matchesType;
+    const matchesDataset = datasetFilter === 'all' || (m.datasetName || 'Dataset') === datasetFilter;
+    return matchesSearch && matchesType && matchesDataset;
   });
+
+  const sortedModels = useMemo(() => {
+    if (sortBy === 'newest') {
+      return [...filteredModels].sort(
+        (a, b) =>
+          (new Date(b.createdDate || b.trainingDate || 0).getTime() || 0) -
+          (new Date(a.createdDate || a.trainingDate || 0).getTime() || 0)
+      );
+    }
+    if (sortBy === 'name') {
+      return [...filteredModels].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+    }
+    return sortModelsByRank(filteredModels);
+  }, [filteredModels, sortBy]);
 
   const bestModelsCount = models.filter((m) => m.isBest).length;
   const xaiReadyCount = models.filter((m) => (m.featureImportance || []).length > 0).length;
@@ -143,17 +166,47 @@ export const SavedModels = () => {
           />
         </div>
 
-        <div className="flex items-center gap-2">
-          <Filter className="w-3.5 h-3.5 text-slate-400" />
-          <select
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-            className="neu-input text-xs py-1.5 px-3"
-          >
-            <option value="all">All Problem Types</option>
-            <option value="Classification">Classification</option>
-            <option value="Regression">Regression</option>
-          </select>
+        <div className="flex flex-wrap items-center gap-2">
+          {availableDatasets.length > 1 && (
+            <select
+              value={datasetFilter}
+              onChange={(e) => setDatasetFilter(e.target.value)}
+              className="neu-input text-xs py-1.5 px-3 max-w-[180px]"
+            >
+              <option value="all">All Datasets</option>
+              {availableDatasets.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          )}
+
+          <div className="flex items-center gap-1.5">
+            <Filter className="w-3.5 h-3.5 text-slate-400" />
+            <select
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value)}
+              className="neu-input text-xs py-1.5 px-3"
+            >
+              <option value="all">All Types</option>
+              <option value="Classification">Classification</option>
+              <option value="Regression">Regression</option>
+            </select>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="neu-input text-xs py-1.5 px-3"
+            >
+              <option value="rank">Best Score First</option>
+              <option value="newest">Newest First</option>
+              <option value="name">Name (A–Z)</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -175,7 +228,7 @@ export const SavedModels = () => {
             Retry Sync
           </Button>
         </div>
-      ) : filteredModels.length === 0 ? (
+      ) : sortedModels.length === 0 ? (
         <div className="text-center py-16 rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-8 max-w-md mx-auto">
           <Cpu className="w-12 h-12 text-slate-500 mx-auto mb-3" />
           <h3 className="text-lg font-bold text-white">
@@ -198,31 +251,65 @@ export const SavedModels = () => {
             <table className="w-full text-left border-collapse text-xs">
               <thead className="bg-[#0D1323] border-b border-[#1F2A44] text-slate-400 font-semibold uppercase text-[10px]">
                 <tr>
-                  <th className="p-3.5">Model Name</th>
-                  <th className="p-3.5">Algorithm</th>
-                  <th className="p-3.5">Dataset</th>
-                  <th className="p-3.5">Type</th>
-                  <th className="p-3.5">Performance</th>
-                  <th className="p-3.5">Top Driver</th>
-                  <th className="p-3.5">Trained On</th>
-                  <th className="p-3.5 text-right">Actions</th>
+                  <th className="py-3 px-3 w-12">Rank</th>
+                  <th className="py-3 px-3">Model</th>
+                  <th className="py-3 px-3">Dataset</th>
+                  <th className="py-3 px-3">Type</th>
+                  <th className="py-3 px-3">Performance</th>
+                  <th className="py-3 px-3">Top Driver</th>
+                  <th className="py-3 px-3 whitespace-nowrap">Trained On</th>
+                  <th className="py-3 px-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#1F2A44]/60 text-slate-200">
-                {filteredModels.map((m) => {
+                {sortedModels.map((m, idx) => {
                   const topFeature = m.featureImportance?.[0];
+                  const isTopRanked = sortBy === 'rank' && idx === 0;
                   return (
-                    <tr key={m.id} className="hover:bg-[#18223B]/60 transition-colors">
-                      <td className="p-3.5 font-bold text-white">
+                    <tr
+                      key={m.id}
+                      className={`transition-colors ${
+                        m.isBest || isTopRanked
+                          ? 'bg-purple-950/20 hover:bg-purple-950/35'
+                          : 'hover:bg-[#18223B]/60'
+                      }`}
+                    >
+                      <td className="py-3 px-3 font-bold">
+                        {idx === 0 && sortBy === 'rank' ? (
+                          <span className="w-6 h-6 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/35 flex items-center justify-center text-[11px]">
+                            1
+                          </span>
+                        ) : (
+                          <span className="text-slate-400 font-mono pl-1.5">{idx + 1}</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-3">
                         <div className="flex items-center gap-2">
                           <Cpu className="w-4 h-4 text-purple-400 shrink-0" />
-                          <span className="truncate max-w-[200px]">{m.name}</span>
-                          {m.isBest && <Badge variant="amber" size="xs">Best</Badge>}
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="font-bold text-white whitespace-nowrap">
+                                {m.name}
+                              </span>
+                              {m.isBest && <Badge variant="amber" size="xs">Best</Badge>}
+                            </div>
+                            {m.target && (
+                              <div className="text-[10px] text-slate-400 mt-0.5">
+                                Target: <span className="text-slate-300">{m.target}</span>
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </td>
-                      <td className="p-3.5 font-semibold text-slate-300">{m.algorithm}</td>
-                      <td className="p-3.5 text-slate-400">{m.datasetName}</td>
-                      <td className="p-3.5">
+                      <td className="py-3 px-3 text-slate-400">
+                        <span
+                          className="block truncate max-w-[170px]"
+                          title={m.datasetName}
+                        >
+                          {m.datasetName}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 whitespace-nowrap">
                         <Badge
                           variant={m.problemType === 'Classification' ? 'purple' : 'blue'}
                           size="xs"
@@ -230,12 +317,19 @@ export const SavedModels = () => {
                           {m.problemType}
                         </Badge>
                       </td>
-                      <td className="p-3.5 font-mono font-bold text-purple-300">
-                        {m.problemType === 'Classification'
-                          ? `${m.accuracy}% Acc`
-                          : `R² ${m.r2Score}`}
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <div className="font-mono font-bold text-purple-300">
+                          {m.problemType === 'Classification'
+                            ? `${m.accuracy}% Acc`
+                            : `R² ${m.r2Score}`}
+                        </div>
+                        <div className="text-[10px] font-mono text-slate-400 mt-0.5">
+                          {m.problemType === 'Classification'
+                            ? `F1 ${m.f1Score ?? '—'}%`
+                            : `RMSE ${m.rmse ?? '—'}`}
+                        </div>
                       </td>
-                      <td className="p-3.5">
+                      <td className="py-3 px-3 whitespace-nowrap">
                         {topFeature ? (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-[10px] font-semibold">
                             {topFeature.feature} ({topFeature.importance}%)
@@ -244,10 +338,10 @@ export const SavedModels = () => {
                           <span className="text-slate-500 text-[11px]">—</span>
                         )}
                       </td>
-                      <td className="p-3.5 text-slate-400">
+                      <td className="py-3 px-3 text-slate-400 whitespace-nowrap">
                         {formatDate(m.createdDate || m.trainingDate)}
                       </td>
-                      <td className="p-3.5 text-right">
+                      <td className="py-3 px-3 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             onClick={() => setModelToView(m)}
