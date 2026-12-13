@@ -40,7 +40,7 @@ export const SavedModels = () => {
     refreshData,
   } = useDataset();
 
-  const [viewMode, setViewMode] = useState('grid'); // 'grid' or 'table'
+  const [viewMode, setViewMode] = useState('table'); // 'grid' or 'table'
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
   const [datasetFilter, setDatasetFilter] = useState('all');
@@ -258,7 +258,7 @@ export const SavedModels = () => {
             </button>
             <button
               type="button"
-              onClick={() => setViewMode('table')}
+              onClick={() => setViewMode('grid')}
               className={`p-1.5 rounded-lg transition-colors ${
                 viewMode === 'table' ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
               }`}
