@@ -1,6 +1,9 @@
 import io
 import os
+import time
+import threading
 import uuid
+from collections import OrderedDict
 from typing import List, Dict, Any, Optional
 import pandas as pd
 import numpy as np
@@ -9,6 +12,14 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.database.models import Dataset, User
 from app.services.storage_service import StorageService
+
+_DF_CACHE: OrderedDict[str, tuple[float, pd.DataFrame, int]] = OrderedDict()
+_STATS_CACHE: OrderedDict[str, tuple[float, Dict[str, Any]]] = OrderedDict()
+_KEY_LOCKS: Dict[str, threading.Lock] = {}
+_CACHE_LOCK = threading.Lock()
+_CACHE_TTL_SECONDS = 600.0
+_CACHE_MAX_DATASETS = 8
+_CACHE_MAX_TOTAL_BYTES = 100 * 1024 * 1024  # 100 MB cap across cached DataFrames
 
 def format_file_size(size_bytes: int) -> str:
     for unit in ['B', 'KB', 'MB', 'GB']:
@@ -106,16 +117,54 @@ class DatasetService:
         return db_dataset
 
     @staticmethod
-    def load_dataframe(dataset: Dataset, nrows: Optional[int] = None) -> pd.DataFrame:
-        """Download a dataset CSV from Supabase Storage and load it into a DataFrame."""
-        csv_bytes = StorageService.download_bytes(dataset.file_path)
-        try:
-            return pd.read_csv(io.BytesIO(csv_bytes), nrows=nrows)
-        except Exception as exc:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"Failed to parse stored dataset CSV: {exc}",
-            )
+    def invalidate_cache(dataset_id: str) -> None:
+        with _CACHE_LOCK:
+            keys_to_drop = [k for k in _DF_CACHE if k.startswith(f"{dataset_id}:")]
+            for k in keys_to_drop:
+                _DF_CACHE.pop(k, None)
+            _STATS_CACHE.pop(dataset_id, None)
+
+    @staticmethod
+    def load_dataframe(dataset: Dataset, nrows: Optional[int] = None, copy: bool = True) -> pd.DataFrame:
+        """Download a dataset CSV from Supabase Storage (with single-flight + LRU TTL cache) and load it into a DataFrame."""
+        cache_key = f"{dataset.id}:{dataset.file_path}"
+
+        with _CACHE_LOCK:
+            key_lock = _KEY_LOCKS.setdefault(cache_key, threading.Lock())
+
+        with key_lock:
+            now = time.monotonic()
+            with _CACHE_LOCK:
+                cached = _DF_CACHE.get(cache_key)
+                if cached is not None:
+                    ts, cached_df, _ = cached
+                    if (now - ts) < _CACHE_TTL_SECONDS:
+                        _DF_CACHE.move_to_end(cache_key)
+                        sliced = cached_df.iloc[:nrows] if nrows is not None else cached_df
+                        return sliced.copy() if copy else sliced
+                    _DF_CACHE.pop(cache_key, None)
+
+            csv_bytes = StorageService.download_bytes(dataset.file_path)
+            try:
+                full_df = pd.read_csv(io.BytesIO(csv_bytes))
+            except Exception as exc:
+                raise HTTPException(
+                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    detail=f"Failed to parse stored dataset CSV: {exc}",
+                )
+
+            mem_bytes = int(full_df.memory_usage(deep=False).sum())
+            if mem_bytes <= _CACHE_MAX_TOTAL_BYTES:
+                with _CACHE_LOCK:
+                    _DF_CACHE[cache_key] = (time.monotonic(), full_df, mem_bytes)
+                    _DF_CACHE.move_to_end(cache_key)
+                    total_bytes = sum(entry[2] for entry in _DF_CACHE.values())
+                    while len(_DF_CACHE) > _CACHE_MAX_DATASETS or total_bytes > _CACHE_MAX_TOTAL_BYTES:
+                        _, evicted = _DF_CACHE.popitem(last=False)
+                        total_bytes -= evicted[2]
+
+            sliced = full_df.iloc[:nrows] if nrows is not None else full_df
+            return sliced.copy() if copy else sliced
 
     @staticmethod
     def get_user_datasets(user: User, db: Session) -> List[Dataset]:
@@ -133,6 +182,7 @@ class DatasetService:
     @staticmethod
     def delete_dataset(dataset_id: str, user: User, db: Session) -> bool:
         dataset = DatasetService.get_dataset(dataset_id, user, db)
+        DatasetService.invalidate_cache(dataset.id)
         # Delete associated trained model artifacts and dataset file from Supabase Storage
         for trained_model in list(dataset.trained_models or []):
             StorageService.delete_object(trained_model.model_path)
@@ -144,7 +194,7 @@ class DatasetService:
     @staticmethod
     def get_preview(dataset_id: str, user: User, db: Session, n_rows: int = 15) -> Dict[str, Any]:
         dataset = DatasetService.get_dataset(dataset_id, user, db)
-        df = DatasetService.load_dataframe(dataset, nrows=n_rows)
+        df = DatasetService.load_dataframe(dataset, nrows=n_rows, copy=False)
         # Replace NaN with None for valid JSON serialization
         preview_data = df.replace({np.nan: None}).to_dict(orient="records")
 
@@ -173,7 +223,7 @@ class DatasetService:
     ) -> Dict[str, Any]:
         """Return 25-per-page paginated, searchable, sortable rows up to max_rows (or all rows)."""
         dataset = DatasetService.get_dataset(dataset_id, user, db)
-        df = DatasetService.load_dataframe(dataset)
+        df = DatasetService.load_dataframe(dataset, copy=False)
         total_rows = int(len(df))
 
         if search and search.strip():
@@ -225,7 +275,14 @@ class DatasetService:
     @staticmethod
     def get_statistics(dataset_id: str, user: User, db: Session) -> Dict[str, Any]:
         dataset = DatasetService.get_dataset(dataset_id, user, db)
-        df = DatasetService.load_dataframe(dataset)
+        now = time.monotonic()
+        with _CACHE_LOCK:
+            cached = _STATS_CACHE.get(dataset.id)
+            if cached is not None and (now - cached[0]) < _CACHE_TTL_SECONDS:
+                _STATS_CACHE.move_to_end(dataset.id)
+                return cached[1]
+
+        df = DatasetService.load_dataframe(dataset, copy=False)
 
         # Missing values & duplicates
         missing_total = int(df.isna().sum().sum())
@@ -260,7 +317,7 @@ class DatasetService:
                 "value_counts": {str(k): int(v) for k, v in val_counts.items()}
             }
 
-        return {
+        result = {
             "dataset_id": dataset.id,
             "dataset_name": dataset.dataset_name,
             "total_rows": dataset.total_rows,
@@ -271,11 +328,17 @@ class DatasetService:
             "categorical_statistics": cat_stats,
             "columns_metadata": dataset.columns_metadata
         }
+        with _CACHE_LOCK:
+            _STATS_CACHE[dataset.id] = (time.monotonic(), result)
+            _STATS_CACHE.move_to_end(dataset.id)
+            while len(_STATS_CACHE) > _CACHE_MAX_DATASETS:
+                _STATS_CACHE.popitem(last=False)
+        return result
 
     @staticmethod
     def get_correlation(dataset_id: str, user: User, db: Session) -> Dict[str, Any]:
         dataset = DatasetService.get_dataset(dataset_id, user, db)
-        df = DatasetService.load_dataframe(dataset)
+        df = DatasetService.load_dataframe(dataset, copy=False)
         num_df = df.select_dtypes(include=[np.number])
 
         if num_df.empty or len(num_df.columns) < 2:
@@ -294,7 +357,7 @@ class DatasetService:
     @staticmethod
     def get_distribution(dataset_id: str, column: str, user: User, db: Session) -> Dict[str, Any]:
         dataset = DatasetService.get_dataset(dataset_id, user, db)
-        df = DatasetService.load_dataframe(dataset)
+        df = DatasetService.load_dataframe(dataset, copy=False)
 
         if column not in df.columns:
             raise HTTPException(status_code=400, detail=f"Column '{column}' does not exist in dataset.")
@@ -325,7 +388,7 @@ class DatasetService:
     @staticmethod
     def get_column_statistics(dataset_id: str, column: str, user: User, db: Session) -> Dict[str, Any]:
         dataset = DatasetService.get_dataset(dataset_id, user, db)
-        df = DatasetService.load_dataframe(dataset)
+        df = DatasetService.load_dataframe(dataset, copy=False)
 
         if column not in df.columns:
             raise HTTPException(status_code=400, detail=f"Column '{column}' does not exist in dataset.")

@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Loader2 } from 'lucide-react';
 import datasetService from '../../services/datasetService';
 
+const corrCache = new Map();
+
 export const CorrelationHeatmap = ({ datasetId = null, columns = [] }) => {
   const [backendCorr, setBackendCorr] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -9,13 +11,21 @@ export const CorrelationHeatmap = ({ datasetId = null, columns = [] }) => {
 
   useEffect(() => {
     if (!datasetId) return;
+    const cached = corrCache.get(datasetId);
+    if (cached) {
+      setBackendCorr(cached);
+      setIsLoading(false);
+      return;
+    }
     let cancelled = false;
     setIsLoading(true);
     datasetService
       .getDatasetCorrelation(datasetId)
       .then((res) => {
         if (!cancelled && Array.isArray(res?.columns) && Array.isArray(res?.matrix)) {
-          setBackendCorr({ columns: res.columns, matrix: res.matrix });
+          const payload = { columns: res.columns, matrix: res.matrix };
+          corrCache.set(datasetId, payload);
+          setBackendCorr(payload);
         }
       })
       .catch(() => {

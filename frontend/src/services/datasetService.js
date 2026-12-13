@@ -95,7 +95,7 @@ export const datasetService = {
   // Get 25-per-page paginated, searchable, sortable rows up to maxRows (or all rows)
   getDatasetRows: async (
     datasetId,
-    { page = 1, pageSize = 25, maxRows = 100, showAll = false, search = '', sortBy = '', sortOrder = 'asc' } = {}
+    { page = 1, pageSize = 25, maxRows = 100, showAll = false, search = '', sortBy = '', sortOrder = 'asc', signal } = {}
   ) => {
     const params = new URLSearchParams({
       page: String(page),
@@ -111,7 +111,10 @@ export const datasetService = {
       params.set('sort_by', sortBy);
       params.set('sort_order', sortOrder);
     }
-    return await api.get(`/datasets/${datasetId}/rows?${params.toString()}`, { timeout: 120000 });
+    return await api.get(`/datasets/${datasetId}/rows?${params.toString()}`, {
+      timeout: 120000,
+      ...(signal ? { signal } : {}),
+    });
   },
 
   // Get comprehensive dataset statistics

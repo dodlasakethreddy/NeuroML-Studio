@@ -17,6 +17,17 @@ import datasetService from '../../services/datasetService';
 import Badge from '../common/Badge';
 
 const ROWS_PER_PAGE = 25;
+const rowsResponseCache = new Map();
+const MAX_CACHED_ROW_QUERIES = 40;
+
+const setCachedRowsResponse = (key, payload) => {
+  if (rowsResponseCache.has(key)) rowsResponseCache.delete(key);
+  rowsResponseCache.set(key, payload);
+  if (rowsResponseCache.size > MAX_CACHED_ROW_QUERIES) {
+    const oldest = rowsResponseCache.keys().next().value;
+    rowsResponseCache.delete(oldest);
+  }
+};
 
 const getPageNumbers = (currentPage, totalPages) => {
   if (totalPages <= 7) {
@@ -41,15 +52,19 @@ export const FullDatasetTable = ({
   columnsMeta = [],
   fallbackRows = [],
 }) => {
-  const [page, setPage] = useState(1);
-  const [maxRows, setMaxRows] = useState(100);
+  const [query, setQuery] = useState({
+    datasetId,
+    page: 1,
+    maxRows: 100,
+    showAll: false,
+    search: '',
+    sortBy: '',
+    sortOrder: 'asc',
+  });
   const [customRowInput, setCustomRowInput] = useState('100');
-  const [showAll, setShowAll] = useState(false);
   const [searchInput, setSearchInput] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [sortBy, setSortBy] = useState('');
-  const [sortOrder, setSortOrder] = useState('asc');
   const [jumpPage, setJumpPage] = useState('');
+  const [retryToken, setRetryToken] = useState(0);
 
   const [rows, setRows] = useState([]);
   const [headers, setHeaders] = useState([]);
@@ -60,32 +75,66 @@ export const FullDatasetTable = ({
   const [isLoading, setIsLoading] = useState(true);
   const [isFallbackMode, setIsFallbackMode] = useState(false);
 
-  // Reset pagination when switching datasets
+  const page = query.datasetId === datasetId ? query.page : 1;
+  const maxRows = query.datasetId === datasetId ? query.maxRows : 100;
+  const showAll = query.datasetId === datasetId ? query.showAll : false;
+  const debouncedSearch = query.datasetId === datasetId ? query.search : '';
+  const sortBy = query.datasetId === datasetId ? query.sortBy : '';
+  const sortOrder = query.datasetId === datasetId ? query.sortOrder : 'asc';
+
+  // Reset pagination & stale counts atomically when switching datasets
   useEffect(() => {
-    setPage(1);
-    setMaxRows(100);
+    setQuery({
+      datasetId,
+      page: 1,
+      maxRows: 100,
+      showAll: false,
+      search: '',
+      sortBy: '',
+      sortOrder: 'asc',
+    });
     setCustomRowInput('100');
-    setShowAll(false);
     setSearchInput('');
-    setDebouncedSearch('');
-    setSortBy('');
-    setSortOrder('asc');
     setJumpPage('');
+    setRows([]);
+    setHeaders(columnsMeta.map((c) => c.name));
+    setTotalRows(totalRowsHint);
+    setTotalFiltered(totalRowsHint);
+    setTotalLoaded(Math.min(100, totalRowsHint || 100));
+    setTotalPages(Math.max(1, Math.ceil(Math.min(100, totalRowsHint || 100) / ROWS_PER_PAGE)));
     setIsFallbackMode(false);
-  }, [datasetId]);
+  }, [datasetId, totalRowsHint]);
 
   // Debounce search query
   useEffect(() => {
     const timer = setTimeout(() => {
-      setDebouncedSearch(searchInput);
-      setPage(1);
+      setQuery((prev) =>
+        prev.datasetId === datasetId && prev.search === searchInput
+          ? prev
+          : { ...prev, datasetId, search: searchInput, page: 1 }
+      );
     }, 300);
     return () => clearTimeout(timer);
-  }, [searchInput]);
+  }, [searchInput, datasetId]);
 
-  // Fetch paginated rows from backend
+  // Fetch paginated rows from backend with client cache & AbortController
   useEffect(() => {
     if (!datasetId) return;
+    const cacheKey = `${datasetId}|${page}|${maxRows}|${showAll}|${debouncedSearch}|${sortBy}|${sortOrder}`;
+    const cached = rowsResponseCache.get(cacheKey);
+    if (cached) {
+      setRows(Array.isArray(cached.rows) ? cached.rows : []);
+      setHeaders(Array.isArray(cached.headers) ? cached.headers : []);
+      setTotalRows(cached.total_rows ?? totalRowsHint);
+      setTotalFiltered(cached.total_filtered ?? 0);
+      setTotalLoaded(cached.total_loaded ?? cached.total_filtered ?? 0);
+      setTotalPages(cached.total_pages ?? 1);
+      setIsFallbackMode(false);
+      setIsLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
     let cancelled = false;
 
     const loadRows = async () => {
@@ -99,8 +148,10 @@ export const FullDatasetTable = ({
           search: debouncedSearch,
           sortBy,
           sortOrder,
+          signal: controller.signal,
         });
         if (cancelled) return;
+        setCachedRowsResponse(cacheKey, res);
         setRows(Array.isArray(res.rows) ? res.rows : []);
         setHeaders(Array.isArray(res.headers) ? res.headers : []);
         setTotalRows(res.total_rows ?? totalRowsHint);
@@ -108,8 +159,8 @@ export const FullDatasetTable = ({
         setTotalLoaded(res.total_loaded ?? res.total_filtered ?? 0);
         setTotalPages(res.total_pages ?? 1);
         setIsFallbackMode(false);
-      } catch {
-        if (cancelled) return;
+      } catch (err) {
+        if (cancelled || err?.name === 'CanceledError' || controller.signal.aborted) return;
         // Fallback to preview rows if backend /rows endpoint is unavailable
         const safeFallback = Array.isArray(fallbackRows) ? fallbackRows : [];
         const fallbackCols =
@@ -120,8 +171,8 @@ export const FullDatasetTable = ({
               : [];
         setRows(safeFallback.map((r, i) => ({ ...r, __row_index: i + 1 })));
         setHeaders(fallbackCols);
-        setTotalRows(safeFallback.length);
-        setTotalFiltered(safeFallback.length);
+        setTotalRows(totalRowsHint || safeFallback.length);
+        setTotalFiltered(totalRowsHint || safeFallback.length);
         setTotalLoaded(safeFallback.length);
         setTotalPages(1);
         setIsFallbackMode(true);
@@ -133,8 +184,9 @@ export const FullDatasetTable = ({
     loadRows();
     return () => {
       cancelled = true;
+      controller.abort();
     };
-  }, [datasetId, page, maxRows, showAll, debouncedSearch, sortBy, sortOrder]);
+  }, [datasetId, page, maxRows, showAll, debouncedSearch, sortBy, sortOrder, retryToken]);
 
   const colTypeMap = useMemo(() => {
     const map = new Map();
@@ -149,20 +201,24 @@ export const FullDatasetTable = ({
     return columnsMeta.map((c) => c.name);
   }, [headers, columnsMeta]);
 
+  const setPage = (next) => {
+    setQuery((prev) => {
+      const nextVal = typeof next === 'function' ? next(prev.page) : next;
+      return { ...prev, datasetId, page: nextVal };
+    });
+  };
+
   const handleSort = (colName) => {
     if (isFallbackMode) return;
-    setPage(1);
-    if (sortBy === colName) {
-      if (sortOrder === 'asc') {
-        setSortOrder('desc');
-      } else {
-        setSortBy('');
-        setSortOrder('asc');
+    setQuery((prev) => {
+      if (prev.sortBy === colName) {
+        if (prev.sortOrder === 'asc') {
+          return { ...prev, datasetId, page: 1, sortOrder: 'desc' };
+        }
+        return { ...prev, datasetId, page: 1, sortBy: '', sortOrder: 'asc' };
       }
-    } else {
-      setSortBy(colName);
-      setSortOrder('asc');
-    }
+      return { ...prev, datasetId, page: 1, sortBy: colName, sortOrder: 'asc' };
+    });
   };
 
   const handleJumpSubmit = (e) => {
@@ -179,21 +235,16 @@ export const FullDatasetTable = ({
     const parsed = Number(customRowInput);
     if (Number.isNaN(parsed) || parsed < 1) return;
     const clamped = Math.min(Math.floor(parsed), 50000);
-    setShowAll(false);
-    setPage(1);
-    setMaxRows(clamped);
+    setQuery((prev) => ({ ...prev, datasetId, showAll: false, page: 1, maxRows: clamped }));
     setCustomRowInput(String(clamped));
   };
 
   const handleToggleShowAll = () => {
     if (showAll) {
-      setShowAll(false);
-      setPage(1);
-      setMaxRows(100);
+      setQuery((prev) => ({ ...prev, datasetId, showAll: false, page: 1, maxRows: 100 }));
       setCustomRowInput('100');
     } else {
-      setShowAll(true);
-      setPage(1);
+      setQuery((prev) => ({ ...prev, datasetId, showAll: true, page: 1 }));
       setCustomRowInput(String(totalFiltered || totalRows || totalRowsHint));
     }
   };
@@ -288,9 +339,17 @@ export const FullDatasetTable = ({
       </div>
 
       {isFallbackMode && (
-        <div className="px-4 py-2 bg-amber-500/10 border-b border-amber-500/25 text-[11px] text-amber-300">
-          Showing cached preview rows for <strong>{datasetName}</strong>. Deploy the updated backend to browse all{' '}
-          {totalRowsHint.toLocaleString()} rows.
+        <div className="px-4 py-2 bg-amber-500/10 border-b border-amber-500/25 text-[11px] text-amber-300 flex items-center justify-between gap-2">
+          <span>
+            Backend row query timed out or failed for <strong>{datasetName}</strong>.
+          </span>
+          <button
+            type="button"
+            onClick={() => setRetryToken((t) => t + 1)}
+            className="px-2.5 py-1 rounded-md bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 font-semibold transition-colors"
+          >
+            Retry
+          </button>
         </div>
       )}
 

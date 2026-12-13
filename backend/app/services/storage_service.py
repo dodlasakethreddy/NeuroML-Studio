@@ -1,4 +1,5 @@
 import logging
+import threading
 from typing import Dict
 from urllib.parse import quote
 import httpx
@@ -12,6 +13,20 @@ class StorageService:
     """Client wrapper for Supabase Storage REST API using a private bucket."""
 
     REQUEST_TIMEOUT_SECONDS = 60.0
+    _client: httpx.Client | None = None
+    _client_lock = threading.Lock()
+
+    @classmethod
+    def _get_client(cls) -> httpx.Client:
+        """Reuse a persistent HTTP keep-alive connection pool across Supabase calls."""
+        if cls._client is None or cls._client.is_closed:
+            with cls._client_lock:
+                if cls._client is None or cls._client.is_closed:
+                    cls._client = httpx.Client(
+                        timeout=cls.REQUEST_TIMEOUT_SECONDS,
+                        limits=httpx.Limits(max_keepalive_connections=10, max_connections=20),
+                    )
+        return cls._client
 
     @staticmethod
     def _validate_config() -> tuple[str, str, str]:
@@ -69,8 +84,7 @@ class StorageService:
         )
 
         try:
-            with httpx.Client(timeout=cls.REQUEST_TIMEOUT_SECONDS) as client:
-                response = client.post(url, headers=headers, content=data)
+            response = cls._get_client().post(url, headers=headers, content=data)
         except httpx.HTTPError as exc:
             logger.error(f"Supabase upload network error for '{object_path}': {exc}")
             raise HTTPException(
@@ -104,8 +118,7 @@ class StorageService:
         headers = cls._build_headers(secret_key)
 
         try:
-            with httpx.Client(timeout=cls.REQUEST_TIMEOUT_SECONDS) as client:
-                response = client.get(url, headers=headers)
+            response = cls._get_client().get(url, headers=headers)
         except httpx.HTTPError as exc:
             logger.error(f"Supabase download network error for '{object_path}': {exc}")
             raise HTTPException(
@@ -150,8 +163,7 @@ class StorageService:
         for start in range(0, len(cleaned_paths), batch_size):
             batch = cleaned_paths[start : start + batch_size]
             try:
-                with httpx.Client(timeout=cls.REQUEST_TIMEOUT_SECONDS) as client:
-                    response = client.request("DELETE", url, headers=headers, json={"prefixes": batch})
+                response = cls._get_client().request("DELETE", url, headers=headers, json={"prefixes": batch})
             except httpx.HTTPError as exc:
                 logger.error(f"Supabase delete network error for {len(batch)} objects: {exc}")
                 if ignore_errors:

@@ -17,6 +17,8 @@ import {
 import { BarChart3, Loader2 } from 'lucide-react';
 import datasetService from '../../services/datasetService';
 
+const distCache = new Map();
+
 export const DistributionChart = ({
   datasetId = null,
   columns = [],
@@ -40,15 +42,23 @@ export const DistributionChart = ({
     }
   }, [datasetId, columns]);
 
-  // Fetch full-dataset distribution from backend when available
+  // Fetch full-dataset distribution from backend when available (with client cache)
   useEffect(() => {
     if (!datasetId || !selectedColumn || chartMode === 'scatter') return;
+    const cacheKey = `${datasetId}|${selectedColumn}`;
+    const cached = distCache.get(cacheKey);
+    if (cached) {
+      setBackendDist(cached);
+      setIsLoadingDist(false);
+      return;
+    }
     let cancelled = false;
     setIsLoadingDist(true);
     datasetService
       .getDatasetDistribution(datasetId, selectedColumn)
       .then((res) => {
         if (!cancelled && Array.isArray(res?.distribution)) {
+          distCache.set(cacheKey, res.distribution);
           setBackendDist(res.distribution);
         }
       })

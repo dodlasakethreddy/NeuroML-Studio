@@ -30,6 +30,9 @@ import DistributionChart from '../components/charts/DistributionChart';
 import Button from '../components/common/Button';
 import Badge from '../components/common/Badge';
 
+const statsCache = new Map();
+const previewCache = new Map();
+
 const formatStatNum = (val) => {
   if (val === null || val === undefined || val === '-' || Number.isNaN(Number(val))) return '—';
   const num = Number(val);
@@ -49,38 +52,67 @@ export const DataExplorer = () => {
   useEffect(() => {
     if (!selectedDataset?.id) return;
     let cancelled = false;
+    const id = selectedDataset.id;
 
-    if (selectedDataset.previewRows && selectedDataset.previewRows.length > 0) {
-      setLivePreview(selectedDataset.previewRows);
+    const cachedStats = statsCache.get(id);
+    if (cachedStats) {
+      setBackendStats(cachedStats);
+      setIsLoadingStats(false);
     } else {
+      setBackendStats(null);
+      setIsLoadingStats(true);
       datasetService
-        .getDatasetPreview(selectedDataset.id)
+        .getDatasetStatistics(id)
         .then((res) => {
-          if (!cancelled && res?.preview_rows) {
-            setLivePreview(res.preview_rows);
+          if (!cancelled && res) {
+            statsCache.set(id, res);
+            setBackendStats(res);
           }
         })
-        .catch(() => {});
+        .catch(() => {
+          if (!cancelled) setBackendStats(null);
+        })
+        .finally(() => {
+          if (!cancelled) setIsLoadingStats(false);
+        });
     }
-
-    setBackendStats(null);
-    setIsLoadingStats(true);
-    datasetService
-      .getDatasetStatistics(selectedDataset.id)
-      .then((res) => {
-        if (!cancelled && res) setBackendStats(res);
-      })
-      .catch(() => {
-        if (!cancelled) setBackendStats(null);
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoadingStats(false);
-      });
 
     return () => {
       cancelled = true;
     };
   }, [selectedDataset?.id]);
+
+  useEffect(() => {
+    if (!selectedDataset?.id) return;
+    let cancelled = false;
+    const id = selectedDataset.id;
+
+    const existingPreview =
+      selectedDataset.previewRows?.length > 0
+        ? selectedDataset.previewRows
+        : previewCache.get(id);
+
+    if (existingPreview) {
+      setLivePreview(existingPreview);
+    } else {
+      setLivePreview([]);
+      if (activeTab === 'viz') {
+        datasetService
+          .getDatasetPreview(id)
+          .then((res) => {
+            if (!cancelled && res?.preview_rows) {
+              previewCache.set(id, res.preview_rows);
+              setLivePreview(res.preview_rows);
+            }
+          })
+          .catch(() => {});
+      }
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedDataset?.id, activeTab]);
 
   if (!selectedDataset) {
     return (
