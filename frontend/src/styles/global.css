@@ -332,6 +332,10 @@ html.light .bg-rose-500\/10,
 html.light .bg-rose-500\/15 {
   background-color: #FFF1F2 !important;
 }
+html.light .bg-cyan-500\/10,
+html.light .bg-cyan-500\/15 {
+  background-color: #ECFEFF !important;
+}
 html.light .bg-slate-800 {
   background-color: #E2E8F0 !important;
 }
@@ -382,6 +386,11 @@ html.light .border-rose-500\/30 {
 html.light .border-blue-500\/30,
 html.light .border-blue-500\/40 {
   border-color: #BFDBFE !important;
+}
+html.light .border-cyan-500\/20,
+html.light .border-cyan-500\/25,
+html.light .border-cyan-500\/30 {
+  border-color: #A5F3FC !important;
 }
 
 /* Typography Contrast */
