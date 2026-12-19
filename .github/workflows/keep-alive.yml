@@ -1,0 +1,21 @@
+name: Keep Render Backend Awake
+
+on:
+  schedule:
+    # Ping every 10 minutes to prevent Render free-tier 15-minute idle spin-down
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping-health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping FastAPI /health endpoint
+        env:
+          HEALTH_URL: ${{ vars.BACKEND_HEALTH_URL || 'https://neuroml-studio-backend.onrender.com/health' }}
+        run: |
+          echo "Pinging $HEALTH_URL"
+          curl -fsS --max-time 60 --retry 2 --retry-delay 5 "$HEALTH_URL"
+          echo ""
+          echo "Backend is awake."
