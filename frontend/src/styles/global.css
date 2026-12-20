@@ -521,11 +521,24 @@ html.light .hero-dark-banner .border-\[\#1F2A44\] {
   border-color: #1F2A44 !important;
 }
 html.light .hero-dark-banner .text-purple-400,
-html.light .hero-dark-banner .text-purple-300 {
-  color: #C084FC !important;
+html.light .hero-dark-banner .text-purple-300,
+html.light .hero-dark-banner .text-purple-200 {
+  color: #C4B5FD !important;
+}
+html.light .hero-dark-banner .text-emerald-300,
+html.light .hero-dark-banner .text-emerald-400 {
+  color: #6EE7B7 !important;
 }
 html.light .hero-dark-banner .text-slate-400 {
   color: #94A3B8 !important;
+}
+html.light .hero-dark-banner .bg-purple-500\/20,
+html.light .hero-dark-banner .bg-purple-500\/15 {
+  background-color: rgba(139, 92, 246, 0.2) !important;
+}
+html.light .hero-dark-banner .border-purple-400\/30,
+html.light .hero-dark-banner .border-purple-400\/25 {
+  border-color: rgba(167, 139, 250, 0.35) !important;
 }
 html.light .hero-dark-banner .bg-\[\#0D1323\]\/85 {
   background-color: rgba(13, 19, 35, 0.85) !important;
