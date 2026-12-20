@@ -69,11 +69,11 @@ export const SplitAuthShell = ({
             backgroundImage: `
               linear-gradient(
                 165deg,
-                rgba(11, 16, 32, 0.82) 0%,
-                rgba(19, 27, 46, 0.86) 45%,
-                rgba(9, 14, 26, 0.96) 100%
+                rgba(9, 14, 26, 0.55) 0%,
+                rgba(19, 27, 46, 0.62) 48%,
+                rgba(9, 14, 26, 0.88) 100%
               ),
-              url('https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1600&q=90')
+              url('/images/auth-hero-bg.jpg')
             `,
           }}
         >
