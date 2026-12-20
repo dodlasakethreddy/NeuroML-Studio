@@ -146,9 +146,9 @@ export const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
                         end={item.path === '/'}
                         onClick={handleNavClick}
                         className={({ isActive }) =>
-                          `relative flex items-center gap-3 px-3 py-2 rounded-xl text-[13px] font-medium transition-all group ${
+                          `relative flex items-center gap-3 pl-4 pr-3 py-2 rounded-xl text-[13px] font-medium transition-all group ${
                             isActive
-                              ? 'bg-gradient-to-r from-purple-600/20 via-purple-600/10 to-transparent text-white border border-purple-500/35 font-semibold shadow-sm'
+                              ? 'sidebar-nav-active bg-gradient-to-r from-purple-600/25 via-purple-600/15 to-indigo-600/15 text-white border border-purple-500/40 font-semibold shadow-sm'
                               : 'text-slate-400 hover:text-slate-100 hover:bg-[#131B2E]/80 border border-transparent'
                           }`
                         }
@@ -156,12 +156,12 @@ export const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
                         {({ isActive }) => (
                           <>
                             {isActive && (
-                              <span className="absolute left-0 top-1/2 -translate-y-1/2 h-4 w-1 rounded-r-full bg-purple-400" />
+                              <span className="sidebar-nav-bar absolute left-1.5 top-1/2 -translate-y-1/2 h-4 w-1 rounded-full bg-purple-400" />
                             )}
                             <Icon
                               className={`w-4 h-4 shrink-0 transition-colors ${
                                 isActive
-                                  ? 'text-purple-400'
+                                  ? 'sidebar-nav-icon text-purple-400'
                                   : 'text-slate-500 group-hover:text-slate-300'
                               }`}
                             />
@@ -170,7 +170,7 @@ export const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
                               <span
                                 className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold ${
                                   isActive
-                                    ? 'bg-purple-500/25 text-purple-200 border border-purple-500/30'
+                                    ? 'sidebar-nav-badge bg-purple-500/25 text-purple-200 border border-purple-500/35'
                                     : 'bg-[#131B2E] text-slate-400 border border-[#1F2A44]'
                                 }`}
                               >
