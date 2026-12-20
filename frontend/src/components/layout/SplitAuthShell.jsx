@@ -148,29 +148,7 @@ export const SplitAuthShell = ({
         }`}
       />
 
-      {/* Top-right Theme Toggle */}
-      <button
-        type="button"
-        onClick={toggleTheme}
-        title={isDark ? 'Switch to White Theme' : 'Switch to Dark Studio'}
-        className={`fixed top-4 right-4 z-40 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold shadow-sm transition-all ${
-          isDark
-            ? 'bg-[#131B2E] border-[#27334A] hover:border-purple-500/40 text-slate-200'
-            : 'bg-white/90 backdrop-blur-md border-slate-200/80 hover:border-purple-300 text-slate-700'
-        }`}
-      >
-        {isDark ? (
-          <>
-            <Sun className="w-4 h-4 text-amber-400" />
-            <span className="hidden sm:inline">White Theme</span>
-          </>
-        ) : (
-          <>
-            <Moon className="w-4 h-4 text-purple-600" />
-            <span className="hidden sm:inline">Dark Studio</span>
-          </>
-        )}
-      </button>
+      {/* Main Full-Viewport Split Layout */}
 
       {/* LEFT FULL-HEIGHT SHOWCASE PANEL (Desktop) */}
       <div className="hidden lg:flex lg:col-span-7 p-4 min-h-screen relative z-10">
@@ -182,7 +160,7 @@ export const SplitAuthShell = ({
           }`}
             style={{
               backgroundImage: isDark
-                ? `linear-gradient(165deg, rgba(9, 14, 26, 0.56) 0%, rgba(19, 27, 46, 0.64) 48%, rgba(9, 14, 26, 0.88) 100%), url('/images/auth-hero-bg.jpg')`
+                ? `linear-gradient(125deg, rgba(9, 14, 26, 0.88) 0%, rgba(19, 27, 46, 0.68) 50%, rgba(9, 14, 26, 0.84) 100%), url('/images/auth-hero-bg.jpg')`
                 : `linear-gradient(108deg, rgba(255, 255, 255, 0.94) 0%, rgba(248, 246, 255, 0.82) 48%, rgba(255, 255, 255, 0.08) 100%), url('/images/auth-hero-brain-light.jpg')`,
             }}
           >
@@ -243,7 +221,7 @@ export const SplitAuthShell = ({
                 <span
                   className={
                     isDark
-                      ? 'text-purple-300'
+                      ? 'bg-gradient-to-r from-purple-300 via-violet-300 to-sky-300 bg-clip-text text-transparent'
                       : 'bg-gradient-to-r from-purple-600 via-violet-600 to-indigo-600 bg-clip-text text-transparent'
                   }
                 >
@@ -342,20 +320,6 @@ export const SplitAuthShell = ({
                 : 'bg-white/95 backdrop-blur-xl border-white shadow-[0_24px_60px_-15px_rgba(79,70,229,0.18)]'
             }`}
           >
-            {/* Subtle decorative dot matrix in top-right */}
-            <div
-              className={`pointer-events-none absolute top-5 right-6 grid grid-cols-5 gap-1.5 ${
-                isDark ? 'opacity-20' : 'opacity-35'
-              }`}
-            >
-              {Array.from({ length: 15 }).map((_, i) => (
-                <span
-                  key={i}
-                  className={`w-1 h-1 rounded-full ${isDark ? 'bg-purple-300' : 'bg-purple-300'}`}
-                />
-              ))}
-            </div>
-
             {/* Mobile Brand Header */}
             <Link to="/" className="flex lg:hidden items-center gap-2.5 mb-5">
               <BrandLogo size={32} />
@@ -368,16 +332,41 @@ export const SplitAuthShell = ({
               </span>
             </Link>
 
-            {/* Form Heading */}
+            {/* Form Heading + Integrated Theme Switcher */}
             <div className="mb-6">
-              <div
-                className={`w-11 h-11 rounded-2xl flex items-center justify-center mb-4 border ${
-                  isDark
-                    ? 'bg-purple-500/15 border-purple-500/30 text-purple-300'
-                    : 'bg-purple-100/80 border-purple-200 text-purple-600 shadow-sm'
-                }`}
-              >
-                <BadgeIcon size={19} />
+              <div className="flex items-center justify-between gap-3 mb-4">
+                <div
+                  className={`w-11 h-11 rounded-2xl flex items-center justify-center border ${
+                    isDark
+                      ? 'bg-purple-500/15 border-purple-500/30 text-purple-300'
+                      : 'bg-purple-100/80 border-purple-200 text-purple-600 shadow-sm'
+                  }`}
+                >
+                  <BadgeIcon size={19} />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  title={isDark ? 'Switch to White Theme' : 'Switch to Dark Studio'}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold transition-all ${
+                    isDark
+                      ? 'bg-[#0D1323] border-[#27334A] hover:border-purple-400/50 text-slate-200'
+                      : 'bg-slate-50 border-slate-200 hover:border-purple-300 hover:bg-purple-50/70 text-slate-700 shadow-sm'
+                  }`}
+                >
+                  {isDark ? (
+                    <>
+                      <Sun className="w-3.5 h-3.5 text-amber-400" />
+                      <span>White Theme</span>
+                    </>
+                  ) : (
+                    <>
+                      <Moon className="w-3.5 h-3.5 text-purple-600" />
+                      <span>Dark Theme</span>
+                    </>
+                  )}
+                </button>
               </div>
 
               <h2
