@@ -10,6 +10,7 @@ class TrainedModelResponse(BaseModel):
     target_column: str
     dataset_id: str
     dataset_name: Optional[str] = None
+    training_job_id: Optional[str] = None
     feature_columns: List[str]
     metrics: Dict[str, Any]
     created_at: datetime

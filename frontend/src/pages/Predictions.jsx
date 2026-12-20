@@ -13,6 +13,9 @@ import {
   CheckCircle2,
   X,
   Trash2,
+  Code2,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { useDataset } from '../context/DatasetContext';
 import predictionService from '../services/predictionService';
@@ -41,6 +44,8 @@ export const Predictions = () => {
   const [mode, setMode] = useState('single'); // 'single' | 'batch'
   const [isPredicting, setIsPredicting] = useState(false);
   const [latestPrediction, setLatestPrediction] = useState(predictions[0] || null);
+  const [snippetTab, setSnippetTab] = useState('curl'); // 'curl' | 'python'
+  const [copiedSnippet, setCopiedSnippet] = useState(false);
 
   // Batch CSV state
   const [batchFile, setBatchFile] = useState(null);
@@ -69,6 +74,44 @@ export const Predictions = () => {
   const activeModel = selectedModel || rankedModels[0];
   const activeDataset =
     datasets.find((d) => d.id === activeModel?.datasetId) || selectedDataset;
+
+  const apiBaseUrl =
+    import.meta.env.VITE_API_BASE_URL || 'https://neuroml-studio-backend.onrender.com';
+
+  const samplePayloadObj = useMemo(() => {
+    const firstRow = activeDataset?.previewRows?.[0] || {};
+    const inputs = {};
+    (activeModel?.features || []).forEach((feat) => {
+      const val = firstRow[feat];
+      inputs[feat] = val !== undefined && val !== null && val !== '' ? val : 0;
+    });
+    return { inputs };
+  }, [activeModel?.features, activeDataset?.previewRows]);
+
+  const apiSnippet = useMemo(() => {
+    const endpoint = `${apiBaseUrl}/api/predictions/${activeModel?.id}`;
+    const jsonPretty = JSON.stringify(samplePayloadObj, null, 2);
+    if (snippetTab === 'python') {
+      return `import requests
+
+url = "${endpoint}"
+headers = {"Authorization": "Bearer <YOUR_JWT_TOKEN>"}
+payload = ${jsonPretty}
+
+resp = requests.post(url, json=payload, headers=headers, timeout=30)
+print(resp.json())`;
+    }
+    return `curl -X POST "${endpoint}" \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer <YOUR_JWT_TOKEN>" \\
+  -d '${JSON.stringify(samplePayloadObj)}'`;
+  }, [apiBaseUrl, activeModel?.id, samplePayloadObj, snippetTab]);
+
+  const handleCopySnippet = () => {
+    navigator.clipboard?.writeText(apiSnippet);
+    setCopiedSnippet(true);
+    setTimeout(() => setCopiedSnippet(false), 1800);
+  };
 
   const handlePredictSubmit = async (formData) => {
     setIsPredicting(true);
@@ -228,6 +271,58 @@ export const Predictions = () => {
               onPredict={handlePredictSubmit}
               isLoading={isPredicting}
             />
+
+            {/* Live API Integration Snippet */}
+            <div className="mt-2 pt-4 border-t border-[#27334A] flex flex-col gap-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Code2 className="w-4 h-4 text-purple-400" />
+                  <span className="text-xs font-bold text-white">Live API Integration Snippet</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1 bg-[#0D1323] p-0.5 rounded-lg border border-[#1F2A44] text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => setSnippetTab('curl')}
+                      className={`px-2.5 py-1 rounded-md font-semibold transition-colors ${
+                        snippetTab === 'curl' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      cURL
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSnippetTab('python')}
+                      className={`px-2.5 py-1 rounded-md font-semibold transition-colors ${
+                        snippetTab === 'python' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      Python
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleCopySnippet}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0D1323] hover:bg-[#18223B] border border-[#27334A] text-[11px] font-semibold text-slate-300 transition-colors"
+                  >
+                    {copiedSnippet ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                        <span className="text-emerald-400">Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+              <pre className="p-3.5 rounded-xl bg-[#090E1A] border border-[#1F2A44] text-[11px] font-mono text-slate-200 overflow-x-auto leading-relaxed">
+                {apiSnippet}
+              </pre>
+            </div>
           </div>
 
           {/* Right Col: Prediction Result Showcase */}

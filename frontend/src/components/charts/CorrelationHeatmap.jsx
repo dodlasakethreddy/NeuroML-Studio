@@ -53,7 +53,7 @@ export const CorrelationHeatmap = ({ datasetId = null, columns = [] }) => {
       };
     }
 
-    const fallbackCols = numericCols.length >= 2 ? numericCols : ['Feature 1', 'Feature 2', 'Feature 3'];
+    const fallbackCols = numericCols.length >= 2 ? numericCols : [];
     const n = fallbackCols.length;
     const mat = [];
     for (let i = 0; i < n; i++) {
@@ -91,6 +91,13 @@ export const CorrelationHeatmap = ({ datasetId = null, columns = [] }) => {
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-[#27334A] bg-[#10172A]/40 p-3">
+        {displayCols.length < 2 ? (
+          <div className="py-10 text-center text-xs text-slate-400">
+            {isLoading
+              ? 'Computing Pearson correlation matrix...'
+              : 'Correlation heatmap requires at least 2 numeric columns in the active dataset.'}
+          </div>
+        ) : (
         <table className="border-collapse text-xs">
           <thead>
             <tr>
@@ -135,6 +142,7 @@ export const CorrelationHeatmap = ({ datasetId = null, columns = [] }) => {
             ))}
           </tbody>
         </table>
+        )}
       </div>
 
       <div className="bg-[#10172A] border border-[#27334A] px-3.5 py-2.5 rounded-xl text-xs text-slate-300 flex items-center justify-between">

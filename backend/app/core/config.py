@@ -62,6 +62,14 @@ class Settings:
     )
 
     @property
+    def is_https_frontend(self) -> bool:
+        return self.FRONTEND_URL.strip().lower().startswith("https://")
+
+    @property
+    def has_default_secret(self) -> bool:
+        return self.SECRET_KEY == "neuroml_production_jwt_secret_key_change_in_prod"
+
+    @property
     def cors_origins(self) -> List[str]:
         origins = [
             self.FRONTEND_URL.strip().rstrip("/"),

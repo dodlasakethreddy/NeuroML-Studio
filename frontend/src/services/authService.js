@@ -16,6 +16,15 @@ export const authService = {
     return await api.get('/auth/me');
   },
 
+  // Update persisted user profile (display_name, role, avatar_url)
+  updateProfile: async ({ name, role, avatar }) => {
+    return await api.patch('/auth/me', {
+      display_name: name,
+      role,
+      avatar_url: avatar,
+    });
+  },
+
   // Logout (clears HTTP-only cookie on server)
   logout: async () => {
     return await api.post('/auth/logout');

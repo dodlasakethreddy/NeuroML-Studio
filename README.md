@@ -1,160 +1,100 @@
-# NeuroML Studio – Modern AI/ML Model Training Platform
+# NeuroML Studio — Cloud AutoML, Explainable ML & Inference Platform
 
-**NeuroML Studio** is an enterprise-grade SaaS web application for data scientists, machine learning engineers, and researchers to explore tabular datasets, execute preprocessing pipelines, benchmark multiple supervised machine learning algorithms, and perform real-time model inferences through an intuitive, dark-themed dashboard.
+**NeuroML Studio** is a multi-tenant, full-stack machine learning SaaS workbench built with **React 18, Vite, Tailwind CSS, Recharts, FastAPI, Scikit-Learn, XGBoost, Neon Serverless PostgreSQL, and Supabase Private Storage**. It unifies tabular CSV ingestion, exploratory data analysis (EDA), leakage-free preprocessing, 17-algorithm AutoML benchmarking, Explainable AI (XAI), and real-time single-row or 50,000-row batch predictions inside a dual-theme (**Dark Studio** & **White Theme**) web workspace.
 
-![NeuroML Studio](https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200&auto=format&fit=crop&q=80)
-
----
-
-## 🌟 Key Features
-
-### 1. 📊 Interactive Analytics Dashboard
-- **Executive Metric Cards**: Total Datasets, Models Trained, Real-time Predictions Made, Best Model Accuracy.
-- **Model Performance Bar Chart**: Visually compares cross-validation scores across algorithms (Random Forest, SVM, KNN, Logistic Regression).
-- **Recent Activity Feed**: Real-time audit trail of uploads, training runs, and inference queries.
-- **Recent Datasets Overview**: Quick access to dataset schemas and ready-status badges.
-- **Quick Action Triggers**: Instant shortcuts to upload datasets, trigger model training, or run inference.
-
-### 2. 📂 CSV Dataset Upload & Schema Profiling
-- **Drag & Drop CSV Upload Zone**: Native drag-and-drop file uploader with validation (UTF-8 format, file size bounds).
-- **One-Click Realistic Sample Datasets**:
-  - *Employee Attrition (IBM HR Analytics)*: 1,470 rows, 35 columns (Classification: Attrition).
-  - *Student Academic Performance*: 1,000 rows, 8 columns (Classification: Grade).
-  - *Heart Disease Diagnostics*: 303 rows, 14 columns (Classification: Risk Outcome).
-  - *California Housing Prices*: 20,640 rows, 9 columns (Regression: Median House Value).
-- **Instant Preview**: Displays first 10 rows with detected column types (Numerical vs. Categorical), unique counts, and missing values.
-
-### 3. 🔍 Exploratory Data Analysis (EDA) & Data Explorer
-- **Overview Tab**: Dataset profile, schema breakdowns, and memory usage.
-- **Interactive Table View**: Client-side search, multi-column sorting, pagination, and row inspection.
-- **Descriptive Statistics**: Matrix containing count, mean, standard deviation, minimum, 25%, 50% (median), 75%, and maximum values for numeric features.
-- **Visualizations**:
-  - *Histograms & Frequency Bars*: Feature frequency distributions.
-  - *2D Scatter Plots*: Bivariate correlation between any two selected features.
-  - *Pearson Correlation Heatmap Matrix*: Color-coded correlation coefficients from -1.0 to +1.0.
-  - *Pie Charts*: Class balance and category proportions.
-
-### 4. ⚙️ Data Preprocessing Pipeline Builder
-- **Missing Value Imputation**: Mean, Median, Mode, Drop missing rows, or constant replacement.
-- **Duplicate Removal**: Automated deduplication with status counters.
-- **Categorical Feature Encoding**: One-Hot Encoding (binary dummies) and Label Encoding (ordinal integers).
-- **Feature Scaling**: StandardScaler (Z-Score normalization), MinMaxScaler [0, 1], and RobustScaler (IQR).
-- **Train/Test Partitioning**: Adjustable slider (80/20, 70/30, 75/25 splits).
-- **Live Recipe Summary**: Live audit of transformation steps before applying to training.
-
-### 5. 🤖 Multi-Algorithm Model Training Studio
-- **Problem Types**: Classification and Regression.
-- **Dynamic Target Selection**: Dropdown to designate dependent target variable.
-- **Feature Selection**: Multiselect list with search, select-all, and deselect-all capabilities.
-- **Supported Classification Algorithms**:
-  - Random Forest Classifier (Ensemble)
-  - XGBoost (Extreme Gradient Boosting)
-  - Gradient Boosting Classifier
-  - Support Vector Machine (SVM)
-  - Logistic Regression (Linear)
-  - K-Nearest Neighbors (KNN)
-  - Decision Tree Classifier
-  - Naive Bayes (Probabilistic)
-- **Supported Regression Algorithms**:
-  - Random Forest Regressor
-  - Gradient Boosting Regressor
-  - Linear Regression (OLS)
-  - Ridge Regression (L2 Regularization)
-  - Lasso Regression (L1 Regularization)
-  - Decision Tree Regressor
-  - Support Vector Regressor (SVR)
-  - Polynomial Regression
-- **Hyperparameter Customization**: Tune `n_estimators`, `max_depth`, `learning_rate`, `C`, `n_neighbors`, etc.
-- **Real-Time Training Terminal**: Live progress bar, step-by-step checklist, and animated console log window.
-
-### 6. 🏆 Model Comparison & Metrics Leaderboard
-- **Classification Evaluation**: Accuracy, Precision, Recall, F1 Score, and 2x2 Interactive Confusion Matrix.
-- **Regression Evaluation**: R² Score, Mean Absolute Error (MAE), Mean Squared Error (MSE), and Root Mean Squared Error (RMSE).
-- **Head-to-Head Comparison Chart**: Visual metric bars and convergence curves.
-- **Best-Performing Model Callout**: Highlights best algorithm with direct "Use for Prediction" trigger.
-
-### 7. 🔮 Real-Time Inference & Prediction Studio
-- **Dynamic Feature Inputs**: Generates input fields matching the selected model's training features.
-- **Sample Data Auto-Fill**: One-click test button to populate inputs with representative values.
-- **Inference Results Card**: Clear output classification/value, confidence gauge, class probability distributions, and latency timer.
-- **Prediction History Log**: Audit table of past inferences with JSON export capability.
-
-### 8. 📦 Model Registry & Training History
-- **Saved Models**: Inspect hyperparameters, model metrics, download weights stub, or delete models.
-- **Training History**: Historical run logs with elapsed time, cross-validation metrics, and status badges.
+![System Architecture](docs/assets/diag_01_system_architecture.png)
 
 ---
 
-## 💻 Tech Stack
+## Core Capabilities
 
-- **Framework**: React.js (v18.3.1)
-- **Bundler & Tooling**: Vite
-- **Styling**: Tailwind CSS with custom Dark SaaS Design System
-- **Routing**: React Router DOM (v6)
-- **Charts & Visualizations**: Recharts
-- **Icons**: Lucide React
-- **HTTP Client**: Axios
-- **State Management**: React Context API (`AuthContext`, `DatasetContext`)
+### 1. Multi-Tenant Auth & Cloud Persistence
+- **PyJWT (`HS256`) + bcrypt (12 salt rounds)**: Stateless JWT Bearer authentication with HTTP-only `access_token` cookie support (`SameSite`/`Secure` auto-tuned for HTTPS).
+- **Strict Tenant Isolation**: Every PostgreSQL query scopes strictly by `user_id == current_user.id`, and Supabase Private Storage objects isolate under `datasets/user_{id}/`, `trained_models/user_{id}/`, `training_jobs/user_{id}/`, and `batch_predictions/user_{id}/`.
+- **Workspace Lifecycle**: Persisted user profiles (`PATCH /api/auth/me`), one-click cloud workspace clearing (`DELETE /api/auth/workspace`), and permanent account + blob deletion (`DELETE /api/auth/me`).
 
----
+### 2. CSV Ingestion, Starter Datasets & Data Explorer
+- **CSV Upload & Starter Data**: Drag-and-drop CSV upload up to `50 MB` (`POST /api/datasets/upload`) plus **1-Click Starter Datasets** (`starter_credit_fraud_300.csv`, `starter_employee_attrition_250.csv`, `starter_smart_housing_250.csv`) for instant testing.
+- **Data Explorer (`/data-explorer`)**:
+  - **Overview**: Schema breakdown (Numeric vs. Categorical, missing counts, unique counts, memory footprint).
+  - **Table View**: Server-paginated (`25` rows/page default, up to `50,000` rows), searchable, sortable table with custom row-load caps, `Show All`, client-side query caching, and backend LRU DataFrame caching.
+  - **Descriptive Statistics**: Full `count`, `mean`, `std`, `min`, quartiles, `max`, and dominant categories.
+  - **Visualizations**: Adaptive 10-bin histograms / top-15 category bar charts (`/distribution`) and top-15 Pearson correlation heatmaps (`/correlation`).
 
-## 🎨 Design System Specifications
+### 3. Leakage-Free Preprocessing & 17-Algorithm AutoML
+- **Preprocessing Builder (`/preprocessing`)**: Non-mutating `ColumnTransformer` dry-fit returning a 10-row preview while persisting the recipe (`missing_values`, `remove_duplicates`, `encoding`, `scaling`, `test_size`) per dataset for train-time execution strictly on `X_train`.
+- **8 Classification Algorithms**: Logistic Regression, KNN, Decision Tree, Random Forest, SVC (`3,500`-row scaling cap), Gaussian Naive Bayes, Gradient Boosting (early stopping), and XGBoost (`tree_method="hist"`).
+- **9 Regression Algorithms**: Linear Regression, Polynomial Regression (`Pipeline`), Ridge, Lasso, Decision Tree, Random Forest, SVR (`3,500`-row cap), Gradient Boosting, and XGBoost.
+- **1-Click AutoML & XAI**: Evaluates all algorithms asynchronously via FastAPI `BackgroundTasks`, handles imbalanced classes (`class_weight="balanced"` / binary `scale_pos_weight`), archives the full benchmark leaderboard JSON to Supabase, persists the `#1` champion `.joblib` (`save_top_k=1`), and computes tree/linear/Permutation Importance (`n_repeats=5`, up to 300 test rows).
 
-| Element | Color Hex | Description |
-| :--- | :--- | :--- |
-| **Main Background** | `#0B1020` | Ultra-deep navy dashboard canvas |
-| **Sidebar Background** | `#10172A` | Slate dark navigation panel |
-| **Cards & Panels** | `#151E32` | Elevated container surface |
-| **Borders** | `#27334A` | Subtle structural dividers |
-| **Primary Accent** | `#8B5CF6` | Vibrant neon purple glow |
-| **Secondary Accent**| `#3B82F6` | Electric tech blue |
-| **Success Indicator**| `#22C55E` | Emerald green status & metrics |
-| **Primary Typography** | `#F8FAFC` | Crisp white headers |
-| **Secondary Text** | `#94A3B8` | Subdued slate labels |
-
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-- Node.js (v18.0.0 or higher recommended)
-- npm (v9.0.0 or higher)
-
-### Installation & Run
-
-1. **Navigate to the frontend directory**:
-   ```bash
-   cd NeuroML-Studio/frontend
-   ```
-
-2. **Install dependencies**:
-   ```bash
-   npm install
-   ```
-
-3. **Start the local Vite development server**:
-   ```bash
-   npm run dev
-   ```
-
-4. **Open in your browser**:
-   Navigate to `http://localhost:5173`
+### 4. Model Comparison, Registry & Live/Batch Inference
+- **Model Comparison (`/model-comparison`)**: Champion spotlight, validation charts, 2×2 Confusion Matrix or regression residuals, XAI driver bars, and full AutoML Run Benchmark leaderboard viewer.
+- **Saved Models (`/saved-models`)**: Default Table View & Grid View switcher, champion `#Best` badges, spec inspection modal, `.joblib` binary stream downloads, and cloud deletion.
+- **Inference Studio (`/predictions`)**: Dynamic single-row form (blank-field `NaN` auto-imputation, sample auto-fill, class probability bars, latency `ms`, copyable `cURL`/Python API snippets) + Bulk Batch CSV scoring (up to `25 MB` / `50,000` rows) persisted to Supabase and PostgreSQL history.
 
 ---
 
-## 🔌 Backend Integration (FastAPI)
+## Tech Stack
 
-NeuroML Studio comes pre-configured with a clean API service layer in `src/services/`.
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | React 18.3, Vite 5.4, React Router DOM 6.26, Tailwind CSS 3.4, Recharts 2.13, Axios, Lucide React |
+| **Backend API** | FastAPI, Uvicorn, Pydantic v2, PyJWT, Passlib / bcrypt, httpx (pooled keep-alive) |
+| **ML Engine** | Scikit-Learn, XGBoost, Pandas, NumPy, Joblib |
+| **Database & Storage** | Neon Serverless PostgreSQL (SQLAlchemy 2.0 + Alembic), Supabase Private Storage (`ai-hub-storage`) |
+| **Hosting** | Vercel (SPA) + Render (FastAPI) |
 
-To connect to your live FastAPI backend:
-1. Update `.env`:
-   ```env
-   VITE_API_BASE_URL=http://localhost:8000
-   VITE_DEMO_MODE=false
-   ```
-2. The UI will communicate with the following FastAPI endpoints:
-   - `POST /datasets/upload`: Multipart CSV file upload
-   - `GET /datasets`: List datasets
-   - `POST /preprocessing/apply`: Apply transformation pipelines
-   - `POST /models/train`: Multi-algorithm model training
-   - `POST /predict`: Real-time inference
+---
+
+## Project Structure
+
+```text
+NeuroML-Studio/
+├── backend/
+│   ├── alembic/                  # Alembic migrations (4262c79ead71_initial_schema.py)
+│   ├── app/
+│   │   ├── api/routes/           # auth, datasets, preprocessing, training, comparison, saved_models, predictions
+│   │   ├── core/                 # config.py, security.py, dependencies.py
+│   │   ├── database/             # base.py, connection.py, models.py
+│   │   ├── ml/                   # classification.py, regression.py, preprocessing.py, evaluation.py, model_factory.py
+│   │   ├── schemas/              # Pydantic request/response contracts
+│   │   ├── services/             # dataset, preprocessing, training, evaluation, model, prediction, storage
+│   │   └── main.py               # FastAPI app, lifespan, middleware, /health
+│   ├── .env.example
+│   └── requirements.txt
+├── frontend/
+│   ├── src/
+│   │   ├── components/           # charts/, common/, datasets/, layout/, models/
+│   │   ├── context/              # AuthContext, DatasetContext, ThemeContext
+│   │   ├── pages/                # 13 lazy-loaded routes
+│   │   ├── routes/               # AppRoutes.jsx
+│   │   ├── services/             # api.js, authService, datasetService, modelService, predictionService
+│   │   └── styles/               # global.css (Dark Studio & html.light White Theme tokens)
+│   ├── vercel.json
+│   └── package.json
+└── docs/                         # Word/PDF technical documentation, architecture diagrams & career kit
+```
+
+---
+
+## Local Development Setup
+
+### 1. Backend (FastAPI)
+```powershell
+cd backend
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env   # Fill DATABASE_URL, SUPABASE_URL, SUPABASE_SECRET_KEY, SECRET_KEY
+uvicorn app.main:app --reload --port 8000
+```
+
+### 2. Frontend (React + Vite)
+```powershell
+cd frontend
+npm install
+# Optional: create .env with VITE_API_BASE_URL=http://localhost:8000
+npm run dev
+```
+
+Open `http://localhost:5173`. Complete documentation and architecture diagrams live in [docs/NeuroML_Studio_Documentation.pdf](docs/NeuroML_Studio_Documentation.pdf) and [docs/NeuroML_Studio_One_Page_Summary.pdf](docs/NeuroML_Studio_One_Page_Summary.pdf).

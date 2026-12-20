@@ -20,6 +20,8 @@ logger = logging.getLogger("uvicorn.error")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if settings.has_default_secret:
+        logger.warning("SECURITY WARNING: SECRET_KEY is using the default fallback value. Set SECRET_KEY in environment.")
     # Startup: Initialize Database Tables and clean any interrupted training jobs
     init_db()
     try:

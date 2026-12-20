@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   BarChart3,
@@ -9,15 +9,20 @@ import {
   Clock,
   Sparkles,
   Filter,
+  Trophy,
+  Loader2,
 } from 'lucide-react';
 import { useDataset } from '../context/DatasetContext';
+import modelService from '../services/modelService';
 import PageHeader from '../components/layout/PageHeader';
 import PerformanceChart from '../components/charts/PerformanceChart';
 import ConfusionMatrix from '../components/charts/ConfusionMatrix';
 import FeatureImportanceChart from '../components/charts/FeatureImportanceChart';
 import Button from '../components/common/Button';
 import Badge from '../components/common/Badge';
-import { sortModelsByRank } from '../utils/formatters';
+import { sortModelsByRank, formatAlgorithmName } from '../utils/formatters';
+
+const jobLeaderboardCache = new Map();
 
 export const ModelComparison = () => {
   const navigate = useNavigate();
@@ -26,6 +31,8 @@ export const ModelComparison = () => {
   const [activeType, setActiveType] = useState('Classification');
   const [datasetFilter, setDatasetFilter] = useState('all');
   const [selectedModelForInspection, setSelectedModelForInspection] = useState(null);
+  const [runLeaderboard, setRunLeaderboard] = useState([]);
+  const [isLoadingLeaderboard, setIsLoadingLeaderboard] = useState(false);
 
   const availableDatasets = useMemo(() => {
     const names = new Set(
@@ -45,6 +52,40 @@ export const ModelComparison = () => {
   const bestModel = sortedModels[0] || null;
   const currentInspectedModel =
     sortedModels.find((m) => m.id === selectedModelForInspection?.id) || bestModel;
+
+  useEffect(() => {
+    const jobId = currentInspectedModel?.trainingJobId;
+    if (!jobId) {
+      setRunLeaderboard([]);
+      setIsLoadingLeaderboard(false);
+      return;
+    }
+    const cached = jobLeaderboardCache.get(jobId);
+    if (cached) {
+      setRunLeaderboard(cached);
+      setIsLoadingLeaderboard(false);
+      return;
+    }
+    let cancelled = false;
+    setIsLoadingLeaderboard(true);
+    modelService
+      .getJobStatus(jobId)
+      .then((res) => {
+        if (cancelled) return;
+        const lb = Array.isArray(res?.leaderboard) ? res.leaderboard : [];
+        jobLeaderboardCache.set(jobId, lb);
+        setRunLeaderboard(lb);
+      })
+      .catch(() => {
+        if (!cancelled) setRunLeaderboard([]);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingLeaderboard(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentInspectedModel?.trainingJobId]);
 
   const handleUseForPrediction = (model) => {
     setSelectedModelId(model.id);
@@ -324,6 +365,99 @@ export const ModelComparison = () => {
               </table>
             </div>
           </div>
+
+          {/* Full AutoML Run Leaderboard (shows all evaluated candidates from Supabase JSON, even when save_top_k=1) */}
+          {(isLoadingLeaderboard || runLeaderboard.length > 1) && (
+            <div className="rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 overflow-hidden">
+              <div className="p-4 border-b border-[#1F2A44] flex flex-wrap items-center justify-between gap-2 bg-[#0D1323]/60">
+                <div className="flex items-center gap-2">
+                  <Trophy className="w-4 h-4 text-amber-400" />
+                  <div>
+                    <h3 className="text-sm font-bold text-white">
+                      Full AutoML Run Benchmark ({currentInspectedModel?.datasetName})
+                    </h3>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Complete candidate ranking archived during this training job (including models evaluated but not saved to keep storage lean).
+                    </p>
+                  </div>
+                </div>
+                {isLoadingLeaderboard ? (
+                  <Loader2 className="w-4 h-4 text-purple-400 animate-spin" />
+                ) : (
+                  <Badge variant="purple" size="xs">
+                    {runLeaderboard.length} Candidates Evaluated
+                  </Badge>
+                )}
+              </div>
+
+              {runLeaderboard.length > 1 && (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead className="bg-[#0D1323] border-b border-[#1F2A44] text-slate-400 font-semibold uppercase text-[10px]">
+                      <tr>
+                        <th className="p-3">Rank</th>
+                        <th className="p-3">Algorithm</th>
+                        {activeType === 'Classification' ? (
+                          <>
+                            <th className="p-3">Accuracy</th>
+                            <th className="p-3">F1 Score</th>
+                            <th className="p-3">ROC-AUC</th>
+                          </>
+                        ) : (
+                          <>
+                            <th className="p-3">R² Score</th>
+                            <th className="p-3">MAE</th>
+                            <th className="p-3">RMSE</th>
+                          </>
+                        )}
+                        <th className="p-3">Runtime</th>
+                        <th className="p-3 text-right">Registry Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#1F2A44]/50 text-slate-200">
+                      {runLeaderboard.map((entry, idx) => (
+                        <tr key={`${entry.algorithm}-${idx}`} className="hover:bg-[#18223B]/50">
+                          <td className="p-3 font-mono font-bold text-slate-400">#{idx + 1}</td>
+                          <td className="p-3 font-semibold text-white">
+                            {formatAlgorithmName(entry.algorithm || 'Model')}
+                          </td>
+                          {activeType === 'Classification' ? (
+                            <>
+                              <td className="p-3 font-mono text-purple-300 font-bold">
+                                {entry.accuracy != null ? `${entry.accuracy}%` : '—'}
+                              </td>
+                              <td className="p-3 font-mono text-amber-300">
+                                {entry.f1_score != null ? `${entry.f1_score}%` : '—'}
+                              </td>
+                              <td className="p-3 font-mono text-cyan-300">
+                                {entry.roc_auc != null ? `${entry.roc_auc}%` : '—'}
+                              </td>
+                            </>
+                          ) : (
+                            <>
+                              <td className="p-3 font-mono text-purple-300 font-bold">
+                                {entry.r2_score ?? '—'}
+                              </td>
+                              <td className="p-3 font-mono text-blue-300">{entry.mae ?? '—'}</td>
+                              <td className="p-3 font-mono text-rose-300">{entry.rmse ?? '—'}</td>
+                            </>
+                          )}
+                          <td className="p-3 font-mono text-slate-400">{entry.duration || '—'}</td>
+                          <td className="p-3 text-right">
+                            {entry.saved ? (
+                              <Badge variant="green" size="xs">Saved Champion</Badge>
+                            ) : (
+                              <Badge variant="default" size="xs">Evaluated Only</Badge>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Deep-Dive Inspection Section: Evaluation Matrix/Residuals + Feature Importance */}
           {currentInspectedModel && (

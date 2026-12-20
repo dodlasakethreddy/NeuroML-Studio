@@ -4,6 +4,16 @@ import { checkBackendHealth } from '../services/api';
 
 const AuthContext = createContext();
 
+const normalizeUser = (u) => {
+  if (!u) return null;
+  return {
+    ...u,
+    name: u.display_name || u.name || u.username || '',
+    role: u.role || 'ML Engineer',
+    avatar: u.avatar_url ?? u.avatar ?? '',
+  };
+};
+
 export const AuthProvider = ({ children }) => {
   // Restore user session synchronously from localStorage on page reload
   const getStoredUser = () => {
@@ -48,7 +58,7 @@ export const AuthProvider = ({ children }) => {
       }
 
       try {
-        const userData = await authService.getMe();
+        const userData = normalizeUser(await authService.getMe());
         if (userData && userData.id) {
           setUser(userData);
           setIsAuthenticated(true);
@@ -113,7 +123,7 @@ export const AuthProvider = ({ children }) => {
       ? credentialsOrEmail
       : { email: credentialsOrEmail, password };
     const response = await authService.login(creds);
-    const loggedUser = response.user || response;
+    const loggedUser = normalizeUser(response.user || response);
     const token = response.access_token;
 
     if (token) {
@@ -137,7 +147,7 @@ export const AuthProvider = ({ children }) => {
       ? credentialsOrUsername
       : { username: credentialsOrUsername, email, password };
     const response = await authService.register(creds);
-    const registeredUser = response.user || response;
+    const registeredUser = normalizeUser(response.user || response);
     const token = response.access_token;
 
     if (token) {
@@ -188,14 +198,32 @@ export const AuthProvider = ({ children }) => {
     setIsAuthenticated(false);
   };
 
-  const updateProfile = (data) => {
+  const updateProfile = async (data) => {
+    // Update optimistically, then persist to Neon PostgreSQL via PATCH /api/auth/me
     setUser((prev) => {
-      const updated = { ...prev, ...data };
+      const updated = normalizeUser({
+        ...prev,
+        ...data,
+        display_name: data.name !== undefined ? data.name : prev?.display_name,
+        avatar_url: data.avatar !== undefined ? data.avatar : prev?.avatar_url,
+      });
       try {
         localStorage.setItem('neuroml_user', JSON.stringify(updated));
       } catch (e) {}
       return updated;
     });
+    try {
+      const remote = normalizeUser(await authService.updateProfile(data));
+      if (remote) {
+        setUser(remote);
+        try {
+          localStorage.setItem('neuroml_user', JSON.stringify(remote));
+        } catch (e) {}
+      }
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   return (

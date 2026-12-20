@@ -412,15 +412,18 @@ const Login = () => {
                     Password
                   </label>
 
-                  <Link
-                    to="/forgot-password"
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setError('Self-service password reset is not configured yet. Please register a new account or use Explore Demo Workspace.')
+                    }
                     className="
                       text-[11px] text-purple-300
                       hover:text-purple-200
                     "
                   >
                     Forgot password?
-                  </Link>
+                  </button>
                 </div>
 
                 <div className="relative">

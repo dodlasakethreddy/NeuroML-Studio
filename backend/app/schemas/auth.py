@@ -12,10 +12,18 @@ class UserLogin(BaseModel):
     email: Optional[str] = None
     password: str
 
+class UserProfileUpdate(BaseModel):
+    display_name: Optional[str] = Field(default=None, max_length=100)
+    role: Optional[str] = Field(default=None, max_length=100)
+    avatar_url: Optional[str] = Field(default=None, max_length=1000)
+
 class UserResponse(BaseModel):
     id: int
     username: str
     email: str
+    display_name: Optional[str] = None
+    role: Optional[str] = None
+    avatar_url: Optional[str] = None
     created_at: datetime
 
     class Config:

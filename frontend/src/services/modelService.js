@@ -26,6 +26,7 @@ export const normalizeModel = (m) => {
     feature_columns: m.feature_columns || m.features || [],
     datasetId: m.dataset_id || m.datasetId,
     dataset_id: m.dataset_id || m.datasetId,
+    trainingJobId: m.training_job_id || m.trainingJobId || null,
     datasetName: cleanDataset,
     metrics: metrics,
     accuracy: metrics.accuracy ?? m.accuracy,

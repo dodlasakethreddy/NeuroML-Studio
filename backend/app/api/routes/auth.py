@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 from app.database.connection import get_db
 from app.database.models import User, Dataset, TrainingJob, TrainedModel, Prediction
-from app.schemas.auth import UserRegister, UserLogin, UserResponse, Token
+from app.schemas.auth import UserRegister, UserLogin, UserProfileUpdate, UserResponse, Token
 from app.core.security import hash_password, verify_password, create_access_token
 from app.core.dependencies import get_current_user
 from app.core.config import settings
@@ -40,7 +40,7 @@ def register(user_in: UserRegister, response: Response, db: Session = Depends(ge
     # Generate token
     access_token = create_access_token(subject=user.id)
 
-    # Set secure HTTP-only cookie
+    # Set HTTP-only cookie (HTTPS cross-origin requires SameSite=None + Secure=True)
     max_age = settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
     response.set_cookie(
         key=COOKIE_NAME,
@@ -48,8 +48,8 @@ def register(user_in: UserRegister, response: Response, db: Session = Depends(ge
         httponly=True,
         max_age=max_age,
         expires=max_age,
-        samesite="lax",
-        secure=False  # Set True in production HTTPS
+        samesite="none" if settings.is_https_frontend else "lax",
+        secure=settings.is_https_frontend
     )
 
     return Token(
@@ -75,7 +75,7 @@ def login(login_in: UserLogin, response: Response, db: Session = Depends(get_db)
 
     access_token = create_access_token(subject=user.id)
 
-    # Set secure HTTP-only cookie
+    # Set HTTP-only cookie (HTTPS cross-origin requires SameSite=None + Secure=True)
     max_age = settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
     response.set_cookie(
         key=COOKIE_NAME,
@@ -83,8 +83,8 @@ def login(login_in: UserLogin, response: Response, db: Session = Depends(get_db)
         httponly=True,
         max_age=max_age,
         expires=max_age,
-        samesite="lax",
-        secure=False
+        samesite="none" if settings.is_https_frontend else "lax",
+        secure=settings.is_https_frontend
     )
 
     return Token(
@@ -97,11 +97,28 @@ def login(login_in: UserLogin, response: Response, db: Session = Depends(get_db)
 def get_current_user_profile(current_user: User = Depends(get_current_user)):
     return UserResponse.model_validate(current_user)
 
+@router.patch("/me", response_model=UserResponse)
+def update_current_user_profile(
+    profile_in: UserProfileUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    if profile_in.display_name is not None:
+        current_user.display_name = profile_in.display_name.strip() or None
+    if profile_in.role is not None:
+        current_user.role = profile_in.role.strip() or None
+    if profile_in.avatar_url is not None:
+        current_user.avatar_url = profile_in.avatar_url.strip() or None
+    db.commit()
+    db.refresh(current_user)
+    return UserResponse.model_validate(current_user)
+
 @router.post("/logout")
 def logout(response: Response, current_user: User = Depends(get_current_user)):
     response.delete_cookie(
         key=COOKIE_NAME,
-        samesite="lax",
+        samesite="none" if settings.is_https_frontend else "lax",
+        secure=settings.is_https_frontend,
         httponly=True
     )
     return {"message": "Successfully logged out. Client authentication cookie cleared."}

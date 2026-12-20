@@ -30,6 +30,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useDataset } from '../context/DatasetContext';
 import { useTheme } from '../context/ThemeContext';
+import { checkBackendHealth } from '../services/api';
 import Button from '../components/common/Button';
 import Modal from '../components/common/Modal';
 import UserAvatar from '../components/common/UserAvatar';
@@ -112,6 +113,8 @@ export const Settings = () => {
   const [avatar, setAvatar] = useState(user?.avatar || '');
 
   const [copiedUrl, setCopiedUrl] = useState(false);
+  const [apiStatus, setApiStatus] = useState({ state: 'checking', latencyMs: null });
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
 
   const [isClearModalOpen, setIsClearModalOpen] = useState(false);
   const [clearConfirmText, setClearConfirmText] = useState('');
@@ -134,16 +137,33 @@ export const Settings = () => {
     }
   }, [user]);
 
-  const handleSaveProfile = (e) => {
+  const runHealthProbe = async () => {
+    setApiStatus((prev) => ({ ...prev, state: 'checking' }));
+    const t0 = performance.now();
+    const res = await checkBackendHealth(12000);
+    const ms = Math.round(performance.now() - t0);
+    setApiStatus({ state: res.online ? 'online' : 'offline', latencyMs: ms });
+  };
+
+  useEffect(() => {
+    runHealthProbe();
+  }, []);
+
+  const handleSaveProfile = async (e) => {
     e.preventDefault();
-
-    updateProfile({ name, email, role, avatar });
-
-    addToast({
-      type: 'success',
-      title: 'Profile Updated',
-      message: 'Your local display preferences have been saved.',
-    });
+    setIsSavingProfile(true);
+    try {
+      const syncedRemote = await updateProfile({ name, email, role, avatar });
+      addToast({
+        type: 'success',
+        title: 'Profile Updated',
+        message: syncedRemote
+          ? 'Your profile preferences have been saved to Neon PostgreSQL.'
+          : 'Your display preferences were saved locally in browser cache.',
+      });
+    } finally {
+      setIsSavingProfile(false);
+    }
   };
 
   const handleCopyUrl = () => {
@@ -446,6 +466,7 @@ export const Settings = () => {
                   type="submit"
                   variant="primary"
                   size="sm"
+                  isLoading={isSavingProfile}
                   leftIcon={Save}
                 >
                   Save Profile Changes
@@ -635,11 +656,33 @@ export const Settings = () => {
 
             <div className="mt-5 space-y-4">
 
-              <div className="flex items-center justify-between rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-2.5">
+              <div
+                className={`flex items-center justify-between rounded-lg border px-3 py-2.5 ${
+                  apiStatus.state === 'online'
+                    ? 'border-emerald-500/25 bg-emerald-500/10'
+                    : apiStatus.state === 'checking'
+                      ? 'border-amber-500/25 bg-amber-500/10'
+                      : 'border-rose-500/25 bg-rose-500/10'
+                }`}
+              >
                 <div className="flex items-center gap-2">
                   <span className="relative flex h-2 w-2">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-50" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                    {apiStatus.state !== 'offline' && (
+                      <span
+                        className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-50 ${
+                          apiStatus.state === 'online' ? 'bg-emerald-400' : 'bg-amber-400'
+                        }`}
+                      />
+                    )}
+                    <span
+                      className={`relative inline-flex h-2 w-2 rounded-full ${
+                        apiStatus.state === 'online'
+                          ? 'bg-emerald-400'
+                          : apiStatus.state === 'checking'
+                            ? 'bg-amber-400'
+                            : 'bg-rose-400'
+                      }`}
+                    />
                   </span>
 
                   <span className="text-xs font-semibold text-slate-300">
@@ -647,9 +690,31 @@ export const Settings = () => {
                   </span>
                 </div>
 
-                <span className="text-[10px] font-bold text-emerald-400">
-                  Online
-                </span>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`text-[10px] font-bold ${
+                      apiStatus.state === 'online'
+                        ? 'text-emerald-400'
+                        : apiStatus.state === 'checking'
+                          ? 'text-amber-400'
+                          : 'text-rose-400'
+                    }`}
+                  >
+                    {apiStatus.state === 'online'
+                      ? `Online (${apiStatus.latencyMs}ms)`
+                      : apiStatus.state === 'checking'
+                        ? 'Checking...'
+                        : 'Sleeping / Unreachable'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={runHealthProbe}
+                    className="rounded-md border border-[#27334A] bg-[#0D1323] px-1.5 py-0.5 text-[10px] font-semibold text-slate-300 hover:border-purple-500/40"
+                    title="Re-check backend health"
+                  >
+                    Ping
+                  </button>
+                </div>
               </div>
 
               {/* API URL */}

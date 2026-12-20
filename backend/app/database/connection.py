@@ -1,5 +1,5 @@
 import logging
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker, Session
 from app.core.config import settings
 from app.database.base import Base
@@ -60,6 +60,13 @@ def init_db():
             import app.database.models  # noqa: F401
             # Do not drop existing tables; create_all only creates tables that don't exist
             Base.metadata.create_all(bind=eng)
+            # Safely add nullable profile columns to existing Cloud PostgreSQL `users` table
+            with eng.begin() as conn:
+                dialect = eng.dialect.name
+                if dialect == "postgresql":
+                    conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name VARCHAR(100)"))
+                    conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(100)"))
+                    conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT"))
             logger.info("Database tables verified.")
     except Exception as e:
         logger.warning(f"Could not initialize database on startup: {e}. Check DATABASE_URL.")
