@@ -34,6 +34,7 @@ export const ModelComparison = () => {
   const [selectedModelForInspection, setSelectedModelForInspection] = useState(null);
   const [runLeaderboard, setRunLeaderboard] = useState([]);
   const [isLoadingLeaderboard, setIsLoadingLeaderboard] = useState(false);
+  const [chartScope, setChartScope] = useState('auto'); // 'auto' | 'run' | 'saved'
 
   const availableDatasets = useMemo(() => {
     const names = new Set(
@@ -87,6 +88,33 @@ export const ModelComparison = () => {
       cancelled = true;
     };
   }, [currentInspectedModel?.trainingJobId]);
+
+  const leaderboardChartModels = useMemo(() => {
+    return runLeaderboard.map((entry) => ({
+      algorithm: formatAlgorithmName(entry.algorithm || 'Model'),
+      name: formatAlgorithmName(entry.algorithm || 'Model'),
+      accuracy: entry.accuracy ?? 0,
+      precision: entry.precision ?? 0,
+      recall: entry.recall ?? 0,
+      f1Score: entry.f1Score ?? entry.f1_score ?? 0,
+      rocAuc: entry.roc_auc ?? entry.accuracy ?? 0,
+      r2Score: entry.r2Score ?? entry.r2_score ?? 0,
+      mae: entry.mae ?? 0,
+      rmse: entry.rmse ?? 0,
+    }));
+  }, [runLeaderboard]);
+
+  const hasMultiRunLeaderboard = leaderboardChartModels.length > 1;
+  const effectiveChartScope =
+    chartScope === 'saved'
+      ? 'saved'
+      : hasMultiRunLeaderboard
+        ? 'run'
+        : 'saved';
+  const chartModels =
+    effectiveChartScope === 'run' && leaderboardChartModels.length > 0
+      ? leaderboardChartModels
+      : sortedModels;
 
   const handleUseForPrediction = (model) => {
     setSelectedModelId(model.id);
@@ -245,17 +273,45 @@ export const ModelComparison = () => {
 
           {/* Performance Comparison Chart */}
           <div className="rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-5">
-            <div className="pb-3 border-b border-[#1F2A44] mb-3 flex items-center justify-between">
+            <div className="pb-3 border-b border-[#1F2A44] mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <BarChart3 className="w-4 h-4 text-purple-400" />
                 <h3 className="font-bold text-white text-sm">Algorithm Performance Benchmark</h3>
               </div>
-              <Badge variant="purple" size="xs">
-                {sortedModels.length} Models
-              </Badge>
+              <div className="flex items-center gap-2">
+                {hasMultiRunLeaderboard && (
+                  <div className="flex items-center gap-1 bg-[#0D1323] p-0.5 rounded-lg border border-[#1F2A44] text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => setChartScope('run')}
+                      className={`px-2.5 py-1 rounded-md font-semibold transition-colors ${
+                        effectiveChartScope === 'run'
+                          ? 'bg-purple-600 text-white'
+                          : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      AutoML Run ({leaderboardChartModels.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setChartScope('saved')}
+                      className={`px-2.5 py-1 rounded-md font-semibold transition-colors ${
+                        effectiveChartScope === 'saved'
+                          ? 'bg-purple-600 text-white'
+                          : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      Saved ({sortedModels.length})
+                    </button>
+                  </div>
+                )}
+                <Badge variant="purple" size="xs">
+                  {chartModels.length} Models
+                </Badge>
+              </div>
             </div>
 
-            <PerformanceChart models={sortedModels} problemType={activeType} height={280} />
+            <PerformanceChart models={chartModels} problemType={activeType} height={280} />
           </div>
 
           {/* Metrics Leaderboard */}
