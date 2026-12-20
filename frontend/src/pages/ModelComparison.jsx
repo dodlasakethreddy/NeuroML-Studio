@@ -18,6 +18,7 @@ import PageHeader from '../components/layout/PageHeader';
 import PerformanceChart from '../components/charts/PerformanceChart';
 import ConfusionMatrix from '../components/charts/ConfusionMatrix';
 import FeatureImportanceChart from '../components/charts/FeatureImportanceChart';
+import RocCurveChart from '../components/charts/RocCurveChart';
 import Button from '../components/common/Button';
 import Badge from '../components/common/Badge';
 import { sortModelsByRank, formatAlgorithmName } from '../utils/formatters';
@@ -427,7 +428,9 @@ export const ModelComparison = () => {
                                 {entry.accuracy != null ? `${entry.accuracy}%` : '—'}
                               </td>
                               <td className="p-3 font-mono text-amber-300">
-                                {entry.f1_score != null ? `${entry.f1_score}%` : '—'}
+                                {(entry.f1Score ?? entry.f1_score) != null
+                                  ? `${entry.f1Score ?? entry.f1_score}%`
+                                  : '—'}
                               </td>
                               <td className="p-3 font-mono text-cyan-300">
                                 {entry.roc_auc != null ? `${entry.roc_auc}%` : '—'}
@@ -436,7 +439,7 @@ export const ModelComparison = () => {
                           ) : (
                             <>
                               <td className="p-3 font-mono text-purple-300 font-bold">
-                                {entry.r2_score ?? '—'}
+                                {(entry.r2Score ?? entry.r2_score) ?? '—'}
                               </td>
                               <td className="p-3 font-mono text-blue-300">{entry.mae ?? '—'}</td>
                               <td className="p-3 font-mono text-rose-300">{entry.rmse ?? '—'}</td>
@@ -571,6 +574,29 @@ export const ModelComparison = () => {
                   modelName={currentInspectedModel.algorithm}
                 />
               </div>
+
+              {activeType === 'Classification' &&
+                Array.isArray(currentInspectedModel.rocCurve) &&
+                currentInspectedModel.rocCurve.length >= 2 && (
+                  <div className="lg:col-span-12 rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-5 flex flex-col gap-3">
+                    <div className="pb-3 border-b border-[#1F2A44] flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <BarChart3 className="w-4 h-4 text-emerald-400" />
+                        <h3 className="font-bold text-white text-sm">
+                          ROC Curve Diagnostics ({currentInspectedModel.algorithm})
+                        </h3>
+                      </div>
+                      <Badge variant="green" size="xs">
+                        AUC {currentInspectedModel.rocAuc ?? '—'}%
+                      </Badge>
+                    </div>
+                    <RocCurveChart
+                      data={currentInspectedModel.rocCurve}
+                      rocAuc={currentInspectedModel.rocAuc}
+                      modelName={currentInspectedModel.algorithm}
+                    />
+                  </div>
+                )}
             </div>
           )}
         </>

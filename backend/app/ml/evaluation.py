@@ -7,6 +7,7 @@ from sklearn.metrics import (
     recall_score,
     f1_score,
     roc_auc_score,
+    roc_curve,
     confusion_matrix,
     classification_report,
     r2_score,
@@ -24,12 +25,22 @@ def evaluate_classification(y_true, y_pred, y_prob=None, labels: List[Any] = Non
     f1 = float(f1_score(y_true, y_pred, average="weighted", zero_division=0))
 
     roc_auc: Optional[float] = None
+    roc_curve_points: List[Dict[str, float]] = []
     if y_prob is not None:
         try:
             probs = np.asarray(y_prob)
             distinct_classes = np.unique(y_true)
             if len(distinct_classes) == 2 and probs.ndim == 2 and probs.shape[1] >= 2:
                 roc_auc = round(float(roc_auc_score(y_true, probs[:, 1])) * 100, 2)
+                fpr, tpr, _ = roc_curve(y_true, probs[:, 1])
+                if len(fpr) > 30:
+                    indices = np.linspace(0, len(fpr) - 1, 30, dtype=int)
+                else:
+                    indices = np.arange(len(fpr))
+                roc_curve_points = [
+                    {"fpr": round(float(fpr[i]), 4), "tpr": round(float(tpr[i]), 4)}
+                    for i in indices
+                ]
             elif len(distinct_classes) > 2 and probs.ndim == 2 and probs.shape[1] >= len(distinct_classes):
                 roc_auc = round(
                     float(roc_auc_score(y_true, probs, multi_class="ovr", average="weighted")) * 100,
@@ -37,6 +48,7 @@ def evaluate_classification(y_true, y_pred, y_prob=None, labels: List[Any] = Non
                 )
         except Exception:
             roc_auc = None
+            roc_curve_points = []
 
     # Confusion matrix
     if labels is None:
@@ -56,6 +68,7 @@ def evaluate_classification(y_true, y_pred, y_prob=None, labels: List[Any] = Non
         "recall": round(recall * 100, 2),
         "f1Score": round(f1 * 100, 2),
         "roc_auc": roc_auc,
+        "roc_curve": roc_curve_points,
         "raw_accuracy": acc,
         "raw_precision": precision,
         "raw_recall": recall,

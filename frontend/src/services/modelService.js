@@ -39,6 +39,7 @@ export const normalizeModel = (m) => {
     mse: metrics.mse ?? m.mse,
     rmse: metrics.rmse ?? m.rmse,
     confusionMatrix: metrics.confusion_matrix ?? m.confusion_matrix,
+    rocCurve: metrics.roc_curve ?? m.roc_curve ?? [],
     featureImportance: metrics.feature_importance ?? m.feature_importance ?? [],
     hyperparameters: metrics.hyperparameters ?? m.hyperparameters ?? {},
     createdDate: m.created_at || m.createdDate || new Date().toISOString(),

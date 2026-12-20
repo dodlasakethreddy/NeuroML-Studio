@@ -125,7 +125,7 @@ def logout(response: Response, current_user: User = Depends(get_current_user)):
 
 
 def _delete_user_storage_artifacts(user_id: int, db: Session) -> int:
-    """Collect and delete all Supabase Storage datasets, models, and batch prediction CSVs owned by user_id."""
+    """Collect and delete all Supabase Storage datasets, models, leaderboards, and batch CSVs owned by user_id."""
     model_paths = [
         row[0]
         for row in db.query(TrainedModel.model_path).filter(TrainedModel.user_id == user_id).all()
@@ -136,14 +136,19 @@ def _delete_user_storage_artifacts(user_id: int, db: Session) -> int:
         for row in db.query(Dataset.file_path).filter(Dataset.user_id == user_id).all()
         if row[0]
     ]
+    job_leaderboard_paths = [
+        f"training_jobs/user_{user_id}/{row[0]}_leaderboard.json"
+        for row in db.query(TrainingJob.id).filter(TrainingJob.user_id == user_id).all()
+        if row[0]
+    ]
     batch_paths = [
         row[0].get("output_file_path")
         for row in db.query(Prediction.input_data).filter(Prediction.user_id == user_id).all()
         if isinstance(row[0], dict) and row[0].get("output_file_path")
     ]
-    all_storage_paths = list(dict.fromkeys(model_paths + dataset_paths + batch_paths))
+    all_storage_paths = list(dict.fromkeys(model_paths + dataset_paths + job_leaderboard_paths + batch_paths))
     if all_storage_paths:
-        StorageService.delete_objects(all_storage_paths)
+        StorageService.delete_objects(all_storage_paths, ignore_errors=True)
     return len(all_storage_paths)
 
 
@@ -185,7 +190,8 @@ def delete_current_user_account(
 
     response.delete_cookie(
         key=COOKIE_NAME,
-        samesite="lax",
+        samesite="none" if settings.is_https_frontend else "lax",
+        secure=settings.is_https_frontend,
         httponly=True,
     )
     return {
