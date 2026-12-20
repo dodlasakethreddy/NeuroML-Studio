@@ -41,7 +41,7 @@ export const SavedModels = () => {
     refreshData,
   } = useDataset();
 
-  const [viewMode, setViewMode] = useState('table');
+  const [viewMode, setViewMode] = useState('grid');
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
   const [datasetFilter, setDatasetFilter] = useState('all');
