@@ -444,6 +444,20 @@ html.light .text-\[\#625c6e\] {
 }
 
 /* Login Autofill & Inputs in Light Mode */
+.neuroml-auth-input:-webkit-autofill,
+.neuroml-auth-input:-webkit-autofill:hover,
+.neuroml-auth-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #F8FAFC !important;
+  -webkit-box-shadow: 0 0 0 1000px #0D1323 inset !important;
+  caret-color: #F8FAFC !important;
+}
+html.light .neuroml-auth-input:-webkit-autofill,
+html.light .neuroml-auth-input:-webkit-autofill:hover,
+html.light .neuroml-auth-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #0F172A !important;
+  -webkit-box-shadow: 0 0 0 1000px #F8FAFC inset !important;
+  caret-color: #0F172A !important;
+}
 html.light .neuroml-input {
   background-color: #FFFFFF !important;
   color: #0F172A !important;

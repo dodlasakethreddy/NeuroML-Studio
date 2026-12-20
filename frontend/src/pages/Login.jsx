@@ -11,11 +11,13 @@ import {
   Loader2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import SplitAuthShell from '../components/layout/SplitAuthShell';
+import { useTheme } from '../context/ThemeContext';
+import SplitAuthShell, { AuthField } from '../components/layout/SplitAuthShell';
 
 const Login = () => {
   const navigate = useNavigate();
   const { login, register } = useAuth();
+  const { isDark } = useTheme();
 
   const [email, setEmail] = useState(
     () => localStorage.getItem('neuroml:remembered-email') || ''
@@ -93,73 +95,68 @@ const Login = () => {
       switchTo="/register"
     >
       {errorMessage && (
-        <div className="flex gap-3 p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 mb-5">
-          <AlertCircle size={17} className="text-rose-400 shrink-0 mt-0.5" />
-          <p className="text-xs text-rose-300 leading-5">{errorMessage}</p>
+        <div
+          className={`flex gap-3 p-3 rounded-xl border mb-5 ${
+            isDark
+              ? 'bg-rose-500/10 border-rose-500/25 text-rose-300'
+              : 'bg-rose-50 border-rose-200 text-rose-700'
+          }`}
+        >
+          <AlertCircle size={17} className="text-rose-500 shrink-0 mt-0.5" />
+          <p className="text-xs leading-5">{errorMessage}</p>
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        {/* Email */}
-        <div>
-          <label htmlFor="email" className="block text-xs font-semibold text-slate-300 mb-1.5">
-            Email address
-          </label>
-          <div className="relative">
-            <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-            <input
-              id="email"
-              type="email"
-              autoComplete="email"
-              required
-              placeholder="name@company.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="neu-input neuroml-input w-full h-11 pl-10 pr-4 text-[13px]"
-            />
-          </div>
-        </div>
+        <AuthField
+          id="email"
+          label="Email address"
+          icon={Mail}
+          type="email"
+          autoComplete="email"
+          required
+          placeholder="name@company.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
 
-        {/* Password */}
-        <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <label htmlFor="password" className="text-xs font-semibold text-slate-300">
-              Password
-            </label>
+        <AuthField
+          id="password"
+          label="Password"
+          icon={Lock}
+          type={showPassword ? 'text' : 'password'}
+          autoComplete="current-password"
+          required
+          placeholder="Enter your password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          labelRight={
             <button
               type="button"
               onClick={() =>
                 setErrorMessage('Self-service password reset is not configured yet. Please create a new account or use Explore Demo Workspace.')
               }
-              className="text-[11px] font-medium text-purple-400 hover:text-purple-300 transition-colors"
+              className={`text-[11px] font-semibold transition-colors ${
+                isDark ? 'text-purple-300 hover:text-purple-200' : 'text-purple-600 hover:text-purple-700'
+              }`}
             >
               Forgot password?
             </button>
-          </div>
-          <div className="relative">
-            <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-            <input
-              id="password"
-              type={showPassword ? 'text' : 'password'}
-              autoComplete="current-password"
-              required
-              placeholder="Enter your password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="neu-input neuroml-input w-full h-11 pl-10 pr-11 text-[13px]"
-            />
+          }
+          rightElement={
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-purple-400 transition-colors"
+              className={`absolute right-3.5 top-1/2 -translate-y-1/2 transition-colors ${
+                isDark ? 'text-slate-400 hover:text-purple-300' : 'text-slate-400 hover:text-purple-600'
+              }`}
             >
               {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
-          </div>
-        </div>
+          }
+        />
 
-        {/* Remember me */}
         <label className="flex items-center gap-2 cursor-pointer w-fit pt-0.5">
           <input
             type="checkbox"
@@ -167,14 +164,15 @@ const Login = () => {
             onChange={(e) => setRemember(e.target.checked)}
             className="w-4 h-4 accent-purple-600 cursor-pointer rounded"
           />
-          <span className="text-xs text-slate-400">Remember me</span>
+          <span className={`text-xs font-medium ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+            Remember me
+          </span>
         </label>
 
-        {/* Submit */}
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full h-12 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-[13px] font-semibold flex items-center justify-center gap-2.5 transition-all shadow-lg shadow-purple-600/25 disabled:opacity-60"
+          className="w-full h-12 rounded-xl bg-gradient-to-r from-purple-600 via-violet-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-[13px] font-semibold flex items-center justify-center gap-2.5 transition-all shadow-lg shadow-purple-500/30 disabled:opacity-60"
         >
           {isLoading ? (
             <>
@@ -190,23 +188,25 @@ const Login = () => {
         </button>
       </form>
 
-      {/* Divider */}
       <div className="flex items-center gap-3.5 my-5">
-        <div className="flex-1 h-px bg-[#1F2A44]" />
-        <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+        <div className={`flex-1 h-px ${isDark ? 'bg-[#1F2A44]' : 'bg-slate-200'}`} />
+        <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
           Or continue with
         </span>
-        <div className="flex-1 h-px bg-[#1F2A44]" />
+        <div className={`flex-1 h-px ${isDark ? 'bg-[#1F2A44]' : 'bg-slate-200'}`} />
       </div>
 
-      {/* Demo Login */}
       <button
         type="button"
         onClick={handleDemoSignIn}
         disabled={isLoading}
-        className="w-full h-12 rounded-xl border border-[#27334A] bg-[#0D1323] hover:bg-[#18223B] hover:border-purple-500/40 text-slate-200 text-xs font-semibold flex items-center justify-center gap-2.5 transition-all disabled:opacity-50"
+        className={`w-full h-12 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2.5 transition-all disabled:opacity-50 ${
+          isDark
+            ? 'border-[#27334A] bg-[#0D1323] hover:bg-[#18223B] hover:border-purple-500/40 text-slate-200'
+            : 'border-slate-200 bg-white hover:bg-purple-50/60 hover:border-purple-300 text-slate-800 shadow-sm'
+        }`}
       >
-        <Sparkles size={16} className="text-purple-400" />
+        <Sparkles size={16} className={isDark ? 'text-purple-400' : 'text-purple-600'} />
         <span>Explore Demo Workspace</span>
         <ArrowRight size={14} className="text-slate-400" />
       </button>
