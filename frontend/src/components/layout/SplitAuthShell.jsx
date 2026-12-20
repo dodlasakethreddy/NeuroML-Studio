@@ -130,7 +130,7 @@ export const SplitAuthShell = ({
 
   return (
     <div
-      className={`min-h-screen w-full relative overflow-x-hidden flex items-center justify-center p-3 sm:p-5 lg:p-6 transition-colors duration-300 ${
+      className={`min-h-screen w-full relative overflow-x-hidden grid grid-cols-1 lg:grid-cols-12 transition-colors duration-300 ${
         isDark
           ? 'bg-[#090E1A]'
           : 'bg-gradient-to-br from-[#EAE4FF] via-[#F7F5FF] to-[#E2EBFF]'
@@ -172,16 +172,14 @@ export const SplitAuthShell = ({
         )}
       </button>
 
-      {/* Main Centered Split Frame */}
-      <div className="relative z-10 w-full max-w-[1280px] grid grid-cols-1 lg:grid-cols-12 gap-5 xl:gap-6 items-stretch">
-        {/* LEFT SHOWCASE PANEL (Desktop) */}
-        <div className="hidden lg:flex lg:col-span-7">
-          <div
-            className={`relative w-full rounded-3xl overflow-hidden bg-cover bg-no-repeat flex flex-col justify-between p-8 xl:p-9 border transition-all ${
-              isDark
-                ? 'border-[#1F2A44] bg-center shadow-2xl'
-                : 'border-white/90 bg-right-top shadow-[0_24px_60px_-15px_rgba(109,40,217,0.18)]'
-            }`}
+      {/* LEFT FULL-HEIGHT SHOWCASE PANEL (Desktop) */}
+      <div className="hidden lg:flex lg:col-span-7 p-4 min-h-screen relative z-10">
+        <div
+          className={`relative w-full h-full rounded-3xl overflow-hidden bg-cover bg-no-repeat flex flex-col justify-between p-8 xl:p-11 border transition-all ${
+            isDark
+              ? 'border-[#1F2A44] bg-center shadow-2xl'
+              : 'border-white/90 bg-right-top shadow-[0_24px_60px_-15px_rgba(109,40,217,0.18)]'
+          }`}
             style={{
               backgroundImage: isDark
                 ? `linear-gradient(165deg, rgba(9, 14, 26, 0.56) 0%, rgba(19, 27, 46, 0.64) 48%, rgba(9, 14, 26, 0.88) 100%), url('/images/auth-hero-bg.jpg')`
@@ -335,8 +333,8 @@ export const SplitAuthShell = ({
           </div>
         </div>
 
-        {/* RIGHT AUTH CARD PANEL */}
-        <div className="lg:col-span-5 flex items-center justify-center">
+        {/* RIGHT FULL-HEIGHT AUTH PANEL */}
+        <div className="lg:col-span-5 min-h-screen flex items-center justify-center p-5 sm:p-8 lg:px-10 xl:px-12 relative z-10">
           <div
             className={`relative w-full max-w-[460px] rounded-3xl p-6 sm:p-8 border overflow-hidden transition-all ${
               isDark
@@ -446,7 +444,6 @@ export const SplitAuthShell = ({
             </div>
           </div>
         </div>
-      </div>
     </div>
   );
 };
