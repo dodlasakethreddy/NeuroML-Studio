@@ -415,7 +415,7 @@ const Login = () => {
                   <button
                     type="button"
                     onClick={() =>
-                      setError('Self-service password reset is not configured yet. Please register a new account or use Explore Demo Workspace.')
+                      setErrorMessage('Self-service password reset is not configured yet. Please register a new account or use Explore Demo Workspace.')
                     }
                     className="
                       text-[11px] text-purple-300
