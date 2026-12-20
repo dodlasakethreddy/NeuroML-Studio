@@ -62,7 +62,7 @@ export const PerformanceChart = ({
   const CustomTooltip = ({ active, payload, label }) => {
     if (active && payload && payload.length) {
       return (
-        <div className="bg-[#151E32] border border-[#27334A] p-3 rounded-xl shadow-xl text-xs space-y-1">
+        <div className="bg-[#151E32] border border-[#374B75] p-3 rounded-xl shadow-xl text-xs space-y-1">
           <p className="font-bold text-white mb-1.5">{label}</p>
           {payload.map((item, idx) => (
             <div key={idx} className="flex items-center justify-between gap-4">
@@ -85,19 +85,23 @@ export const PerformanceChart = ({
         <span className="text-xs text-slate-400 font-medium">
           {isClassification ? 'Multi-Metric Comparison (Percent %)' : 'Regression Scaled Comparison (R² x 100)'}
         </span>
-        <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-lg border border-[#27334A] text-xs">
+        <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-lg border border-[#334670] text-xs">
           <button
             onClick={() => setChartType('bar')}
-            className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
-              chartType === 'bar' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'
+            className={`px-2.5 py-1 rounded-md border font-medium transition-colors ${
+              chartType === 'bar'
+                ? 'bg-purple-600 border-purple-400/50 text-white'
+                : 'border-transparent text-slate-400 hover:text-white'
             }`}
           >
             Metrics Bar
           </button>
           <button
             onClick={() => setChartType('line')}
-            className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
-              chartType === 'line' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'
+            className={`px-2.5 py-1 rounded-md border font-medium transition-colors ${
+              chartType === 'line'
+                ? 'bg-purple-600 border-purple-400/50 text-white'
+                : 'border-transparent text-slate-400 hover:text-white'
             }`}
           >
             Trend Profile

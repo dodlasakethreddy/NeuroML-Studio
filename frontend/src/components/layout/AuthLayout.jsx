@@ -30,7 +30,7 @@ export const AuthLayout = ({ title, subtitle, children }) => {
         type="button"
         onClick={toggleTheme}
         title={isDark ? 'Switch to White Theme' : 'Switch to Dark Theme'}
-        className="fixed top-4 right-4 z-50 p-2.5 rounded-xl bg-[#131B2E] border border-[#1F2A44] hover:border-purple-500/40 text-slate-300 shadow-lg transition-all"
+        className="fixed top-4 right-4 z-50 p-2.5 rounded-xl bg-[#131B2E] border border-[#334670] hover:border-purple-500/55 text-slate-300 shadow-lg transition-all"
       >
         {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-purple-400" />}
       </button>
@@ -38,7 +38,7 @@ export const AuthLayout = ({ title, subtitle, children }) => {
       <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(139,92,246,0.10),transparent_45%),radial-gradient(ellipse_at_bottom_right,rgba(59,130,246,0.08),transparent_45%)]" />
 
       {/* Left Panel: Product Overview (Desktop) */}
-      <div className="hidden lg:flex flex-col justify-between p-12 xl:p-16 border-r border-[#1F2A44] bg-[#0B1120]/80 relative z-10">
+      <div className="hidden lg:flex flex-col justify-between p-12 xl:p-16 border-r border-[#2E3F66] bg-[#0B1120]/80 relative z-10">
         <div>
           <div className="inline-flex items-center gap-3">
             <BrandLogo size={40} />
@@ -70,7 +70,7 @@ export const AuthLayout = ({ title, subtitle, children }) => {
               const Icon = item.icon;
               return (
                 <div key={item.title} className="flex items-start gap-3.5">
-                  <div className="w-9 h-9 rounded-lg bg-[#131B2E] border border-[#1F2A44] flex items-center justify-center text-purple-400 shrink-0 mt-0.5">
+                  <div className="w-9 h-9 rounded-lg bg-[#131B2E] border border-[#2E3F66] flex items-center justify-center text-purple-400 shrink-0 mt-0.5">
                     <Icon className="w-4 h-4" />
                   </div>
                   <div>
@@ -83,7 +83,7 @@ export const AuthLayout = ({ title, subtitle, children }) => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 text-[11px] text-slate-500 pt-8 border-t border-[#1F2A44]/70">
+        <div className="flex items-center gap-2.5 text-[11px] text-slate-500 pt-8 border-t border-[#2E3F66]">
           <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>JWT-authenticated · Per-user isolated datasets &amp; model artifacts</span>
         </div>
@@ -99,7 +99,7 @@ export const AuthLayout = ({ title, subtitle, children }) => {
           </span>
         </div>
 
-        <div className="w-full max-w-[420px] bg-[#131B2E] border border-[#1F2A44] rounded-2xl shadow-2xl p-7 sm:p-8 flex flex-col gap-6">
+        <div className="w-full max-w-[420px] bg-[#131B2E] border border-[#2E3F66] rounded-2xl shadow-2xl p-7 sm:p-8 flex flex-col gap-6">
           <div>
             <h2 className="text-xl font-bold text-white tracking-tight">{title}</h2>
             {subtitle && (

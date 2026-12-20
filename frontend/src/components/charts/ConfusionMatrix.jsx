@@ -54,7 +54,7 @@ export const ConfusionMatrix = ({ data, labels }) => {
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
-              <div className="w-36 sm:w-40 h-26 rounded-xl bg-purple-950/35 border border-purple-500/40 p-3 flex flex-col justify-between hover:border-purple-400 transition-colors">
+              <div className="w-36 sm:w-40 h-26 rounded-xl bg-purple-950/35 border border-purple-500/45 p-3 flex flex-col justify-between hover:border-purple-400 transition-colors">
                 <span className="text-[10px] text-purple-300 font-semibold uppercase truncate">
                   TN ({negLabel})
                 </span>
@@ -62,7 +62,7 @@ export const ConfusionMatrix = ({ data, labels }) => {
                 <span className="text-[10px] text-slate-400 text-center">Correct {negLabel}</span>
               </div>
 
-              <div className="w-36 sm:w-40 h-26 rounded-xl bg-rose-950/25 border border-rose-500/30 p-3 flex flex-col justify-between hover:border-rose-400 transition-colors">
+              <div className="w-36 sm:w-40 h-26 rounded-xl bg-rose-950/25 border border-rose-500/40 p-3 flex flex-col justify-between hover:border-rose-400 transition-colors">
                 <span className="text-[10px] text-rose-400 font-semibold uppercase truncate">
                   FP ({posLabel})
                 </span>
@@ -70,7 +70,7 @@ export const ConfusionMatrix = ({ data, labels }) => {
                 <span className="text-[10px] text-slate-400 text-center">False Alarm</span>
               </div>
 
-              <div className="w-36 sm:w-40 h-26 rounded-xl bg-rose-950/25 border border-rose-500/30 p-3 flex flex-col justify-between hover:border-rose-400 transition-colors">
+              <div className="w-36 sm:w-40 h-26 rounded-xl bg-rose-950/25 border border-rose-500/40 p-3 flex flex-col justify-between hover:border-rose-400 transition-colors">
                 <span className="text-[10px] text-rose-400 font-semibold uppercase truncate">
                   FN ({negLabel})
                 </span>
@@ -78,7 +78,7 @@ export const ConfusionMatrix = ({ data, labels }) => {
                 <span className="text-[10px] text-slate-400 text-center">Missed {posLabel}</span>
               </div>
 
-              <div className="w-36 sm:w-40 h-26 rounded-xl bg-emerald-950/35 border border-emerald-500/40 p-3 flex flex-col justify-between hover:border-emerald-400 transition-colors">
+              <div className="w-36 sm:w-40 h-26 rounded-xl bg-emerald-950/35 border border-emerald-500/45 p-3 flex flex-col justify-between hover:border-emerald-400 transition-colors">
                 <span className="text-[10px] text-emerald-400 font-semibold uppercase truncate">
                   TP ({posLabel})
                 </span>
@@ -90,15 +90,15 @@ export const ConfusionMatrix = ({ data, labels }) => {
         </div>
 
         <div className="grid grid-cols-3 gap-2 pt-1">
-          <div className="bg-[#0D1323] border border-[#1F2A44] p-2.5 rounded-lg text-center">
+          <div className="bg-[#0D1323] border border-[#2E3F66] p-2.5 rounded-lg text-center">
             <div className="text-[10px] text-slate-400 font-medium">Accuracy</div>
             <div className="text-sm font-bold text-white mt-0.5">{accuracy.toFixed(1)}%</div>
           </div>
-          <div className="bg-[#0D1323] border border-[#1F2A44] p-2.5 rounded-lg text-center">
+          <div className="bg-[#0D1323] border border-[#2E3F66] p-2.5 rounded-lg text-center">
             <div className="text-[10px] text-slate-400 font-medium">Precision</div>
             <div className="text-sm font-bold text-purple-400 mt-0.5">{precision.toFixed(1)}%</div>
           </div>
-          <div className="bg-[#0D1323] border border-[#1F2A44] p-2.5 rounded-lg text-center">
+          <div className="bg-[#0D1323] border border-[#2E3F66] p-2.5 rounded-lg text-center">
             <div className="text-[10px] text-slate-400 font-medium">Recall</div>
             <div className="text-sm font-bold text-emerald-400 mt-0.5">{recall.toFixed(1)}%</div>
           </div>
@@ -152,10 +152,10 @@ export const ConfusionMatrix = ({ data, labels }) => {
                         key={cIdx}
                         className={`p-2.5 rounded-lg font-mono font-bold border ${
                           isDiag
-                            ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-200'
+                            ? 'bg-emerald-500/20 border-emerald-500/45 text-emerald-200'
                             : count > 0
-                            ? 'bg-rose-500/15 border-rose-500/30 text-rose-300'
-                            : 'bg-[#0D1323] border-[#1F2A44] text-slate-500'
+                            ? 'bg-rose-500/15 border-rose-500/35 text-rose-300'
+                            : 'bg-[#0D1323] border-[#2E3F66] text-slate-500'
                         }`}
                         style={{ opacity: count === 0 ? 0.65 : Math.max(0.75, intensity / 100) }}
                       >

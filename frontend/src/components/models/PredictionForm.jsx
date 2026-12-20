@@ -166,9 +166,9 @@ export const PredictionForm = ({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       {/* Top Action & Progress Bar */}
-      <div className="rounded-xl border border-[#27334A] bg-[#10172A]/60 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-xl border border-[#2E3F66] bg-[#10172A]/60 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5 text-xs">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-600/15 border border-purple-500/30 text-purple-300 font-semibold">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-600/15 border border-purple-500/40 text-purple-300 font-semibold">
             <CheckCircle2 className="w-3.5 h-3.5" />
             <span className="font-mono">{filledCount}/{features.length}</span>
             <span>filled</span>
@@ -205,7 +205,7 @@ export const PredictionForm = ({
           <button
             type="button"
             onClick={handleFillSample}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-purple-600/15 hover:bg-purple-600/25 text-purple-300 border border-purple-500/35 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-purple-600/15 hover:bg-purple-600/25 text-purple-300 border border-purple-500/45 hover:border-purple-400 transition-colors"
           >
             <Sparkles className="w-3.5 h-3.5 text-purple-400" />
             <span>Fill Sample Data</span>
@@ -215,7 +215,7 @@ export const PredictionForm = ({
             type="button"
             onClick={handleReset}
             disabled={filledCount === 0}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-[#10172A] hover:bg-[#18223B] border border-[#27334A] text-slate-300 disabled:opacity-40 transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-[#10172A] hover:bg-[#18223B] border border-[#334670] hover:border-purple-500/50 text-slate-300 disabled:opacity-40 transition-colors"
             title="Clear all inputs"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -245,10 +245,10 @@ export const PredictionForm = ({
               key={feat}
               className={`rounded-xl border p-3 flex flex-col gap-2 transition-colors ${
                 hasError
-                  ? 'border-rose-500/60 bg-rose-500/5'
+                  ? 'border-rose-500/65 bg-rose-500/5'
                   : isFilled
-                    ? 'border-purple-500/45 bg-purple-500/5'
-                    : 'border-[#27334A] bg-[#10172A]/60 hover:border-[#3B4A6B]'
+                    ? 'border-purple-500/55 bg-purple-500/5'
+                    : 'border-[#2E3F66] bg-[#10172A]/60 hover:border-[#455C91]'
               }`}
             >
               <label className="text-xs font-semibold text-slate-200 flex items-center justify-between gap-2">
@@ -312,7 +312,7 @@ export const PredictionForm = ({
       </div>
 
       {/* Submit Footer */}
-      <div className="pt-3.5 border-t border-[#27334A] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="pt-3.5 border-t border-[#2E3F66] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <span className="text-[11px] text-slate-400">
           {filledCount > 0 ? (
             <>

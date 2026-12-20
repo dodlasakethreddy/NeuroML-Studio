@@ -26,7 +26,7 @@ export const ModelMetrics = ({ model }) => {
 
       {isClassification ? (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="bg-[#10172A] border border-[#27334A] rounded-xl p-3.5">
+          <div className="bg-[#10172A] border border-[#2E3F66] hover:border-purple-500/45 transition-colors rounded-xl p-3.5">
             <div className="text-xs text-slate-400 font-medium flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 text-purple-400" />
               <span>Accuracy</span>
@@ -37,7 +37,7 @@ export const ModelMetrics = ({ model }) => {
             <div className="text-[10px] text-slate-500 mt-1">Overall correctness</div>
           </div>
 
-          <div className="bg-[#10172A] border border-[#27334A] rounded-xl p-3.5">
+          <div className="bg-[#10172A] border border-[#2E3F66] hover:border-blue-500/45 transition-colors rounded-xl p-3.5">
             <div className="text-xs text-slate-400 font-medium flex items-center gap-1.5">
               <Target className="w-3.5 h-3.5 text-blue-400" />
               <span>Precision</span>
@@ -48,7 +48,7 @@ export const ModelMetrics = ({ model }) => {
             <div className="text-[10px] text-slate-500 mt-1">TP / (TP + FP)</div>
           </div>
 
-          <div className="bg-[#10172A] border border-[#27334A] rounded-xl p-3.5">
+          <div className="bg-[#10172A] border border-[#2E3F66] hover:border-emerald-500/45 transition-colors rounded-xl p-3.5">
             <div className="text-xs text-slate-400 font-medium flex items-center gap-1.5">
               <Zap className="w-3.5 h-3.5 text-emerald-400" />
               <span>Recall</span>
@@ -59,7 +59,7 @@ export const ModelMetrics = ({ model }) => {
             <div className="text-[10px] text-slate-500 mt-1">TP / (TP + FN)</div>
           </div>
 
-          <div className="bg-[#10172A] border border-[#27334A] rounded-xl p-3.5">
+          <div className="bg-[#10172A] border border-[#2E3F66] hover:border-amber-500/45 transition-colors rounded-xl p-3.5">
             <div className="text-xs text-slate-400 font-medium flex items-center gap-1.5">
               <BarChart2 className="w-3.5 h-3.5 text-amber-400" />
               <span>F1 Score</span>
@@ -72,7 +72,7 @@ export const ModelMetrics = ({ model }) => {
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="bg-[#10172A] border border-[#27334A] rounded-xl p-3.5">
+          <div className="bg-[#10172A] border border-[#2E3F66] hover:border-purple-500/45 transition-colors rounded-xl p-3.5">
             <div className="text-xs text-slate-400 font-medium">R² Score</div>
             <div className="text-2xl font-extrabold text-purple-400 mt-1">
               {model.r2Score}
@@ -80,7 +80,7 @@ export const ModelMetrics = ({ model }) => {
             <div className="text-[10px] text-slate-500 mt-1">Coefficient of determination</div>
           </div>
 
-          <div className="bg-[#10172A] border border-[#27334A] rounded-xl p-3.5">
+          <div className="bg-[#10172A] border border-[#2E3F66] hover:border-blue-500/45 transition-colors rounded-xl p-3.5">
             <div className="text-xs text-slate-400 font-medium">MAE</div>
             <div className="text-2xl font-extrabold text-blue-300 mt-1">
               {model.mae}
@@ -88,7 +88,7 @@ export const ModelMetrics = ({ model }) => {
             <div className="text-[10px] text-slate-500 mt-1">Mean Absolute Error</div>
           </div>
 
-          <div className="bg-[#10172A] border border-[#27334A] rounded-xl p-3.5">
+          <div className="bg-[#10172A] border border-[#2E3F66] hover:border-slate-500/50 transition-colors rounded-xl p-3.5">
             <div className="text-xs text-slate-400 font-medium">MSE</div>
             <div className="text-2xl font-extrabold text-slate-200 mt-1">
               {model.mse}
@@ -96,7 +96,7 @@ export const ModelMetrics = ({ model }) => {
             <div className="text-[10px] text-slate-500 mt-1">Mean Squared Error</div>
           </div>
 
-          <div className="bg-[#10172A] border border-[#27334A] rounded-xl p-3.5">
+          <div className="bg-[#10172A] border border-[#2E3F66] hover:border-rose-500/45 transition-colors rounded-xl p-3.5">
             <div className="text-xs text-slate-400 font-medium">RMSE</div>
             <div className="text-2xl font-extrabold text-rose-300 mt-1">
               {model.rmse}

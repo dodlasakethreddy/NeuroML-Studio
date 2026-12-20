@@ -104,7 +104,7 @@ export const TrainingHistory = () => {
           )}
         </div>
 
-        <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-xl border border-[#27334A] shrink-0">
+        <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-xl border border-[#334670] shrink-0">
           <Filter className="w-3.5 h-3.5 text-slate-400 ml-2 mr-1 hidden sm:block" />
           {[
             { id: 'all', label: 'All', count: trainingHistory.length },
@@ -117,16 +117,16 @@ export const TrainingHistory = () => {
                 key={tab.id}
                 type="button"
                 onClick={() => setTypeFilter(tab.id)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition-all ${
                   active
-                    ? 'bg-purple-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-white hover:bg-[#18223B]/60'
+                    ? 'bg-purple-600 border-purple-400/50 text-white shadow-sm'
+                    : 'border-transparent text-slate-400 hover:text-white hover:bg-[#18223B]/60'
                 }`}
               >
                 <span>{tab.label}</span>
                 <span
                   className={`px-1.5 rounded-full text-[10px] font-mono ${
-                    active ? 'bg-white/20 text-white' : 'bg-[#151E32] text-slate-400'
+                    active ? 'bg-white/20 text-white' : 'bg-[#151E32] text-slate-400 border border-[#2E3F66]'
                   }`}
                 >
                   {tab.count}
@@ -141,7 +141,7 @@ export const TrainingHistory = () => {
       <div className="neu-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
-            <thead className="bg-[#10172A] border-b border-[#27334A] text-slate-400 font-semibold uppercase text-[10px]">
+            <thead className="bg-[#10172A] border-b border-[#2E3F66] text-slate-400 font-semibold uppercase text-[10px]">
               <tr>
                 <th className="p-3.5">Run ID</th>
                 <th className="p-3.5">Dataset Name</th>
@@ -154,7 +154,7 @@ export const TrainingHistory = () => {
                 <th className="p-3.5 text-right">Details</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#27334A]/40 text-slate-200">
+            <tbody className="divide-y divide-[#283758] text-slate-200">
               {filteredHistory.length > 0 ? (
                 filteredHistory.map((run) => {
                   const displayAlgo = formatAlgorithmName(run.algorithm || run.modelName);
@@ -190,7 +190,7 @@ export const TrainingHistory = () => {
                         <button
                           type="button"
                           onClick={() => setSelectedRun({ ...run, displayAlgo })}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#10172A] border border-[#27334A] hover:border-purple-500/50 hover:bg-purple-600/20 text-slate-300 hover:text-purple-300 text-[11px] font-semibold transition-colors"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#10172A] border border-[#334670] hover:border-purple-500/55 hover:bg-purple-600/20 text-slate-300 hover:text-purple-300 text-[11px] font-semibold transition-colors"
                           title="Inspect Training Run"
                         >
                           <Eye className="w-3.5 h-3.5" />
@@ -232,13 +232,13 @@ export const TrainingHistory = () => {
         >
           <div className="space-y-4 text-xs">
             <div className="grid grid-cols-2 gap-3">
-              <div className="bg-[#10172A] p-3 rounded-lg border border-[#27334A]">
+              <div className="bg-[#10172A] p-3 rounded-lg border border-[#2E3F66]">
                 <span className="text-slate-400 block text-[10px]">Algorithm:</span>
                 <span className="font-bold text-white text-sm">
                   {selectedRun.displayAlgo || formatAlgorithmName(selectedRun.algorithm)}
                 </span>
               </div>
-              <div className="bg-[#10172A] p-3 rounded-lg border border-[#27334A]">
+              <div className="bg-[#10172A] p-3 rounded-lg border border-[#2E3F66]">
                 <span className="text-slate-400 block text-[10px]">Elapsed Time:</span>
                 <span className="font-bold text-emerald-400 text-sm">{selectedRun.duration}</span>
               </div>
@@ -247,7 +247,7 @@ export const TrainingHistory = () => {
             {selectedRun.metrics?.preprocessing && (
               <div>
                 <span className="font-bold text-slate-200 block mb-1">Preprocessing Recipe Used:</span>
-                <pre className="p-3 rounded-lg bg-[#10172A] border border-[#27334A] text-blue-300 font-mono text-[11px] overflow-x-auto">
+                <pre className="p-3 rounded-lg bg-[#10172A] border border-[#2E3F66] text-blue-300 font-mono text-[11px] overflow-x-auto">
                   {JSON.stringify(selectedRun.metrics.preprocessing, null, 2)}
                 </pre>
               </div>
@@ -255,7 +255,7 @@ export const TrainingHistory = () => {
 
             <div>
               <span className="font-bold text-slate-200 block mb-1">Hyperparameter Snapshot:</span>
-              <pre className="p-3 rounded-lg bg-[#10172A] border border-[#27334A] text-purple-300 font-mono text-[11px] overflow-x-auto">
+              <pre className="p-3 rounded-lg bg-[#10172A] border border-[#2E3F66] text-purple-300 font-mono text-[11px] overflow-x-auto">
                 {JSON.stringify(selectedRun.hyperparameters || {}, null, 2)}
               </pre>
             </div>

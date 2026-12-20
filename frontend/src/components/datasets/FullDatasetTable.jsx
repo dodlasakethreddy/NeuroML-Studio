@@ -256,7 +256,7 @@ export const FullDatasetTable = ({
   return (
     <div className="neu-card flex flex-col overflow-hidden">
       {/* Top Toolbar */}
-      <div className="p-4 border-b border-[#27334A] bg-[#10172A]/60 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="p-4 border-b border-[#2E3F66] bg-[#10172A]/60 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex items-center gap-3 flex-1 min-w-0">
           <div className="relative flex-1 min-w-[220px] max-w-md">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
@@ -288,7 +288,7 @@ export const FullDatasetTable = ({
         </div>
 
         <div className="flex flex-wrap items-center justify-between lg:justify-end gap-2.5 shrink-0 text-xs">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#10172A] border border-[#27334A] text-slate-300">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#10172A] border border-[#334670] text-slate-300">
             <Table2 className="w-3.5 h-3.5 text-purple-400" />
             <span>
               Rows <strong className="text-white font-mono">{startRow.toLocaleString()}–{endRow.toLocaleString()}</strong> of{' '}
@@ -314,7 +314,7 @@ export const FullDatasetTable = ({
             <button
               type="submit"
               disabled={isLoading || isFallbackMode}
-              className="px-2.5 py-1.5 rounded-lg bg-[#10172A] hover:bg-[#18223B] border border-[#27334A] text-slate-200 font-semibold transition-colors disabled:opacity-50"
+              className="px-2.5 py-1.5 rounded-lg bg-[#10172A] hover:bg-[#18223B] border border-[#374B75] hover:border-purple-500/50 text-slate-200 font-semibold transition-colors disabled:opacity-50"
             >
               Load
             </button>
@@ -324,10 +324,10 @@ export const FullDatasetTable = ({
             type="button"
             disabled={isLoading || isFallbackMode}
             onClick={handleToggleShowAll}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition-all disabled:opacity-50 ${
+            className={`px-3 py-1.5 rounded-lg border font-semibold transition-all disabled:opacity-50 ${
               showAll
-                ? 'bg-purple-600 text-white shadow-sm'
-                : 'bg-purple-600/15 hover:bg-purple-600/30 border border-purple-500/35 text-purple-300'
+                ? 'bg-purple-600 border-purple-400/60 text-white shadow-sm'
+                : 'bg-purple-600/15 hover:bg-purple-600/30 border-purple-500/45 hover:border-purple-400 text-purple-300'
             }`}
             title={showAll ? 'Return to 100 rows per page' : 'Load and display all rows'}
           >
@@ -356,9 +356,9 @@ export const FullDatasetTable = ({
       {/* Scrollable Data Grid with Sticky Header */}
       <div className="overflow-auto max-h-[560px] w-full">
         <table className="w-full text-left border-collapse text-xs">
-          <thead className="bg-[#10172A] border-b border-[#27334A] text-slate-400 sticky top-0 z-20">
+          <thead className="bg-[#10172A] border-b border-[#2E3F66] text-slate-400 sticky top-0 z-20">
             <tr>
-              <th className="py-3 px-3.5 font-mono text-[10px] uppercase tracking-wider text-slate-500 bg-[#10172A] border-r border-[#27334A]/60 sticky left-0 z-30 w-14 text-center">
+              <th className="py-3 px-3.5 font-mono text-[10px] uppercase tracking-wider text-slate-500 bg-[#10172A] border-r border-[#2E3F66] sticky left-0 z-30 w-14 text-center">
                 #
               </th>
               {displayHeaders.map((colName) => {
@@ -377,7 +377,7 @@ export const FullDatasetTable = ({
                     title={!isFallbackMode ? `Sort by ${colName}` : colName}
                   >
                     <div className="inline-flex items-center gap-1.5">
-                      <span className="px-1.5 py-0.5 rounded bg-[#10172A] border border-[#27334A] text-[9px] font-mono text-slate-400">
+                      <span className="px-1.5 py-0.5 rounded bg-[#10172A] border border-[#334670] text-[9px] font-mono text-slate-400">
                         {isNum ? '123' : 'Aa'}
                       </span>
                       <span className="font-semibold text-xs">{colName}</span>
@@ -406,7 +406,7 @@ export const FullDatasetTable = ({
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-[#27334A]/40 text-slate-200">
+          <tbody className="divide-y divide-[#283758] text-slate-200">
             {rows.length > 0 ? (
               rows.map((row, rIdx) => {
                 const rowNumber = row.__row_index ?? startRow + rIdx;
@@ -415,7 +415,7 @@ export const FullDatasetTable = ({
                     key={rowNumber}
                     className="hover:bg-[#18223B]/60 transition-colors"
                   >
-                    <td className="py-2.5 px-3.5 font-mono text-[11px] text-slate-500 bg-[#10172A]/80 border-r border-[#27334A]/60 sticky left-0 z-10 text-center tabular-nums">
+                    <td className="py-2.5 px-3.5 font-mono text-[11px] text-slate-500 bg-[#10172A]/80 border-r border-[#2E3F66] sticky left-0 z-10 text-center tabular-nums">
                       {rowNumber.toLocaleString()}
                     </td>
                     {displayHeaders.map((colName) => {
@@ -471,7 +471,7 @@ export const FullDatasetTable = ({
       </div>
 
       {/* Pagination Footer */}
-      <div className="p-3.5 border-t border-[#27334A] bg-[#10172A]/60 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+      <div className="p-3.5 border-t border-[#2E3F66] bg-[#10172A]/60 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
         <div>
           Page <strong className="text-white font-mono">{page.toLocaleString()}</strong> of{' '}
           <strong className="text-white font-mono">{totalPages.toLocaleString()}</strong>{' '}
@@ -483,7 +483,7 @@ export const FullDatasetTable = ({
             type="button"
             onClick={() => setPage(1)}
             disabled={page <= 1 || isLoading}
-            className="p-1.5 rounded-lg border border-[#27334A] bg-[#10172A] hover:bg-[#18223B] text-slate-300 disabled:opacity-40 transition-colors"
+            className="p-1.5 rounded-lg border border-[#334670] hover:border-purple-500/50 bg-[#10172A] hover:bg-[#18223B] text-slate-300 disabled:opacity-40 transition-colors"
             title="First Page"
           >
             <ChevronsLeft className="w-3.5 h-3.5" />
@@ -492,7 +492,7 @@ export const FullDatasetTable = ({
             type="button"
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page <= 1 || isLoading}
-            className="p-1.5 rounded-lg border border-[#27334A] bg-[#10172A] hover:bg-[#18223B] text-slate-300 disabled:opacity-40 transition-colors"
+            className="p-1.5 rounded-lg border border-[#334670] hover:border-purple-500/50 bg-[#10172A] hover:bg-[#18223B] text-slate-300 disabled:opacity-40 transition-colors"
             title="Previous Page"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
@@ -509,10 +509,10 @@ export const FullDatasetTable = ({
                 type="button"
                 disabled={isLoading}
                 onClick={() => setPage(item)}
-                className={`min-w-[28px] h-7 px-2 rounded-lg font-mono text-[11px] font-semibold transition-all ${
+                className={`min-w-[28px] h-7 px-2 rounded-lg border font-mono text-[11px] font-semibold transition-all ${
                   page === item
-                    ? 'bg-purple-600 text-white shadow-sm'
-                    : 'bg-[#10172A] border border-[#27334A] text-slate-300 hover:bg-[#18223B]'
+                    ? 'bg-purple-600 border-purple-400/60 text-white shadow-sm'
+                    : 'bg-[#10172A] border-[#334670] text-slate-300 hover:bg-[#18223B] hover:border-purple-500/50'
                 }`}
               >
                 {item}
@@ -524,7 +524,7 @@ export const FullDatasetTable = ({
             type="button"
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             disabled={page >= totalPages || isLoading}
-            className="p-1.5 rounded-lg border border-[#27334A] bg-[#10172A] hover:bg-[#18223B] text-slate-300 disabled:opacity-40 transition-colors"
+            className="p-1.5 rounded-lg border border-[#334670] hover:border-purple-500/50 bg-[#10172A] hover:bg-[#18223B] text-slate-300 disabled:opacity-40 transition-colors"
             title="Next Page"
           >
             <ChevronRight className="w-3.5 h-3.5" />
@@ -533,7 +533,7 @@ export const FullDatasetTable = ({
             type="button"
             onClick={() => setPage(totalPages)}
             disabled={page >= totalPages || isLoading}
-            className="p-1.5 rounded-lg border border-[#27334A] bg-[#10172A] hover:bg-[#18223B] text-slate-300 disabled:opacity-40 transition-colors"
+            className="p-1.5 rounded-lg border border-[#334670] hover:border-purple-500/50 bg-[#10172A] hover:bg-[#18223B] text-slate-300 disabled:opacity-40 transition-colors"
             title="Last Page"
           >
             <ChevronsRight className="w-3.5 h-3.5" />

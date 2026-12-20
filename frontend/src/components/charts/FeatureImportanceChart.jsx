@@ -14,7 +14,7 @@ export const FeatureImportanceChart = ({
 }) => {
   if (!Array.isArray(data) || data.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-[#27334A] bg-[#0D1323]/60 p-6 text-center">
+      <div className="rounded-xl border border-dashed border-[#374B75] bg-[#0D1323]/60 p-6 text-center">
         <Info className="w-7 h-7 text-slate-500 mx-auto mb-2" />
         <p className="text-xs font-semibold text-slate-300">
           Feature Importance Not Available for This Model
@@ -47,7 +47,7 @@ export const FeatureImportanceChart = ({
             </p>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#0D1323] border border-[#27334A] text-[10px] font-semibold text-purple-300">
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#0D1323] border border-[#334670] text-[10px] font-semibold text-purple-300">
           <BarChart2 className="w-3 h-3" />
           {methodLabel}
         </span>
@@ -78,7 +78,7 @@ export const FeatureImportanceChart = ({
                         ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
                         : idx === 2
                         ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                        : 'bg-[#10172A] text-slate-400 border border-[#27334A]'
+                        : 'bg-[#10172A] text-slate-400 border border-[#334670]'
                     }`}
                   >
                     #{idx + 1}
@@ -95,7 +95,7 @@ export const FeatureImportanceChart = ({
                 </div>
               </div>
 
-              <div className="w-full h-2 rounded-full bg-[#090E1A] border border-[#1F2A44] overflow-hidden">
+              <div className="w-full h-2 rounded-full bg-[#090E1A] border border-[#2E3F66] overflow-hidden">
                 <div
                   className={`h-full rounded-full bg-gradient-to-r ${barGradient} transition-all duration-500`}
                   style={{ width: `${barWidth}%` }}

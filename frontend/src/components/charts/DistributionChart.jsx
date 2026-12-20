@@ -111,7 +111,7 @@ export const DistributionChart = ({
   return (
     <div className="flex flex-col gap-4">
       {/* Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#10172A]/60 p-3 rounded-xl border border-[#27334A]">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#10172A]/60 p-3 rounded-xl border border-[#2E3F66]">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
             <span className="text-xs text-slate-400 font-semibold">Feature:</span>
@@ -151,7 +151,7 @@ export const DistributionChart = ({
         </div>
 
         {/* Chart Mode Toggle */}
-        <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-xl border border-[#27334A] text-xs">
+        <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-xl border border-[#334670] text-xs">
           {[
             { id: 'histogram', label: 'Bar / Histogram' },
             { id: 'scatter', label: 'Scatter 2D' },
@@ -161,10 +161,10 @@ export const DistributionChart = ({
               key={m.id}
               type="button"
               onClick={() => setChartMode(m.id)}
-              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+              className={`px-3 py-1.5 rounded-lg border font-semibold transition-all ${
                 chartMode === m.id
-                  ? 'bg-purple-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white hover:bg-[#18223B]/60'
+                  ? 'bg-purple-600 border-purple-400/50 text-white shadow-sm'
+                  : 'border-transparent text-slate-400 hover:text-white hover:bg-[#18223B]/60'
               }`}
             >
               {m.label}
@@ -174,7 +174,7 @@ export const DistributionChart = ({
       </div>
 
       {/* Chart Output */}
-      <div className="rounded-xl border border-[#27334A] bg-[#10172A]/40 p-3" style={{ width: '100%', height: 330 }}>
+      <div className="rounded-xl border border-[#2E3F66] bg-[#10172A]/40 p-3" style={{ width: '100%', height: 330 }}>
         {chartMode === 'scatter' && scatterData.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-xs text-slate-400 gap-2">
             <BarChart3 className="w-7 h-7 text-slate-500" />

@@ -57,9 +57,9 @@ export const TrainingProgress = ({
   return (
     <div className="flex flex-col gap-6 animate-in fade-in duration-300">
       {/* Main Progress Card */}
-      <div className="rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-6 flex flex-col gap-6 shadow-xl">
+      <div className="neu-card rounded-2xl border border-[#2E3F66] bg-[#131B2E]/90 p-6 flex flex-col gap-6 shadow-xl">
         {/* Top Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#1F2A44]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#2E3F66]">
           <div>
             <div className="flex items-center gap-2.5">
               {isFinished ? (
@@ -120,7 +120,7 @@ export const TrainingProgress = ({
             </span>
           </div>
 
-          <div className="w-full h-2.5 rounded-full bg-[#090E1A] overflow-hidden border border-[#1F2A44]">
+          <div className="w-full h-2.5 rounded-full bg-[#090E1A] overflow-hidden border border-[#2E3F66]">
             <div
               className="h-full rounded-full bg-gradient-to-r from-purple-600 via-blue-500 to-emerald-400 transition-all duration-300"
               style={{ width: `${isFinished ? 100 : progress?.percent || 0}%` }}
@@ -141,10 +141,10 @@ export const TrainingProgress = ({
                 key={algo.id}
                 className={`p-3 rounded-xl border text-xs flex items-center justify-between transition-all ${
                   isDone
-                    ? 'bg-emerald-950/20 border-emerald-500/35 text-emerald-300'
+                    ? 'bg-emerald-950/20 border-emerald-500/45 text-emerald-300'
                     : isCurrent
-                    ? 'bg-purple-950/35 border-purple-500/60 text-purple-200'
-                    : 'bg-[#0D1323] border-[#1F2A44] text-slate-400'
+                    ? 'bg-purple-950/35 border-purple-500/65 text-purple-200'
+                    : 'bg-[#0D1323] border-[#2E3F66] text-slate-400'
                 }`}
               >
                 <div className="flex items-center gap-2 truncate">
@@ -170,7 +170,7 @@ export const TrainingProgress = ({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-2">
             {/* Winner & Run Leaderboard */}
             <div className="lg:col-span-7 flex flex-col gap-4">
-              <div className="rounded-xl border border-amber-500/35 bg-gradient-to-r from-amber-500/10 via-[#131B2E] to-[#0D1323] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="rounded-xl border border-amber-500/45 bg-gradient-to-r from-amber-500/10 via-[#131B2E] to-[#0D1323] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-start gap-3">
                   <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0">
                     <Trophy className="w-5 h-5" />
@@ -223,8 +223,8 @@ export const TrainingProgress = ({
               </div>
 
               {/* Run Leaderboard (Grid default + List toggle for All Evaluated Models) */}
-              <div className="rounded-xl border border-[#27334A] bg-[#10172A]/60 overflow-hidden">
-                <div className="px-4 py-3 border-b border-[#27334A] bg-[#10172A] flex flex-wrap items-center justify-between gap-2">
+              <div className="rounded-xl border border-[#2E3F66] bg-[#10172A]/60 overflow-hidden">
+                <div className="px-4 py-3 border-b border-[#2E3F66] bg-[#10172A] flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <span className="text-xs font-bold text-white block">
                       All Evaluated Models ({fullLeaderboard.length})
@@ -237,14 +237,14 @@ export const TrainingProgress = ({
                     <Badge variant="purple" size="xs">
                       {rankedModels.length} Saved in DB
                     </Badge>
-                    <div className="flex items-center gap-1 bg-[#0D1323] p-0.5 rounded-lg border border-[#27334A]">
+                    <div className="flex items-center gap-1 bg-[#0D1323] p-0.5 rounded-lg border border-[#334670]">
                       <button
                         type="button"
                         onClick={() => setResultsViewMode('grid')}
-                        className={`p-1 rounded-md transition-colors ${
+                        className={`p-1 rounded-md border transition-colors ${
                           resultsViewMode === 'grid'
-                            ? 'bg-purple-600 text-white'
-                            : 'text-slate-400 hover:text-white'
+                            ? 'bg-purple-600 border-purple-400/50 text-white'
+                            : 'border-transparent text-slate-400 hover:text-white'
                         }`}
                         title="Grid View"
                       >
@@ -253,10 +253,10 @@ export const TrainingProgress = ({
                       <button
                         type="button"
                         onClick={() => setResultsViewMode('list')}
-                        className={`p-1 rounded-md transition-colors ${
+                        className={`p-1 rounded-md border transition-colors ${
                           resultsViewMode === 'list'
-                            ? 'bg-purple-600 text-white'
-                            : 'text-slate-400 hover:text-white'
+                            ? 'bg-purple-600 border-purple-400/50 text-white'
+                            : 'border-transparent text-slate-400 hover:text-white'
                         }`}
                         title="List View"
                       >
@@ -276,8 +276,8 @@ export const TrainingProgress = ({
                           key={`${algoName}-${idx}`}
                           className={`rounded-xl border p-3.5 flex flex-col justify-between gap-2.5 transition-all ${
                             idx === 0
-                              ? 'border-purple-500/45 bg-purple-600/10 shadow-sm'
-                              : 'border-[#27334A] bg-[#0D1323]/75 hover:border-purple-500/30'
+                              ? 'border-purple-500/55 bg-purple-600/10 shadow-sm'
+                              : 'border-[#2E3F66] bg-[#0D1323]/75 hover:border-purple-500/45'
                           }`}
                         >
                           <div className="flex items-start justify-between gap-2">
@@ -285,8 +285,8 @@ export const TrainingProgress = ({
                               <span
                                 className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 ${
                                   idx === 0
-                                    ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
-                                    : 'bg-[#10172A] text-slate-400 border border-[#27334A]'
+                                    ? 'bg-amber-500/20 text-amber-400 border border-amber-500/45'
+                                    : 'bg-[#10172A] text-slate-400 border border-[#334670]'
                                 }`}
                               >
                                 {idx + 1}
@@ -298,13 +298,13 @@ export const TrainingProgress = ({
                             {isSaved ? (
                               <Badge variant="green" size="xs">Saved</Badge>
                             ) : (
-                              <span className="px-2 py-0.5 rounded-full bg-[#10172A] border border-[#27334A] text-[10px] font-medium text-slate-400 shrink-0">
+                              <span className="px-2 py-0.5 rounded-full bg-[#10172A] border border-[#334670] text-[10px] font-medium text-slate-400 shrink-0">
                                 Evaluated
                               </span>
                             )}
                           </div>
 
-                          <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#27334A]/60 text-[11px] font-mono">
+                          <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#2E3F66] text-[11px] font-mono">
                             {isClassification ? (
                               <>
                                 <div>
@@ -342,7 +342,7 @@ export const TrainingProgress = ({
                     })}
                   </div>
                 ) : (
-                  <div className="divide-y divide-[#27334A]/50 max-h-80 overflow-y-auto">
+                  <div className="divide-y divide-[#283758] max-h-80 overflow-y-auto">
                     {fullLeaderboard.map((m, idx) => {
                       const algoName = m.displayAlgorithm || formatAlgorithmName(m.algorithm || m.name);
                       const isSaved = m.saved !== false;
@@ -359,8 +359,8 @@ export const TrainingProgress = ({
                             <span
                               className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 ${
                                 idx === 0
-                                  ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
-                                  : 'bg-[#10172A] text-slate-400 border border-[#27334A]'
+                                  ? 'bg-amber-500/20 text-amber-400 border border-amber-500/45'
+                                  : 'bg-[#10172A] text-slate-400 border border-[#334670]'
                               }`}
                             >
                               {idx + 1}
@@ -369,7 +369,7 @@ export const TrainingProgress = ({
                             {isSaved ? (
                               <Badge variant="green" size="xs">Saved</Badge>
                             ) : (
-                              <span className="px-2 py-0.5 rounded-full bg-[#10172A] border border-[#27334A] text-[10px] font-medium text-slate-400">
+                              <span className="px-2 py-0.5 rounded-full bg-[#10172A] border border-[#334670] text-[10px] font-medium text-slate-400">
                                 Evaluated
                               </span>
                             )}
@@ -413,7 +413,7 @@ export const TrainingProgress = ({
             </div>
 
             {/* Feature Importance Preview for Winner */}
-            <div className="lg:col-span-5 rounded-xl border border-[#1F2A44] bg-[#0D1323] p-4">
+            <div className="lg:col-span-5 rounded-xl border border-[#2E3F66] bg-[#0D1323] p-4">
               <FeatureImportanceChart
                 data={winner.featureImportance}
                 modelName={winner.algorithm}
@@ -424,8 +424,8 @@ export const TrainingProgress = ({
         )}
 
         {/* Console Log Terminal Window */}
-        <div className="hero-dark-banner rounded-xl bg-[#090E1A] border border-[#1F2A44] overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-2 bg-[#0D1323] border-b border-[#1F2A44] text-xs">
+        <div className="hero-dark-banner rounded-xl bg-[#090E1A] border border-[#2E3F66] overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-2 bg-[#0D1323] border-b border-[#2E3F66] text-xs">
             <div className="flex items-center gap-2 text-slate-300 font-mono">
               <Terminal className="w-3.5 h-3.5 text-purple-400" />
               <span className="text-[11px]">Pipeline Execution Logs</span>

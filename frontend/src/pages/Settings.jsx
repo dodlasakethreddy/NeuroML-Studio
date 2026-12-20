@@ -63,7 +63,7 @@ const SectionHeader = ({
   };
 
   return (
-    <div className="flex items-center gap-3 border-b border-[#1F2A44] pb-5">
+    <div className="flex items-center gap-3 border-b border-[#2E3F66] pb-5">
       <div className={`${iconBox} ${colors[color]}`}>
         <Icon size={19} />
       </div>
@@ -178,7 +178,7 @@ export const Settings = () => {
     <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 pb-8 lg:px-6">
 
       {/* PAGE HEADER */}
-      <div className="relative overflow-hidden rounded-3xl border border-[#27334A] bg-gradient-to-br from-[#131B2E] via-[#151E32] to-[#0D1323] p-6 sm:p-8 shadow-sm">
+      <div className="neu-card relative overflow-hidden rounded-3xl border border-[#2E3F66] bg-gradient-to-br from-[#131B2E] via-[#151E32] to-[#0D1323] p-6 sm:p-8 shadow-sm">
 
         <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-purple-600/10 blur-3xl" />
 
@@ -207,7 +207,7 @@ export const Settings = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-3 rounded-2xl border border-[#27334A] bg-[#0D1323]/80 p-3 backdrop-blur-md">
+          <div className="flex items-center gap-3 rounded-2xl border border-[#334670] bg-[#0D1323]/80 p-3 backdrop-blur-md">
 
             <UserAvatar
               user={{ name, username: user?.username, email, avatar }}
@@ -238,7 +238,7 @@ export const Settings = () => {
         </div>
 
         {/* USAGE STATS */}
-        <div className="relative z-10 mt-7 grid grid-cols-3 gap-3 border-t border-[#1F2A44] pt-5">
+        <div className="relative z-10 mt-7 grid grid-cols-3 gap-3 border-t border-[#2E3F66] pt-5">
 
           {[
             {
@@ -262,7 +262,7 @@ export const Settings = () => {
           ].map((item) => (
             <div
               key={item.label}
-              className="rounded-xl border border-[#1F2A44] bg-[#0D1323]/60 p-3 sm:p-4"
+              className="rounded-xl border border-[#2E3F66] bg-[#0D1323]/60 p-3 sm:p-4"
             >
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-[10px] font-medium text-slate-400 sm:text-xs">
@@ -373,8 +373,8 @@ export const Settings = () => {
                       onClick={() => setRole(preset)}
                       className={`rounded-lg border px-3 py-2 text-[11px] font-semibold transition-all duration-200 ${
                         role === preset
-                          ? 'border-purple-500/40 bg-purple-500/15 text-purple-300 shadow-sm'
-                          : 'border-[#27334A] bg-[#0D1323] text-slate-400 hover:border-purple-500/40 hover:text-white'
+                          ? 'border-purple-500/55 bg-purple-500/15 text-purple-300 shadow-sm'
+                          : 'border-[#334670] bg-[#0D1323] text-slate-400 hover:border-purple-500/45 hover:text-white'
                       }`}
                     >
                       {preset}
@@ -461,7 +461,7 @@ export const Settings = () => {
                 </p>
               </div>
 
-              <div className="flex justify-end border-t border-[#1F2A44] pt-5">
+              <div className="flex justify-end border-t border-[#2E3F66] pt-5">
                 <Button
                   type="submit"
                   variant="primary"
@@ -476,9 +476,9 @@ export const Settings = () => {
           </section>
 
           {/* DANGER ZONE */}
-          <section className="overflow-hidden rounded-2xl border border-rose-500/25 bg-[#131B2E] shadow-sm">
+          <section className="overflow-hidden rounded-2xl border border-rose-500/35 bg-[#131B2E] shadow-sm">
 
-            <div className="border-b border-rose-500/20 bg-rose-500/10 p-5 sm:p-6">
+            <div className="border-b border-rose-500/30 bg-rose-500/10 p-5 sm:p-6">
               <SectionHeader
                 icon={AlertTriangle}
                 title="Danger Zone"
@@ -579,8 +579,8 @@ export const Settings = () => {
                 onClick={() => setTheme('dark')}
                 className={`group rounded-xl border p-4 text-left transition-all duration-200 ${
                   theme === 'dark'
-                    ? 'border-purple-500/40 bg-purple-500/10 ring-1 ring-purple-500/20'
-                    : 'border-[#27334A] bg-[#0D1323] hover:border-purple-500/40'
+                    ? 'border-purple-500/55 bg-purple-500/10 ring-1 ring-purple-500/25'
+                    : 'border-[#334670] bg-[#0D1323] hover:border-purple-500/50'
                 }`}
               >
                 <div className="mb-4 flex items-center justify-between">
@@ -607,8 +607,8 @@ export const Settings = () => {
                 onClick={() => setTheme('light')}
                 className={`group rounded-xl border p-4 text-left transition-all duration-200 ${
                   theme === 'light'
-                    ? 'border-purple-500/40 bg-purple-500/10 ring-1 ring-purple-500/20'
-                    : 'border-[#27334A] bg-[#0D1323] hover:border-purple-500/40'
+                    ? 'border-purple-500/55 bg-purple-500/10 ring-1 ring-purple-500/25'
+                    : 'border-[#334670] bg-[#0D1323] hover:border-purple-500/50'
                 }`}
               >
                 <div className="mb-4 flex items-center justify-between">
@@ -631,7 +631,7 @@ export const Settings = () => {
               </button>
             </div>
 
-            <div className="mt-4 flex items-center gap-2 rounded-lg border border-[#1F2A44] bg-[#0D1323] px-3 py-2.5">
+            <div className="mt-4 flex items-center gap-2 rounded-lg border border-[#2E3F66] bg-[#0D1323] px-3 py-2.5">
               <div className="h-2 w-2 rounded-full bg-purple-400 shadow-[0_0_8px_rgba(168,85,247,0.7)]" />
 
               <span className="text-[10px] text-slate-400">
@@ -709,7 +709,7 @@ export const Settings = () => {
                   <button
                     type="button"
                     onClick={runHealthProbe}
-                    className="rounded-md border border-[#27334A] bg-[#0D1323] px-1.5 py-0.5 text-[10px] font-semibold text-slate-300 hover:border-purple-500/40"
+                    className="rounded-md border border-[#334670] bg-[#0D1323] px-1.5 py-0.5 text-[10px] font-semibold text-slate-300 hover:border-purple-500/50 transition-colors"
                     title="Re-check backend health"
                   >
                     Ping
@@ -732,7 +732,7 @@ export const Settings = () => {
                   <button
                     type="button"
                     onClick={handleCopyUrl}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#27334A] bg-[#0D1323] text-slate-300 transition hover:border-purple-500/40 hover:text-purple-300"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#374B75] bg-[#0D1323] text-slate-300 transition hover:border-purple-500/50 hover:text-purple-300"
                     title="Copy API URL"
                   >
                     {copiedUrl ? (
@@ -757,9 +757,9 @@ export const Settings = () => {
                   Infrastructure Stack
                 </p>
 
-                <div className="group flex items-center gap-3 rounded-xl border border-[#1F2A44] bg-[#0D1323] p-3.5 transition hover:border-purple-500/30">
+                <div className="group flex items-center gap-3 rounded-xl border border-[#2E3F66] bg-[#0D1323] p-3.5 transition hover:border-purple-500/45">
 
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-purple-500/25 bg-purple-500/10 text-purple-400">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-purple-500/35 bg-purple-500/10 text-purple-400">
                     <Database size={19} />
                   </div>
 
@@ -779,9 +779,9 @@ export const Settings = () => {
                   />
                 </div>
 
-                <div className="group flex items-center gap-3 rounded-xl border border-[#1F2A44] bg-[#0D1323] p-3.5 transition hover:border-emerald-500/30">
+                <div className="group flex items-center gap-3 rounded-xl border border-[#2E3F66] bg-[#0D1323] p-3.5 transition hover:border-emerald-500/45">
 
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/25 bg-emerald-500/10 text-emerald-400">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/35 bg-emerald-500/10 text-emerald-400">
                     <HardDrive size={19} />
                   </div>
 

@@ -79,7 +79,7 @@ export const DataTable = ({
     <div className={`neu-card flex flex-col overflow-hidden ${className}`}>
       {/* Controls Bar */}
       {searchable && (
-        <div className="p-4 border-b border-[#27334A] flex flex-wrap items-center justify-between gap-3 bg-[#10172A]/40">
+        <div className="p-4 border-b border-[#2E3F66] flex flex-wrap items-center justify-between gap-3 bg-[#10172A]/40">
           <div className="relative flex-1 min-w-[200px] max-w-md">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
@@ -104,7 +104,7 @@ export const DataTable = ({
       <div className="overflow-x-auto w-full">
         <table className="w-full text-left border-collapse text-sm">
           <thead>
-            <tr className="border-b border-[#27334A] bg-[#10172A]/70 text-slate-400 font-semibold text-xs tracking-wider uppercase">
+            <tr className="border-b border-[#2E3F66] bg-[#10172A]/70 text-slate-400 font-semibold text-xs tracking-wider uppercase">
               {columns.map((col, idx) => (
                 <th
                   key={idx}
@@ -127,7 +127,7 @@ export const DataTable = ({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#27334A]/50">
+          <tbody className="divide-y divide-[#283758]">
             {paginatedData.length > 0 ? (
               paginatedData.map((row, rIdx) => (
                 <tr
@@ -168,7 +168,7 @@ export const DataTable = ({
 
       {/* Pagination Footer */}
       {pagination && totalPages > 1 && (
-        <div className="p-4 border-t border-[#27334A] flex flex-wrap items-center justify-between gap-3 bg-[#10172A]/40 text-xs text-slate-400">
+        <div className="p-4 border-t border-[#2E3F66] flex flex-wrap items-center justify-between gap-3 bg-[#10172A]/40 text-xs text-slate-400">
           <div className="flex items-center gap-2">
             <span>Rows per page:</span>
             <select
@@ -177,7 +177,7 @@ export const DataTable = ({
                 setPageSize(Number(e.target.value));
                 setCurrentPage(1);
               }}
-              className="bg-[#10172A] border border-[#27334A] text-slate-200 rounded px-2 py-1 focus:outline-none focus:border-purple-500"
+              className="bg-[#10172A] border border-[#374B75] hover:border-[#4F68A1] text-slate-200 rounded px-2 py-1 focus:outline-none focus:border-purple-500"
             >
               {[5, 10, 20, 50].map((size) => (
                 <option key={size} value={size}>
@@ -191,7 +191,7 @@ export const DataTable = ({
             <button
               onClick={() => setCurrentPage(1)}
               disabled={currentPage === 1}
-              className="p-1.5 rounded hover:bg-slate-800 disabled:opacity-40 disabled:hover:bg-transparent"
+              className="p-1.5 rounded-lg border border-[#334670] hover:border-purple-500/50 hover:bg-slate-800 disabled:opacity-40 disabled:hover:bg-transparent transition-colors"
               title="First Page"
             >
               <ChevronsLeft className="w-4 h-4" />
@@ -199,7 +199,7 @@ export const DataTable = ({
             <button
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage === 1}
-              className="p-1.5 rounded hover:bg-slate-800 disabled:opacity-40 disabled:hover:bg-transparent"
+              className="p-1.5 rounded-lg border border-[#334670] hover:border-purple-500/50 hover:bg-slate-800 disabled:opacity-40 disabled:hover:bg-transparent transition-colors"
               title="Previous Page"
             >
               <ChevronLeft className="w-4 h-4" />
@@ -212,7 +212,7 @@ export const DataTable = ({
             <button
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
-              className="p-1.5 rounded hover:bg-slate-800 disabled:opacity-40 disabled:hover:bg-transparent"
+              className="p-1.5 rounded-lg border border-[#334670] hover:border-purple-500/50 hover:bg-slate-800 disabled:opacity-40 disabled:hover:bg-transparent transition-colors"
               title="Next Page"
             >
               <ChevronRight className="w-4 h-4" />
@@ -220,7 +220,7 @@ export const DataTable = ({
             <button
               onClick={() => setCurrentPage(totalPages)}
               disabled={currentPage === totalPages}
-              className="p-1.5 rounded hover:bg-slate-800 disabled:opacity-40 disabled:hover:bg-transparent"
+              className="p-1.5 rounded-lg border border-[#334670] hover:border-purple-500/50 hover:bg-slate-800 disabled:opacity-40 disabled:hover:bg-transparent transition-colors"
               title="Last Page"
             >
               <ChevronsRight className="w-4 h-4" />

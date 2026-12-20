@@ -3,7 +3,7 @@ import { ArrowUpRight } from 'lucide-react';
 
 export const StatCard = ({
   icon: Icon,
-  iconBgColor = 'bg-purple-600/15 text-purple-400 border border-purple-500/30',
+  iconBgColor = 'bg-purple-600/15 text-purple-400 border border-purple-500/40',
   title,
   value,
   subtitle,
@@ -14,7 +14,7 @@ export const StatCard = ({
   return (
     <div
       onClick={onClick}
-      className={`neu-card p-5 flex items-center justify-between transition-all duration-200 ${onClick ? 'cursor-pointer hover:border-purple-500/40 hover:-translate-y-0.5' : ''} ${className}`}
+      className={`neu-card p-5 flex items-center justify-between transition-all duration-200 ${onClick ? 'cursor-pointer hover:border-purple-500/60 hover:-translate-y-0.5' : ''} ${className}`}
     >
       <div className="flex items-center gap-3.5 min-w-0">
         {Icon && (
@@ -36,7 +36,7 @@ export const StatCard = ({
       </div>
 
       {trend && (
-        <div className="flex items-center gap-0.5 text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md shrink-0">
+        <div className="flex items-center gap-0.5 text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/35 px-2 py-0.5 rounded-md shrink-0">
           <ArrowUpRight className="w-3.5 h-3.5" />
           <span>{trend}</span>
         </div>

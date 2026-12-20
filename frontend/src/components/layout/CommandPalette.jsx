@@ -69,8 +69,8 @@ export const CommandPalette = ({ isOpen, onClose }) => {
     <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 p-4">
       <div className="fixed inset-0 bg-black/75 backdrop-blur-sm" onClick={() => onClose(false)} />
       
-      <div className="relative w-full max-w-xl bg-[#151E32] border border-[#27334A] rounded-2xl shadow-2xl shadow-purple-950/30 overflow-hidden z-10 animate-in fade-in zoom-in-95 duration-150">
-        <div className="flex items-center px-4 py-3.5 border-b border-[#27334A] bg-[#10172A]/70">
+      <div className="relative w-full max-w-xl bg-[#151E32] border border-[#374B78] ring-1 ring-white/5 rounded-2xl shadow-2xl shadow-purple-950/30 overflow-hidden z-10 animate-in fade-in zoom-in-95 duration-150">
+        <div className="flex items-center px-4 py-3.5 border-b border-[#2E3F66] bg-[#10172A]/70">
           <Search className="w-5 h-5 text-purple-400 mr-3 shrink-0" />
           <input
             type="text"
@@ -82,7 +82,7 @@ export const CommandPalette = ({ isOpen, onClose }) => {
           />
           <button
             onClick={() => onClose(false)}
-            className="p-1 rounded text-slate-400 hover:text-white"
+            className="p-1 rounded-lg border border-[#2E3F66] hover:border-purple-500/45 text-slate-400 hover:text-white transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -102,7 +102,7 @@ export const CommandPalette = ({ isOpen, onClose }) => {
                     <button
                       key={link.path}
                       onClick={() => handleSelectPage(link.path)}
-                      className="w-full flex items-center justify-between p-2 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white transition-colors"
+                      className="w-full flex items-center justify-between p-2 rounded-lg border border-transparent hover:border-[#2E3F66] hover:bg-slate-800 text-slate-300 hover:text-white transition-colors"
                     >
                       <div className="flex items-center gap-2.5">
                         <Icon className="w-4 h-4 text-purple-400" />
@@ -127,7 +127,7 @@ export const CommandPalette = ({ isOpen, onClose }) => {
                   <button
                     key={ds.id}
                     onClick={() => handleSelectDataset(ds.id)}
-                    className="w-full flex items-center justify-between p-2 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white transition-colors text-left"
+                    className="w-full flex items-center justify-between p-2 rounded-lg border border-transparent hover:border-[#2E3F66] hover:bg-slate-800 text-slate-300 hover:text-white transition-colors text-left"
                   >
                     <div className="flex items-center gap-2.5">
                       <Database className="w-4 h-4 text-blue-400" />
@@ -136,7 +136,7 @@ export const CommandPalette = ({ isOpen, onClose }) => {
                         <div className="text-[10px] text-slate-500">{ds.rows} rows • {ds.columns} cols • {ds.type}</div>
                       </div>
                     </div>
-                    <span className="text-[10px] text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded">Explore</span>
+                    <span className="text-[10px] text-purple-400 bg-purple-500/10 border border-purple-500/30 px-2 py-0.5 rounded">Explore</span>
                   </button>
                 ))}
               </div>
@@ -154,7 +154,7 @@ export const CommandPalette = ({ isOpen, onClose }) => {
                   <button
                     key={m.id}
                     onClick={() => handleSelectModel(m.id)}
-                    className="w-full flex items-center justify-between p-2 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white transition-colors text-left"
+                    className="w-full flex items-center justify-between p-2 rounded-lg border border-transparent hover:border-[#2E3F66] hover:bg-slate-800 text-slate-300 hover:text-white transition-colors text-left"
                   >
                     <div className="flex items-center gap-2.5">
                       <Cpu className="w-4 h-4 text-emerald-400" />
@@ -163,7 +163,7 @@ export const CommandPalette = ({ isOpen, onClose }) => {
                         <div className="text-[10px] text-slate-500">{m.algorithm} • {m.problemType === 'Classification' ? `Acc: ${m.accuracy}%` : `R²: ${m.r2Score}`}</div>
                       </div>
                     </div>
-                    <span className="text-[10px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">Predict</span>
+                    <span className="text-[10px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded">Predict</span>
                   </button>
                 ))}
               </div>
@@ -171,7 +171,7 @@ export const CommandPalette = ({ isOpen, onClose }) => {
           )}
         </div>
 
-        <div className="px-4 py-2 bg-[#10172A] border-t border-[#27334A] text-[11px] text-slate-500 flex justify-between">
+        <div className="px-4 py-2 bg-[#10172A] border-t border-[#2E3F66] text-[11px] text-slate-500 flex justify-between">
           <span>Navigate with mouse or keyboard</span>
           <span>ESC to close</span>
         </div>

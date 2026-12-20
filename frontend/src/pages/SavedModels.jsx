@@ -238,7 +238,7 @@ export const SavedModels = () => {
             </select>
           )}
 
-          <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-xl border border-[#27334A]">
+          <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-xl border border-[#334670]">
             <Filter className="w-3.5 h-3.5 text-slate-400 ml-2 mr-1 hidden sm:block" />
 
             {[
@@ -261,10 +261,10 @@ export const SavedModels = () => {
                   key={tab.id}
                   type="button"
                   onClick={() => setTypeFilter(tab.id)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition-all ${
                     active
-                      ? 'bg-purple-600 text-white shadow-sm'
-                      : 'text-slate-400 hover:text-white hover:bg-[#18223B]/60'
+                      ? 'bg-purple-600 border-purple-400/50 text-white shadow-sm'
+                      : 'border-transparent text-slate-400 hover:text-white hover:bg-[#18223B]/60'
                   }`}
                 >
                   <span>{tab.label}</span>
@@ -272,7 +272,7 @@ export const SavedModels = () => {
                     className={`px-1.5 rounded-full text-[10px] font-mono ${
                       active
                         ? 'bg-white/20 text-white'
-                        : 'bg-[#151E32] text-slate-400'
+                        : 'bg-[#151E32] text-slate-400 border border-[#2E3F66]'
                     }`}
                   >
                     {tab.count}
@@ -297,14 +297,14 @@ export const SavedModels = () => {
           </div>
 
           {/* Grid / Table View Toggle */}
-          <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-xl border border-[#27334A]">
+          <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-xl border border-[#334670]">
             <button
               type="button"
               onClick={() => setViewMode('grid')}
-              className={`p-1.5 rounded-lg transition-colors ${
+              className={`p-1.5 rounded-lg border transition-colors ${
                 viewMode === 'grid'
-                  ? 'bg-purple-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-purple-600 border-purple-400/50 text-white shadow-sm'
+                  : 'border-transparent text-slate-400 hover:text-white'
               }`}
               title="Grid View"
             >
@@ -314,10 +314,10 @@ export const SavedModels = () => {
             <button
               type="button"
               onClick={() => setViewMode('table')}
-              className={`p-1.5 rounded-lg transition-colors ${
+              className={`p-1.5 rounded-lg border transition-colors ${
                 viewMode === 'table'
-                  ? 'bg-purple-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-purple-600 border-purple-400/50 text-white shadow-sm'
+                  : 'border-transparent text-slate-400 hover:text-white'
               }`}
               title="Table View"
             >
@@ -328,7 +328,7 @@ export const SavedModels = () => {
       </div>
 
       {isLoading && models.length === 0 ? (
-        <div className="text-center py-16 rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-8 max-w-md mx-auto">
+        <div className="text-center py-16 neu-card rounded-2xl border border-[#2E3F66] bg-[#131B2E]/90 p-8 max-w-md mx-auto">
           <Cpu className="w-12 h-12 text-purple-400 mx-auto mb-3 animate-pulse" />
           <h3 className="text-lg font-bold text-white">Loading Models...</h3>
           <p className="text-xs text-slate-400 mt-1">
@@ -336,7 +336,7 @@ export const SavedModels = () => {
           </p>
         </div>
       ) : fetchError && models.length === 0 ? (
-        <div className="text-center py-16 rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-8 max-w-md mx-auto">
+        <div className="text-center py-16 neu-card rounded-2xl border border-[#2E3F66] bg-[#131B2E]/90 p-8 max-w-md mx-auto">
           <Cpu className="w-12 h-12 text-amber-400 mx-auto mb-3" />
           <h3 className="text-lg font-bold text-white">
             Could Not Reach Backend
@@ -351,7 +351,7 @@ export const SavedModels = () => {
           </Button>
         </div>
       ) : sortedModels.length === 0 ? (
-        <div className="text-center py-16 rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-8 max-w-md mx-auto">
+        <div className="text-center py-16 neu-card rounded-2xl border border-[#2E3F66] bg-[#131B2E]/90 p-8 max-w-md mx-auto">
           <Cpu className="w-12 h-12 text-slate-500 mx-auto mb-3" />
           <h3 className="text-lg font-bold text-white">
             {models.length === 0
@@ -393,7 +393,7 @@ export const SavedModels = () => {
         <div className="neu-card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
-              <thead className="bg-[#0D1323] border-b border-[#1F2A44] text-slate-400 font-semibold uppercase text-[10px]">
+              <thead className="bg-[#0D1323] border-b border-[#2E3F66] text-slate-400 font-semibold uppercase text-[10px]">
                 <tr>
                   <th className="py-3 px-3 w-12">Rank</th>
                   <th className="py-3 px-3">Model</th>
@@ -406,7 +406,7 @@ export const SavedModels = () => {
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-[#1F2A44]/60 text-slate-200">
+              <tbody className="divide-y divide-[#283758] text-slate-200">
                 {sortedModels.map((m, idx) => {
                   const topFeature = m.featureImportance?.[0];
                   const isTopRanked = sortBy === 'rank' && idx === 0;
@@ -515,7 +515,7 @@ export const SavedModels = () => {
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             onClick={() => setModelToView(m)}
-                            className="p-1.5 rounded-lg bg-[#0D1323] border border-[#1F2A44] hover:border-purple-500/50 text-slate-300 hover:text-purple-300 transition-colors"
+                            className="p-1.5 rounded-lg bg-[#0D1323] border border-[#334670] hover:border-purple-500/55 text-slate-300 hover:text-purple-300 transition-colors"
                             title="Inspect Model & Feature Importance"
                           >
                             <Eye className="w-3.5 h-3.5" />
@@ -523,7 +523,7 @@ export const SavedModels = () => {
 
                           <button
                             onClick={() => handleUseForPrediction(m)}
-                            className="p-1.5 rounded-lg bg-[#0D1323] border border-[#1F2A44] hover:border-emerald-500/50 text-slate-300 hover:text-emerald-300 transition-colors"
+                            className="p-1.5 rounded-lg bg-[#0D1323] border border-[#334670] hover:border-emerald-500/55 text-slate-300 hover:text-emerald-300 transition-colors"
                             title="Use for Prediction"
                           >
                             <Zap className="w-3.5 h-3.5" />
@@ -531,7 +531,7 @@ export const SavedModels = () => {
 
                           <button
                             onClick={() => handleDownloadModel(m)}
-                            className="p-1.5 rounded-lg bg-[#0D1323] border border-[#1F2A44] hover:border-blue-500/50 text-slate-300 hover:text-blue-300 transition-colors"
+                            className="p-1.5 rounded-lg bg-[#0D1323] border border-[#334670] hover:border-blue-500/55 text-slate-300 hover:text-blue-300 transition-colors"
                             title="Download Pipeline (.joblib)"
                           >
                             <Download className="w-3.5 h-3.5" />
@@ -539,7 +539,7 @@ export const SavedModels = () => {
 
                           <button
                             onClick={() => setModelToDelete(m)}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                            className="p-1.5 rounded-lg border border-[#2E3F66] hover:border-rose-500/45 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
                             title="Delete Model"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -589,28 +589,28 @@ export const SavedModels = () => {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {modelToView.problemType === 'Classification' ? (
                 <>
-                  <div className="bg-[#0D1323] p-3 rounded-lg border border-[#1F2A44]">
+                  <div className="bg-[#0D1323] p-3 rounded-lg border border-[#2E3F66]">
                     <div className="text-[10px] text-slate-400">Accuracy</div>
                     <div className="text-lg font-bold text-white mt-0.5">
                       {modelToView.accuracy}%
                     </div>
                   </div>
 
-                  <div className="bg-[#0D1323] p-3 rounded-lg border border-[#1F2A44]">
+                  <div className="bg-[#0D1323] p-3 rounded-lg border border-[#2E3F66]">
                     <div className="text-[10px] text-slate-400">Precision</div>
                     <div className="text-lg font-bold text-blue-300 mt-0.5">
                       {modelToView.precision}%
                     </div>
                   </div>
 
-                  <div className="bg-[#0D1323] p-3 rounded-lg border border-[#1F2A44]">
+                  <div className="bg-[#0D1323] p-3 rounded-lg border border-[#2E3F66]">
                     <div className="text-[10px] text-slate-400">F1 Score</div>
                     <div className="text-lg font-bold text-amber-300 mt-0.5">
                       {modelToView.f1Score}%
                     </div>
                   </div>
 
-                  <div className="bg-[#0D1323] p-3 rounded-lg border border-[#1F2A44]">
+                  <div className="bg-[#0D1323] p-3 rounded-lg border border-[#2E3F66]">
                     <div className="text-[10px] text-slate-400">ROC-AUC</div>
                     <div className="text-lg font-bold text-emerald-300 mt-0.5">
                       {modelToView.rocAuc != null
@@ -621,28 +621,28 @@ export const SavedModels = () => {
                 </>
               ) : (
                 <>
-                  <div className="bg-[#0D1323] p-3 rounded-lg border border-[#1F2A44]">
+                  <div className="bg-[#0D1323] p-3 rounded-lg border border-[#2E3F66]">
                     <div className="text-[10px] text-slate-400">R² Score</div>
                     <div className="text-lg font-bold text-white mt-0.5">
                       {modelToView.r2Score}
                     </div>
                   </div>
 
-                  <div className="bg-[#0D1323] p-3 rounded-lg border border-[#1F2A44]">
+                  <div className="bg-[#0D1323] p-3 rounded-lg border border-[#2E3F66]">
                     <div className="text-[10px] text-slate-400">MAE</div>
                     <div className="text-lg font-bold text-blue-300 mt-0.5">
                       {modelToView.mae}
                     </div>
                   </div>
 
-                  <div className="bg-[#0D1323] p-3 rounded-lg border border-[#1F2A44]">
+                  <div className="bg-[#0D1323] p-3 rounded-lg border border-[#2E3F66]">
                     <div className="text-[10px] text-slate-400">RMSE</div>
                     <div className="text-lg font-bold text-rose-300 mt-0.5">
                       {modelToView.rmse}
                     </div>
                   </div>
 
-                  <div className="bg-[#0D1323] p-3 rounded-lg border border-[#1F2A44]">
+                  <div className="bg-[#0D1323] p-3 rounded-lg border border-[#2E3F66]">
                     <div className="text-[10px] text-slate-400">
                       Training Time
                     </div>
@@ -654,7 +654,7 @@ export const SavedModels = () => {
               )}
             </div>
 
-            <div className="rounded-xl border border-[#1F2A44] bg-[#0D1323] p-4">
+            <div className="rounded-xl border border-[#2E3F66] bg-[#0D1323] p-4">
               <FeatureImportanceChart
                 data={modelToView.featureImportance}
                 modelName={modelToView.algorithm}
@@ -666,7 +666,7 @@ export const SavedModels = () => {
               <span className="font-bold text-slate-200 block mb-1">
                 Hyperparameters Config:
               </span>
-              <pre className="p-3 rounded-lg bg-[#0D1323] border border-[#1F2A44] text-purple-300 font-mono text-[11px] overflow-x-auto">
+              <pre className="p-3 rounded-lg bg-[#0D1323] border border-[#2E3F66] text-purple-300 font-mono text-[11px] overflow-x-auto">
                 {JSON.stringify(
                   modelToView.hyperparameters || {},
                   null,
@@ -684,7 +684,7 @@ export const SavedModels = () => {
                 {modelToView.features?.map((f) => (
                   <span
                     key={f}
-                    className="px-2 py-0.5 rounded bg-[#0D1323] border border-[#1F2A44] text-slate-300 text-[10px]"
+                    className="px-2 py-0.5 rounded bg-[#0D1323] border border-[#334670] text-slate-300 text-[10px]"
                   >
                     {f}
                   </span>

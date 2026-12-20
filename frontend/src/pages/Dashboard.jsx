@@ -178,7 +178,7 @@ export const Dashboard = () => {
   return (
     <div className="flex flex-col gap-6">
       {/* 1. Futuristic 3D Hero Banner */}
-      <div className="hero-dark-banner relative rounded-2xl overflow-hidden border border-[#1F2A44] bg-[#090E1A] min-h-[225px] flex items-center p-6 md:p-8 shadow-2xl">
+      <div className="hero-dark-banner relative rounded-2xl overflow-hidden border border-[#2E3F66] ring-1 ring-white/5 bg-[#090E1A] min-h-[225px] flex items-center p-6 md:p-8 shadow-2xl">
         {/* Right-aligned 3D AI Brain & CPU Artwork */}
         <img
           src="/hero-brain.jpg"
@@ -214,7 +214,7 @@ export const Dashboard = () => {
             <button
               type="button"
               onClick={() => navigate('/upload-dataset')}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white font-semibold text-xs transition-all shadow-lg shadow-purple-600/30 active:scale-[0.98]"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-full border border-purple-400/50 hover:border-purple-300 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white font-semibold text-xs transition-all shadow-lg shadow-purple-600/30 active:scale-[0.98]"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
               <span>Start New Project</span>
@@ -223,7 +223,7 @@ export const Dashboard = () => {
             <button
               type="button"
               onClick={nextRecommendation.action}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0D1323]/85 hover:bg-[#18223B] text-slate-200 border border-[#27334A] hover:border-purple-500/50 font-semibold text-xs transition-all backdrop-blur-sm"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0D1323]/85 hover:bg-[#18223B] text-slate-200 border border-[#374B75] hover:border-purple-400/70 font-semibold text-xs transition-all backdrop-blur-sm"
             >
               <Play className="w-3.5 h-3.5 text-purple-400" />
               <span>{nextRecommendation.cta}</span>
@@ -278,22 +278,22 @@ export const Dashboard = () => {
       {/* 3. Middle Row: Ranked Performance Chart + #1 Champion Spotlight */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Top Ranked Model Performance Chart (7 cols) */}
-        <div className="lg:col-span-7 rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-5 flex flex-col gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#1F2A44]">
+        <div className="neu-card lg:col-span-7 rounded-2xl border border-[#2E3F66] bg-[#131B2E]/90 p-5 flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#2E3F66]">
             <div className="flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-purple-400" />
               <h3 className="font-bold text-white text-sm">Top Models Performance</h3>
             </div>
 
             <div className="flex items-center gap-3">
-              <div className="flex items-center gap-1 bg-[#0D1323] p-0.5 rounded-lg border border-[#1F2A44] text-[11px]">
+              <div className="flex items-center gap-1 bg-[#0D1323] p-0.5 rounded-lg border border-[#334670] text-[11px]">
                 <button
                   type="button"
                   onClick={() => setChartType('Classification')}
-                  className={`px-2 py-1 rounded-md font-semibold transition-colors ${
+                  className={`px-2 py-1 rounded-md border font-semibold transition-colors ${
                     activeChartType === 'Classification'
-                      ? 'bg-purple-600 text-white'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-purple-600 border-purple-400/50 text-white'
+                      : 'border-transparent text-slate-400 hover:text-white'
                   }`}
                 >
                   Cls ({clsModels.length})
@@ -301,10 +301,10 @@ export const Dashboard = () => {
                 <button
                   type="button"
                   onClick={() => setChartType('Regression')}
-                  className={`px-2 py-1 rounded-md font-semibold transition-colors ${
+                  className={`px-2 py-1 rounded-md border font-semibold transition-colors ${
                     activeChartType === 'Regression'
-                      ? 'bg-purple-600 text-white'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-purple-600 border-purple-400/50 text-white'
+                      : 'border-transparent text-slate-400 hover:text-white'
                   }`}
                 >
                   Reg ({regModels.length})
@@ -333,14 +333,14 @@ export const Dashboard = () => {
         </div>
 
         {/* #1 Champion Model & Feature Drivers Spotlight (5 cols) */}
-        <div className="lg:col-span-5 rounded-2xl border border-[#1F2A44] bg-gradient-to-br from-[#131B2E] via-[#10172A] to-[#0D1323] p-5 flex flex-col gap-4">
-          <div className="flex items-center justify-between pb-3 border-b border-[#1F2A44]">
+        <div className="neu-card lg:col-span-5 rounded-2xl border border-[#2E3F66] bg-gradient-to-br from-[#131B2E] via-[#10172A] to-[#0D1323] p-5 flex flex-col gap-4">
+          <div className="flex items-center justify-between pb-3 border-b border-[#2E3F66]">
             <div className="flex items-center gap-2">
               <Award className="w-4 h-4 text-amber-400" />
               <h3 className="font-bold text-white text-sm">Champion Model Spotlight</h3>
             </div>
             {championModel && (
-              <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 text-[10px] font-bold uppercase">
+              <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/45 text-amber-300 text-[10px] font-bold uppercase">
                 #1 Best
               </span>
             )}
@@ -348,7 +348,7 @@ export const Dashboard = () => {
 
           {championModel ? (
             <>
-              <div className="rounded-xl bg-[#0D1323] border border-[#1F2A44] p-4">
+              <div className="rounded-xl bg-[#0D1323] border border-[#2E3F66] p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h4 className="text-base font-extrabold text-white truncate">
@@ -371,7 +371,7 @@ export const Dashboard = () => {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 mt-3 pt-2.5 border-t border-[#1F2A44]/70 text-[11px] text-slate-300">
+                <div className="flex flex-wrap items-center gap-3 mt-3 pt-2.5 border-t border-[#2E3F66] text-[11px] text-slate-300">
                   {championModel.problemType === 'Classification' ? (
                     <>
                       <span>
@@ -418,7 +418,7 @@ export const Dashboard = () => {
                             {Number(f.importance).toFixed(1)}%
                           </span>
                         </div>
-                        <div className="w-full h-1.5 rounded-full bg-[#090E1A] overflow-hidden">
+                        <div className="w-full h-1.5 rounded-full bg-[#090E1A] border border-[#2E3F66] overflow-hidden">
                           <div
                             className={`h-full rounded-full ${
                               idx === 0
@@ -487,8 +487,8 @@ export const Dashboard = () => {
       {/* 4. Bottom Row: Recent Datasets (with quick actions) & Interactive Recent Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Recent Datasets Table (7 cols) */}
-        <div className="lg:col-span-7 rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-5 flex flex-col gap-2">
-          <div className="flex items-center justify-between pb-3 border-b border-[#1F2A44]">
+        <div className="neu-card lg:col-span-7 rounded-2xl border border-[#2E3F66] bg-[#131B2E]/90 p-5 flex flex-col gap-2">
+          <div className="flex items-center justify-between pb-3 border-b border-[#2E3F66]">
             <div className="flex items-center gap-2">
               <Database className="w-4 h-4 text-purple-400" />
               <h3 className="font-bold text-white text-sm">Recent Datasets</h3>
@@ -505,7 +505,7 @@ export const Dashboard = () => {
           <div className="overflow-x-auto py-2">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="text-slate-400 border-b border-[#1F2A44] text-[10px] uppercase">
+                <tr className="text-slate-400 border-b border-[#2E3F66] text-[10px] uppercase">
                   <th className="py-2.5 font-semibold">Dataset</th>
                   <th className="py-2.5 font-semibold">Shape</th>
                   <th className="py-2.5 font-semibold">Target</th>
@@ -513,7 +513,7 @@ export const Dashboard = () => {
                   <th className="py-2.5 font-semibold text-right">Quick Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1F2A44]/50 text-slate-200">
+              <tbody className="divide-y divide-[#283758] text-slate-200">
                 {recentDatasets.length > 0 ? (
                   recentDatasets.map((ds) => (
                     <tr
@@ -551,7 +551,7 @@ export const Dashboard = () => {
                               navigate('/data-explorer');
                             }}
                             title="Explore Data"
-                            className="px-2 py-1 rounded-lg bg-[#0D1323] border border-[#1F2A44] hover:border-blue-500/40 text-blue-300 text-[10px] font-semibold transition-colors"
+                            className="px-2 py-1 rounded-lg bg-[#0D1323] border border-[#334670] hover:border-blue-500/55 text-blue-300 text-[10px] font-semibold transition-colors"
                           >
                             Explore
                           </button>
@@ -563,7 +563,7 @@ export const Dashboard = () => {
                               navigate('/model-training');
                             }}
                             title="Train AutoML Models"
-                            className="px-2 py-1 rounded-lg bg-purple-600/20 border border-purple-500/35 hover:bg-purple-600/35 text-purple-200 text-[10px] font-semibold transition-colors"
+                            className="px-2 py-1 rounded-lg bg-purple-600/20 border border-purple-500/45 hover:border-purple-400 hover:bg-purple-600/35 text-purple-200 text-[10px] font-semibold transition-colors"
                           >
                             Train
                           </button>
@@ -584,8 +584,8 @@ export const Dashboard = () => {
         </div>
 
         {/* Clickable Recent Activity Feed (5 cols) */}
-        <div className="lg:col-span-5 rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-5 flex flex-col gap-2">
-          <div className="flex items-center justify-between pb-3 border-b border-[#1F2A44]">
+        <div className="neu-card lg:col-span-5 rounded-2xl border border-[#2E3F66] bg-[#131B2E]/90 p-5 flex flex-col gap-2">
+          <div className="flex items-center justify-between pb-3 border-b border-[#2E3F66]">
             <div className="flex items-center gap-2">
               <Zap className="w-4 h-4 text-amber-400" />
               <h3 className="font-bold text-white text-sm">Recent Activity</h3>
@@ -608,7 +608,7 @@ export const Dashboard = () => {
                     key={activity.id}
                     type="button"
                     onClick={activity.onClick}
-                    className="w-full text-left p-2.5 rounded-xl bg-[#0D1323]/70 hover:bg-[#18223B] border border-[#1F2A44]/70 hover:border-purple-500/35 flex items-center gap-3 transition-all group"
+                    className="w-full text-left p-2.5 rounded-xl bg-[#0D1323]/70 hover:bg-[#18223B] border border-[#2A3B61] hover:border-purple-500/55 flex items-center gap-3 transition-all group"
                   >
                     <div
                       className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border"

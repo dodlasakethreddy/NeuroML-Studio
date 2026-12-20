@@ -117,8 +117,8 @@ export const FileUpload = ({ onDatasetParsed }) => {
           isDragging
             ? 'border-purple-500 bg-purple-500/10 scale-[1.01]'
             : selectedFile
-            ? 'border-emerald-500/40 bg-emerald-500/5'
-            : 'border-[#27334A] hover:border-purple-500/50 bg-[#151E32]/50 hover:bg-[#151E32]'
+            ? 'border-emerald-500/50 bg-emerald-500/5'
+            : 'border-[#374B75] hover:border-purple-400/70 bg-[#151E32]/50 hover:bg-[#151E32]'
         }`}
       >
         <input
@@ -157,7 +157,7 @@ export const FileUpload = ({ onDatasetParsed }) => {
           </div>
         ) : (
           <div className="w-full max-w-lg flex flex-col gap-4">
-            <div className="flex items-center justify-between p-3.5 bg-[#10172A] rounded-xl border border-[#27334A]">
+            <div className="flex items-center justify-between p-3.5 bg-[#10172A] rounded-xl border border-[#334670]">
               <div className="flex items-center gap-3">
                 <FileSpreadsheet className="w-8 h-8 text-emerald-400 shrink-0" />
                 <div className="text-left">
@@ -175,7 +175,7 @@ export const FileUpload = ({ onDatasetParsed }) => {
                   e.stopPropagation();
                   handleRemoveFile();
                 }}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                className="p-1.5 rounded-lg border border-transparent hover:border-rose-500/40 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
                 title="Remove file"
               >
                 <Trash2 className="w-5 h-5" />
@@ -189,7 +189,7 @@ export const FileUpload = ({ onDatasetParsed }) => {
                   <span>Validating schema and parsing rows...</span>
                   <span className="font-semibold text-purple-400">{uploadProgress}%</span>
                 </div>
-                <div className="w-full h-2 rounded-full bg-[#10172A] overflow-hidden">
+                <div className="w-full h-2 rounded-full bg-[#10172A] border border-[#2E3F66] overflow-hidden">
                   <div
                     className="h-full bg-gradient-to-r from-purple-500 to-blue-500 transition-all duration-300"
                     style={{ width: `${uploadProgress}%` }}

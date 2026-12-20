@@ -164,7 +164,7 @@ export const ModelTraining = () => {
 
   if (!selectedDataset) {
     return (
-      <div className="text-center py-16 rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-8 max-w-md mx-auto">
+      <div className="text-center py-16 neu-card rounded-2xl border border-[#2E3F66] bg-[#131B2E]/90 p-8 max-w-md mx-auto">
         <Cpu className="w-12 h-12 text-purple-400 mx-auto mb-3" />
         <h3 className="text-lg font-bold text-white">No Dataset Selected</h3>
         <p className="text-xs text-slate-400 mt-1 mb-5">
@@ -330,10 +330,10 @@ export const ModelTraining = () => {
             <button
               type="button"
               onClick={handleAutoMLTrainAll}
-              className="h-[48px] flex items-center gap-2.5 px-4 rounded-xl bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white text-xs font-bold shadow-lg shadow-purple-600/25 transition-all active:scale-[0.98] whitespace-nowrap shrink-0"
+              className="h-[48px] flex items-center gap-2.5 px-4 rounded-xl border border-purple-400/50 hover:border-purple-300 bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white text-xs font-bold shadow-lg shadow-purple-600/25 transition-all active:scale-[0.98] whitespace-nowrap shrink-0"
               title={`Evaluate all ${currentAvailableAlgos.length} algorithms and save only the #1 best model`}
             >
-              <div className="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
                 <Wand2 className="w-4 h-4" />
               </div>
               <div className="text-left leading-tight">
@@ -398,9 +398,9 @@ export const ModelTraining = () => {
           <div className="lg:col-span-8 flex flex-col gap-6">
             {/* Step 1 & 2 Combined: Task Type + Target Variable */}
             <div className="neu-card p-5">
-              <div className="flex items-center justify-between pb-3 border-b border-[#27334A] mb-4">
+              <div className="flex items-center justify-between pb-3 border-b border-[#2E3F66] mb-4">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-1.5 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-400">
+                  <div className="p-1.5 rounded-lg bg-purple-500/15 border border-purple-500/35 text-purple-400">
                     <Target className="w-4 h-4" />
                   </div>
                   <h3 className="font-bold text-white text-sm">1. Task &amp; Target Variable</h3>
@@ -422,8 +422,8 @@ export const ModelTraining = () => {
                         onClick={() => applyProblemType(type, isAllSelected)}
                         className={`p-3.5 rounded-xl border text-left transition-all ${
                           active
-                            ? 'bg-purple-600/15 border-purple-500 text-white shadow-sm'
-                            : 'bg-[#0D1323] border-[#1F2A44] text-slate-300 hover:border-[#2D3D63]'
+                            ? 'bg-purple-600/15 border-purple-500 ring-1 ring-purple-500/40 text-white shadow-sm'
+                            : 'bg-[#0D1323] border-[#334670] text-slate-300 hover:border-[#4B6194]'
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1">
@@ -441,7 +441,7 @@ export const ModelTraining = () => {
                 </div>
 
                 {/* Target Column Dropdown */}
-                <div className="flex flex-col justify-center bg-[#0D1323] border border-[#1F2A44] rounded-xl p-3.5">
+                <div className="flex flex-col justify-center bg-[#0D1323] border border-[#2E3F66] rounded-xl p-3.5">
                   <label className="text-[11px] font-semibold text-slate-400 mb-1.5">
                     Target Column (Y to predict)
                   </label>
@@ -461,7 +461,7 @@ export const ModelTraining = () => {
               </div>
 
               {problemType === 'Classification' && (
-                <div className="mt-4 p-3.5 rounded-xl bg-[#0D1323] border border-[#1F2A44] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="mt-4 p-3.5 rounded-xl bg-[#0D1323] border border-[#2E3F66] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-start gap-2.5">
                     <Scale className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
                     <div>
@@ -479,8 +479,10 @@ export const ModelTraining = () => {
                     type="button"
                     onClick={() => setBalanceClasses((prev) => !prev)}
                     aria-pressed={balanceClasses}
-                    className={`w-12 h-6 rounded-full transition-colors relative p-0.5 shrink-0 ${
-                      balanceClasses ? 'bg-purple-600' : 'bg-slate-600/40 border border-[#27334A]'
+                    className={`w-12 h-6 rounded-full border transition-colors relative p-0.5 shrink-0 ${
+                      balanceClasses
+                        ? 'bg-purple-600 border-purple-400/60'
+                        : 'bg-slate-600/40 border-[#374B75]'
                     }`}
                   >
                     <div
@@ -495,7 +497,7 @@ export const ModelTraining = () => {
 
             {/* Step 2: Feature Selection */}
             <div className="neu-card p-5">
-              <div className="flex items-center justify-between pb-3 border-b border-[#27334A] mb-4">
+              <div className="flex items-center justify-between pb-3 border-b border-[#2E3F66] mb-4">
                 <div className="flex items-center gap-2.5">
                   <div className="p-1.5 rounded-lg bg-blue-500/15 border border-blue-500/30 text-blue-400">
                     <Layers className="w-4 h-4" />
@@ -557,9 +559,9 @@ export const ModelTraining = () => {
 
             {/* Step 3: Algorithms & AutoML Benchmark */}
             <div className="neu-card p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#27334A] mb-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#2E3F66] mb-4">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">
+                  <div className="p-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-400">
                     <Cpu className="w-4 h-4" />
                   </div>
                   <div>
@@ -574,14 +576,14 @@ export const ModelTraining = () => {
 
                 {/* Quick Mode Presets + Grid/Table Toggle */}
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-xl border border-[#27334A]">
+                  <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-xl border border-[#334670]">
                     <button
                       type="button"
                       onClick={handleSelectAllAlgos}
-                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all ${
+                      className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition-all ${
                         isAllSelected
-                          ? 'bg-purple-600 text-white shadow-sm'
-                          : 'text-slate-300 hover:text-white hover:bg-[#18223B]/60'
+                          ? 'bg-purple-600 border-purple-400/50 text-white shadow-sm'
+                          : 'border-transparent text-slate-300 hover:text-white hover:bg-[#18223B]/60'
                       }`}
                     >
                       AutoML All ({currentAvailableAlgos.length})
@@ -589,24 +591,24 @@ export const ModelTraining = () => {
                     <button
                       type="button"
                       onClick={handleSelectTopThree}
-                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all ${
+                      className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition-all ${
                         !isAllSelected && selectedAlgorithms.length === 3
-                          ? 'bg-purple-600 text-white shadow-sm'
-                          : 'text-slate-400 hover:text-white hover:bg-[#18223B]/60'
+                          ? 'bg-purple-600 border-purple-400/50 text-white shadow-sm'
+                          : 'border-transparent text-slate-400 hover:text-white hover:bg-[#18223B]/60'
                       }`}
                     >
                       Top 3 Recommended
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-xl border border-[#27334A]">
+                  <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-xl border border-[#334670]">
                     <button
                       type="button"
                       onClick={() => setAlgoViewMode('grid')}
-                      className={`p-1.5 rounded-lg transition-colors ${
+                      className={`p-1.5 rounded-lg border transition-colors ${
                         algoViewMode === 'grid'
-                          ? 'bg-purple-600 text-white shadow-sm'
-                          : 'text-slate-400 hover:text-white'
+                          ? 'bg-purple-600 border-purple-400/50 text-white shadow-sm'
+                          : 'border-transparent text-slate-400 hover:text-white'
                       }`}
                       title="Grid View"
                     >
@@ -615,10 +617,10 @@ export const ModelTraining = () => {
                     <button
                       type="button"
                       onClick={() => setAlgoViewMode('table')}
-                      className={`p-1.5 rounded-lg transition-colors ${
+                      className={`p-1.5 rounded-lg border transition-colors ${
                         algoViewMode === 'table'
-                          ? 'bg-purple-600 text-white shadow-sm'
-                          : 'text-slate-400 hover:text-white'
+                          ? 'bg-purple-600 border-purple-400/50 text-white shadow-sm'
+                          : 'border-transparent text-slate-400 hover:text-white'
                       }`}
                       title="Table View"
                     >
@@ -641,9 +643,9 @@ export const ModelTraining = () => {
                   ))}
                 </div>
               ) : (
-                <div className="overflow-x-auto rounded-xl border border-[#27334A] bg-[#0D1323]/60">
+                <div className="overflow-x-auto rounded-xl border border-[#2E3F66] bg-[#0D1323]/60">
                   <table className="w-full text-left border-collapse text-xs">
-                    <thead className="bg-[#10172A] border-b border-[#27334A] text-slate-400 uppercase text-[10px]">
+                    <thead className="bg-[#10172A] border-b border-[#2E3F66] text-slate-400 uppercase text-[10px]">
                       <tr>
                         <th className="p-3">Select</th>
                         <th className="p-3">Algorithm</th>
@@ -653,7 +655,7 @@ export const ModelTraining = () => {
                         <th className="p-3 text-right">Tune</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#27334A]/50 text-slate-200">
+                    <tbody className="divide-y divide-[#283758] text-slate-200">
                       {currentAvailableAlgos.map((algo) => {
                         const isSelected = selectedAlgorithms.some((a) => a.id === algo.id);
                         return (
@@ -683,7 +685,7 @@ export const ModelTraining = () => {
                                   e.stopPropagation();
                                   setActiveParamModalAlgo(algo);
                                 }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#10172A] hover:bg-purple-600/20 border border-[#27334A] text-purple-300 text-[11px] font-semibold"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#10172A] hover:bg-purple-600/20 border border-[#334670] hover:border-purple-500/55 text-purple-300 text-[11px] font-semibold transition-colors"
                               >
                                 <TuneIcon className="w-3 h-3" />
                                 <span>Tune</span>
@@ -702,9 +704,9 @@ export const ModelTraining = () => {
           {/* Right Sticky Pipeline Summary Rail */}
           <div className="lg:col-span-4 lg:sticky lg:top-6 flex flex-col gap-4">
             <div className="neu-card p-5 flex flex-col gap-4 shadow-xl">
-              <div className="flex items-center justify-between pb-3 border-b border-[#27334A]">
+              <div className="flex items-center justify-between pb-3 border-b border-[#2E3F66]">
                 <div className="flex items-center gap-2">
-                  <div className="p-1.5 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-400">
+                  <div className="p-1.5 rounded-lg bg-purple-500/15 border border-purple-500/35 text-purple-400">
                     <SlidersHorizontal className="w-4 h-4" />
                   </div>
                   <h3 className="text-sm font-bold text-white">Pipeline Blueprint</h3>
@@ -713,37 +715,37 @@ export const ModelTraining = () => {
               </div>
 
               <div className="space-y-3 text-xs">
-                <div className="flex items-center justify-between py-1.5 border-b border-[#1F2A44]/60">
+                <div className="flex items-center justify-between py-1.5 border-b border-[#263554]">
                   <span className="text-slate-400">Dataset</span>
                   <span className="font-semibold text-white truncate max-w-[170px]">
                     {selectedDataset.name}
                   </span>
                 </div>
-                <div className="flex items-center justify-between py-1.5 border-b border-[#1F2A44]/60">
+                <div className="flex items-center justify-between py-1.5 border-b border-[#263554]">
                   <span className="text-slate-400">Dataset Shape</span>
                   <span className="font-mono text-slate-200">
                     {selectedDataset.rows?.toLocaleString() || '—'} × {selectedDataset.columns || '—'}
                   </span>
                 </div>
-                <div className="flex items-center justify-between py-1.5 border-b border-[#1F2A44]/60">
+                <div className="flex items-center justify-between py-1.5 border-b border-[#263554]">
                   <span className="text-slate-400">Task &amp; Target</span>
                   <span className="font-semibold text-purple-300">
                     {problemType} → {targetColumn}
                   </span>
                 </div>
-                <div className="flex items-center justify-between py-1.5 border-b border-[#1F2A44]/60">
+                <div className="flex items-center justify-between py-1.5 border-b border-[#263554]">
                   <span className="text-slate-400">Input Features</span>
                   <span className="font-mono font-bold text-blue-300">
                     {selectedFeatures.length} columns
                   </span>
                 </div>
-                <div className="flex items-center justify-between py-1.5 border-b border-[#1F2A44]/60">
+                <div className="flex items-center justify-between py-1.5 border-b border-[#263554]">
                   <span className="text-slate-400">Train / Test Split</span>
                   <span className="font-mono text-slate-200">
                     {activeTrainPct}% / {100 - activeTrainPct}%
                   </span>
                 </div>
-                <div className="flex items-center justify-between py-1.5 border-b border-[#1F2A44]/60">
+                <div className="flex items-center justify-between py-1.5 border-b border-[#263554]">
                   <span className="text-slate-400">Preprocessing Recipe</span>
                   <button
                     type="button"
@@ -757,7 +759,7 @@ export const ModelTraining = () => {
                   </button>
                 </div>
                 {problemType === 'Classification' && (
-                  <div className="flex items-center justify-between py-1.5 border-b border-[#1F2A44]/60">
+                  <div className="flex items-center justify-between py-1.5 border-b border-[#263554]">
                     <span className="text-slate-400">Class Balancing</span>
                     <span className={`font-semibold ${balanceClasses ? 'text-emerald-400' : 'text-slate-400'}`}>
                       {balanceClasses ? 'Balanced Weights' : 'Off (Standard)'}
@@ -771,7 +773,7 @@ export const ModelTraining = () => {
               </div>
 
               {/* Selected Algorithms Chips */}
-              <div className="rounded-xl bg-[#0D1323] border border-[#1F2A44] p-3">
+              <div className="rounded-xl bg-[#0D1323] border border-[#2E3F66] p-3">
                 <div className="flex items-center justify-between text-[11px] mb-2">
                   <span className="text-slate-400 font-medium">Queued Algorithms</span>
                   <span className="font-bold text-purple-400">
@@ -782,7 +784,7 @@ export const ModelTraining = () => {
                   {selectedAlgorithms.map((a) => (
                     <span
                       key={a.id}
-                      className="px-2 py-0.5 rounded-md bg-purple-500/15 border border-purple-500/30 text-purple-200 text-[10px] font-semibold"
+                      className="px-2 py-0.5 rounded-md bg-purple-500/15 border border-purple-500/40 text-purple-200 text-[10px] font-semibold"
                     >
                       {a.name}
                     </span>
@@ -806,7 +808,7 @@ export const ModelTraining = () => {
                 <button
                   type="button"
                   onClick={handleAutoMLTrainAll}
-                  className="w-full py-2.5 px-4 rounded-xl border border-[#27334A] bg-[#10172A] hover:bg-[#18223B] hover:border-purple-500/40 text-xs font-semibold text-slate-200 flex items-center justify-center gap-2 transition-all"
+                  className="w-full py-2.5 px-4 rounded-xl border border-[#374B75] bg-[#10172A] hover:bg-[#18223B] hover:border-purple-400/60 text-xs font-semibold text-slate-200 flex items-center justify-center gap-2 transition-all"
                 >
                   <Wand2 className="w-3.5 h-3.5 text-purple-400" />
                   <span>1-Click AutoML All {currentAvailableAlgos.length} (Save Best #1)</span>
@@ -814,7 +816,7 @@ export const ModelTraining = () => {
               )}
             </div>
 
-            <div className="rounded-xl border border-[#1F2A44] bg-[#0D1323]/80 p-3.5 flex items-start gap-2.5 text-[11px] text-slate-400">
+            <div className="rounded-xl border border-[#2E3F66] bg-[#0D1323]/80 p-3.5 flex items-start gap-2.5 text-[11px] text-slate-400">
               <Settings className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
               <span>
                 Trained Scikit-learn / XGBoost pipelines and preprocessing scalers are serialized together and saved privately in Supabase Storage.

@@ -218,7 +218,7 @@ export const DataExplorer = () => {
   return (
     <div className="flex flex-col gap-6">
       {/* Top Header & Dataset Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#27334A]/80">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#2E3F66]">
         <div>
           <div className="flex items-center gap-3">
             <h2 className="text-2xl font-extrabold tracking-tight text-white">Data Explorer</h2>
@@ -314,10 +314,10 @@ export const DataExplorer = () => {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl transition-all ${
+              className={`flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl border transition-all ${
                 isActive
-                  ? 'bg-purple-600 text-white shadow-md shadow-purple-600/25'
-                  : 'text-slate-400 hover:text-white hover:bg-[#18223B]/60'
+                  ? 'bg-purple-600 border-purple-400/55 text-white shadow-md shadow-purple-600/25'
+                  : 'border-transparent text-slate-400 hover:text-white hover:bg-[#18223B]/60 hover:border-[#2E3F66]'
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -334,21 +334,21 @@ export const DataExplorer = () => {
           <div className="neu-card relative overflow-hidden p-5 lg:col-span-4 flex flex-col gap-5">
             <div className="pointer-events-none absolute -bottom-16 -right-12 w-56 h-56 rounded-full bg-gradient-to-tr from-purple-600/20 via-blue-500/15 to-transparent blur-2xl" />
 
-            <div className="relative flex items-center justify-between gap-2 pb-3 border-b border-[#27334A]">
+            <div className="relative flex items-center justify-between gap-2 pb-3 border-b border-[#2E3F66]">
               <div className="flex items-center gap-2.5">
-                <div className="p-1.5 rounded-lg bg-blue-500/15 border border-blue-500/30 text-blue-400">
+                <div className="p-1.5 rounded-lg bg-blue-500/15 border border-blue-500/35 text-blue-400">
                   <ClipboardList className="w-4 h-4" />
                 </div>
                 <h3 className="text-sm font-bold text-white">Dataset Profile</h3>
               </div>
-              <span className="px-2.5 py-1 rounded-full bg-[#10172A] border border-[#27334A] text-[11px] font-medium text-slate-300">
+              <span className="px-2.5 py-1 rounded-full bg-[#10172A] border border-[#334670] text-[11px] font-medium text-slate-300">
                 Quick Summary
               </span>
             </div>
 
             <div className="relative space-y-4 text-xs">
               <div className="flex items-start gap-3">
-                <div className="p-2 rounded-lg bg-[#10172A] border border-[#27334A] text-slate-400 shrink-0 mt-0.5">
+                <div className="p-2 rounded-lg bg-[#10172A] border border-[#334670] text-slate-400 shrink-0 mt-0.5">
                   <FileText className="w-4 h-4" />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -360,7 +360,7 @@ export const DataExplorer = () => {
               </div>
 
               <div className="flex items-start gap-3">
-                <div className="p-2 rounded-lg bg-[#10172A] border border-[#27334A] text-purple-400 shrink-0 mt-0.5">
+                <div className="p-2 rounded-lg bg-[#10172A] border border-[#334670] text-purple-400 shrink-0 mt-0.5">
                   <BrainCircuit className="w-4 h-4" />
                 </div>
                 <div>
@@ -372,7 +372,7 @@ export const DataExplorer = () => {
               </div>
 
               <div className="flex items-start gap-3">
-                <div className="p-2 rounded-lg bg-[#10172A] border border-[#27334A] text-emerald-400 shrink-0 mt-0.5">
+                <div className="p-2 rounded-lg bg-[#10172A] border border-[#334670] text-emerald-400 shrink-0 mt-0.5">
                   <Target className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
@@ -384,7 +384,7 @@ export const DataExplorer = () => {
               </div>
 
               <div className="flex items-start gap-3">
-                <div className="p-2 rounded-lg bg-[#10172A] border border-[#27334A] text-blue-400 shrink-0 mt-0.5">
+                <div className="p-2 rounded-lg bg-[#10172A] border border-[#334670] text-blue-400 shrink-0 mt-0.5">
                   <Database className="w-4 h-4" />
                 </div>
                 <div>
@@ -394,11 +394,11 @@ export const DataExplorer = () => {
               </div>
             </div>
 
-            <div className="relative pt-4 border-t border-[#27334A] flex flex-col gap-2.5">
+            <div className="relative pt-4 border-t border-[#2E3F66] flex flex-col gap-2.5">
               <button
                 type="button"
                 onClick={() => navigate('/preprocessing')}
-                className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white text-xs font-bold shadow-lg shadow-purple-600/25 flex items-center justify-center gap-2 transition-all active:scale-[0.99]"
+                className="w-full py-2.5 px-4 rounded-xl border border-purple-400/50 hover:border-purple-300 bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white text-xs font-bold shadow-lg shadow-purple-600/25 flex items-center justify-center gap-2 transition-all active:scale-[0.99]"
               >
                 <span>Configure Preprocessing</span>
                 <Settings className="w-4 h-4" />
@@ -406,7 +406,7 @@ export const DataExplorer = () => {
               <button
                 type="button"
                 onClick={() => navigate('/model-training')}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#10172A] hover:bg-[#18223B] border border-[#27334A] hover:border-purple-500/40 text-slate-200 text-xs font-semibold flex items-center justify-center gap-2 transition-all"
+                className="w-full py-2.5 px-4 rounded-xl bg-[#10172A] hover:bg-[#18223B] border border-[#374B75] hover:border-purple-500/55 text-slate-200 text-xs font-semibold flex items-center justify-center gap-2 transition-all"
               >
                 <GraduationCap className="w-4 h-4 text-slate-300" />
                 <span>Train Models Now</span>
@@ -424,15 +424,15 @@ export const DataExplorer = () => {
                 </div>
                 <h3 className="text-sm font-bold text-white">Feature Schema Breakdown</h3>
               </div>
-              <span className="px-3 py-1 rounded-full bg-[#10172A] border border-[#27334A] text-[11px] font-semibold text-slate-300">
+              <span className="px-3 py-1 rounded-full bg-[#10172A] border border-[#334670] text-[11px] font-semibold text-slate-300">
                 {columnsList.length} Total Columns
               </span>
             </div>
 
-            <div className="rounded-xl border border-[#27334A] bg-[#10172A]/60 overflow-hidden">
+            <div className="rounded-xl border border-[#2E3F66] bg-[#10172A]/60 overflow-hidden">
               <div className="overflow-x-auto max-h-[380px]">
                 <table className="w-full text-left border-collapse text-xs">
-                  <thead className="bg-[#10172A] border-b border-[#27334A] text-slate-400 sticky top-0 z-10">
+                  <thead className="bg-[#10172A] border-b border-[#2E3F66] text-slate-400 sticky top-0 z-10">
                     <tr>
                       <th className="py-3 px-4 font-semibold">Column Name</th>
                       <th className="py-3 px-4 font-semibold">Data Type</th>
@@ -441,7 +441,7 @@ export const DataExplorer = () => {
                       <th className="py-3 px-4 font-semibold text-right">Role</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#27334A]/50 text-slate-300">
+                  <tbody className="divide-y divide-[#283758] text-slate-300">
                     {columnsList.map((col, idx) => {
                       const isNumeric = (col.type || '').toLowerCase() === 'numeric' || (col.type || '').toLowerCase() === 'integer' || (col.type || '').toLowerCase() === 'float';
                       const isTargetCol = col.isTarget || (target && col.name === target);
@@ -494,7 +494,7 @@ export const DataExplorer = () => {
       {activeTab === 'stats' && (
         <div className="flex flex-col gap-6">
           <div className="neu-card overflow-hidden">
-            <div className="p-4 border-b border-[#27334A] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#10172A]/60">
+            <div className="p-4 border-b border-[#2E3F66] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#10172A]/60">
               <div className="flex items-center gap-2.5">
                 <div className="p-1.5 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-400">
                   <TrendingUp className="w-4 h-4" />
@@ -529,7 +529,7 @@ export const DataExplorer = () => {
 
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
-                <thead className="bg-[#10172A] border-b border-[#27334A] text-slate-400 font-semibold uppercase text-[10px]">
+                <thead className="bg-[#10172A] border-b border-[#2E3F66] text-slate-400 font-semibold uppercase text-[10px]">
                   <tr>
                     <th className="py-3 px-4">Feature</th>
                     <th className="py-3 px-4">Type</th>
@@ -543,7 +543,7 @@ export const DataExplorer = () => {
                     <th className="py-3 px-4 text-right">Max</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#27334A]/40 font-mono text-[11px] text-slate-200">
+                <tbody className="divide-y divide-[#283758] font-mono text-[11px] text-slate-200">
                   {numericStatsRows.length > 0 ? (
                     numericStatsRows.map((stat) => (
                       <tr key={stat.feature} className="hover:bg-[#18223B]/60 transition-colors">
@@ -582,7 +582,7 @@ export const DataExplorer = () => {
 
           {categoricalStatsRows.length > 0 && (
             <div className="neu-card overflow-hidden">
-              <div className="p-4 border-b border-[#27334A] flex items-center justify-between bg-[#10172A]/60">
+              <div className="p-4 border-b border-[#2E3F66] flex items-center justify-between bg-[#10172A]/60">
                 <div>
                   <h3 className="text-sm font-bold text-white">Categorical Features Summary</h3>
                   <p className="text-xs text-slate-400 mt-0.5">
@@ -595,7 +595,7 @@ export const DataExplorer = () => {
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
-                  <thead className="bg-[#10172A] border-b border-[#27334A] text-slate-400 font-semibold uppercase text-[10px]">
+                  <thead className="bg-[#10172A] border-b border-[#2E3F66] text-slate-400 font-semibold uppercase text-[10px]">
                     <tr>
                       <th className="py-3 px-4">Feature</th>
                       <th className="py-3 px-4">Type</th>
@@ -605,7 +605,7 @@ export const DataExplorer = () => {
                       <th className="py-3 px-4 text-right">Top Count</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#27334A]/40 text-slate-200">
+                  <tbody className="divide-y divide-[#283758] text-slate-200">
                     {categoricalStatsRows.map((cat) => (
                       <tr key={cat.feature} className="hover:bg-[#18223B]/60 transition-colors">
                         <td className="py-2.5 px-4 font-bold text-white">{cat.feature}</td>
@@ -635,9 +635,9 @@ export const DataExplorer = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Feature Distribution / Scatter / Pie */}
           <div className="neu-card p-5 flex flex-col gap-3">
-            <div className="flex items-center justify-between pb-3 border-b border-[#27334A]">
+            <div className="flex items-center justify-between pb-3 border-b border-[#2E3F66]">
               <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-400">
+                <div className="p-1.5 rounded-lg bg-purple-500/15 border border-purple-500/35 text-purple-400">
                   <BarChart3 className="w-4 h-4" />
                 </div>
                 <h3 className="text-sm font-bold text-white">Feature Distribution Visualizer</h3>
@@ -653,7 +653,7 @@ export const DataExplorer = () => {
 
           {/* Correlation Heatmap */}
           <div className="neu-card p-5 flex flex-col gap-3">
-            <div className="flex items-center justify-between pb-3 border-b border-[#27334A]">
+            <div className="flex items-center justify-between pb-3 border-b border-[#2E3F66]">
               <div className="flex items-center gap-2">
                 <div className="p-1.5 rounded-lg bg-blue-500/15 border border-blue-500/30 text-blue-400">
                   <Layers className="w-4 h-4" />

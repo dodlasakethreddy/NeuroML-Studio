@@ -72,8 +72,8 @@ export const ModelSelector = ({
         onClick={() => setIsOpen((prev) => !prev)}
         className={`group flex items-center justify-between gap-3 w-full sm:w-auto min-w-[260px] max-w-[360px] px-3 py-2 rounded-xl border transition-all text-left shadow-lg ${
           isOpen
-            ? 'bg-[#131B2E] border-purple-500/60 ring-2 ring-purple-500/20'
-            : 'bg-[#0D1323]/95 border-[#1F2A44] hover:border-purple-500/45 hover:bg-[#131B2E]'
+            ? 'bg-[#131B2E] border-purple-500/70 ring-2 ring-purple-500/20'
+            : 'bg-[#0D1323]/95 border-[#334670] hover:border-purple-500/55 hover:bg-[#131B2E]'
         }`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
@@ -106,7 +106,7 @@ export const ModelSelector = ({
 
         <div className="flex items-center gap-2 shrink-0">
           {activeScore && (
-            <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-md bg-[#131B2E] border border-[#27334A] text-[10px] font-mono font-semibold text-purple-300">
+            <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-md bg-[#131B2E] border border-[#334670] text-[10px] font-mono font-semibold text-purple-300">
               {activeScore}
             </span>
           )}
@@ -120,9 +120,9 @@ export const ModelSelector = ({
 
       {/* Rich Floating Popover Menu */}
       {isOpen && (
-        <div className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-[min(calc(100vw-2rem),24rem)] rounded-2xl border border-[#27334A] bg-[#0D1323] shadow-2xl shadow-black/80 z-50 overflow-hidden animate-in fade-in duration-150">
+        <div className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-[min(calc(100vw-2rem),24rem)] rounded-2xl border border-[#374B78] bg-[#0D1323] shadow-2xl shadow-black/80 z-50 overflow-hidden animate-in fade-in duration-150">
           {/* Header + Quick Search */}
-          <div className="p-3 border-b border-[#1F2A44] bg-[#131B2E]">
+          <div className="p-3 border-b border-[#2E3F66] bg-[#131B2E]">
             <div className="flex items-center justify-between mb-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-purple-400" />
@@ -142,7 +142,7 @@ export const ModelSelector = ({
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search model, dataset, or target..."
                   autoFocus
-                  className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#090E1A] border border-[#1F2A44] focus:border-purple-500/60 focus:outline-none text-xs text-slate-200 placeholder:text-slate-500"
+                  className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#090E1A] border border-[#374B75] focus:border-purple-500/70 focus:outline-none text-xs text-slate-200 placeholder:text-slate-500"
                 />
               </div>
             )}
@@ -168,8 +168,8 @@ export const ModelSelector = ({
                     onClick={() => handleChoose(m.id)}
                     className={`w-full p-2.5 rounded-xl border text-left flex items-center justify-between gap-3 transition-all ${
                       isSelected
-                        ? 'bg-purple-600/15 border-purple-500/50 shadow-sm'
-                        : 'bg-[#131B2E]/50 border-transparent hover:border-[#27334A] hover:bg-[#131B2E]'
+                        ? 'bg-purple-600/15 border-purple-500/60 shadow-sm'
+                        : 'bg-[#131B2E]/50 border-[#243252] hover:border-[#3D5282] hover:bg-[#131B2E]'
                     }`}
                   >
                     <div className="flex items-start gap-2.5 min-w-0">
@@ -177,7 +177,7 @@ export const ModelSelector = ({
                         className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
                           isSelected
                             ? 'bg-purple-600 text-white'
-                            : 'bg-[#090E1A] border border-[#1F2A44] text-slate-400'
+                            : 'bg-[#090E1A] border border-[#2E3F66] text-slate-400'
                         }`}
                       >
                         <Cpu className="w-4 h-4" />
@@ -228,14 +228,14 @@ export const ModelSelector = ({
           </div>
 
           {/* Footer Train CTA */}
-          <div className="p-2.5 border-t border-[#1F2A44] bg-[#090E1A]/80">
+          <div className="p-2.5 border-t border-[#2E3F66] bg-[#090E1A]/80">
             <button
               type="button"
               onClick={() => {
                 setIsOpen(false);
                 navigate('/model-training');
               }}
-              className="w-full py-2 px-3 rounded-xl bg-[#131B2E] hover:bg-purple-600/20 border border-[#1F2A44] hover:border-purple-500/40 text-xs font-semibold text-purple-300 flex items-center justify-center gap-1.5 transition-all"
+              className="w-full py-2 px-3 rounded-xl bg-[#131B2E] hover:bg-purple-600/20 border border-[#334670] hover:border-purple-500/55 text-xs font-semibold text-purple-300 flex items-center justify-center gap-1.5 transition-all"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Train New Model</span>

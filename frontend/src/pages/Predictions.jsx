@@ -206,14 +206,14 @@ print(resp.json())`;
         actions={
           <div className="flex flex-wrap items-center gap-3">
             {/* Single vs Batch Mode Switch */}
-            <div className="flex items-center gap-1 bg-[#0D1323] p-1 rounded-xl border border-[#1F2A44]">
+            <div className="flex items-center gap-1 bg-[#0D1323] p-1 rounded-xl border border-[#334670]">
               <button
                 type="button"
                 onClick={() => setMode('single')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all ${
                   mode === 'single'
-                    ? 'bg-purple-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-purple-600 border-purple-400/50 text-white shadow-sm'
+                    : 'border-transparent text-slate-400 hover:text-white'
                 }`}
               >
                 <UserCheck className="w-3.5 h-3.5" />
@@ -222,10 +222,10 @@ print(resp.json())`;
               <button
                 type="button"
                 onClick={() => setMode('batch')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all ${
                   mode === 'batch'
-                    ? 'bg-purple-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-purple-600 border-purple-400/50 text-white shadow-sm'
+                    : 'border-transparent text-slate-400 hover:text-white'
                 }`}
               >
                 <Table2 className="w-3.5 h-3.5" />
@@ -250,7 +250,7 @@ print(resp.json())`;
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Left 2 Cols: Form Input Panel */}
           <div className="lg:col-span-2 neu-card p-5 flex flex-col gap-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#27334A]">
+            <div className="flex items-center justify-between pb-3 border-b border-[#2E3F66]">
               <div>
                 <h3 className="font-bold text-white text-sm">Feature Input Payload</h3>
                 <p className="text-xs text-slate-400 mt-0.5">
@@ -273,19 +273,21 @@ print(resp.json())`;
             />
 
             {/* Live API Integration Snippet */}
-            <div className="mt-2 pt-4 border-t border-[#27334A] flex flex-col gap-2.5">
+            <div className="mt-2 pt-4 border-t border-[#2E3F66] flex flex-col gap-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Code2 className="w-4 h-4 text-purple-400" />
                   <span className="text-xs font-bold text-white">Live API Integration Snippet</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <div className="flex items-center gap-1 bg-[#0D1323] p-0.5 rounded-lg border border-[#1F2A44] text-[11px]">
+                  <div className="flex items-center gap-1 bg-[#0D1323] p-0.5 rounded-lg border border-[#334670] text-[11px]">
                     <button
                       type="button"
                       onClick={() => setSnippetTab('curl')}
-                      className={`px-2.5 py-1 rounded-md font-semibold transition-colors ${
-                        snippetTab === 'curl' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'
+                      className={`px-2.5 py-1 rounded-md border font-semibold transition-colors ${
+                        snippetTab === 'curl'
+                          ? 'bg-purple-600 border-purple-400/50 text-white'
+                          : 'border-transparent text-slate-400 hover:text-white'
                       }`}
                     >
                       cURL
@@ -293,8 +295,10 @@ print(resp.json())`;
                     <button
                       type="button"
                       onClick={() => setSnippetTab('python')}
-                      className={`px-2.5 py-1 rounded-md font-semibold transition-colors ${
-                        snippetTab === 'python' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'
+                      className={`px-2.5 py-1 rounded-md border font-semibold transition-colors ${
+                        snippetTab === 'python'
+                          ? 'bg-purple-600 border-purple-400/50 text-white'
+                          : 'border-transparent text-slate-400 hover:text-white'
                       }`}
                     >
                       Python
@@ -303,7 +307,7 @@ print(resp.json())`;
                   <button
                     type="button"
                     onClick={handleCopySnippet}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0D1323] hover:bg-[#18223B] border border-[#27334A] text-[11px] font-semibold text-slate-300 transition-colors"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0D1323] hover:bg-[#18223B] border border-[#334670] hover:border-purple-500/50 text-[11px] font-semibold text-slate-300 transition-colors"
                   >
                     {copiedSnippet ? (
                       <>
@@ -319,7 +323,7 @@ print(resp.json())`;
                   </button>
                 </div>
               </div>
-              <pre className="p-3.5 rounded-xl bg-[#090E1A] border border-[#1F2A44] text-[11px] font-mono text-slate-200 overflow-x-auto leading-relaxed">
+              <pre className="p-3.5 rounded-xl bg-[#090E1A] border border-[#2E3F66] text-[11px] font-mono text-slate-200 overflow-x-auto leading-relaxed">
                 {apiSnippet}
               </pre>
             </div>
@@ -327,9 +331,9 @@ print(resp.json())`;
 
           {/* Right Col: Prediction Result Showcase */}
           <div className="flex flex-col gap-5">
-            <div className="neu-card p-5 bg-gradient-to-br from-[#161F36] via-[#131B2E] to-[#0D1323] border border-purple-500/30 flex flex-col justify-between shadow-xl">
+            <div className="neu-card p-5 bg-gradient-to-br from-[#161F36] via-[#131B2E] to-[#0D1323] border border-purple-500/45 flex flex-col justify-between shadow-xl">
               <div>
-                <div className="flex items-center justify-between pb-3 border-b border-[#1F2A44] mb-4">
+                <div className="flex items-center justify-between pb-3 border-b border-[#2E3F66] mb-4">
                   <div className="flex items-center gap-2">
                     <Zap className="w-4 h-4 text-emerald-400" />
                     <h3 className="font-bold text-white text-sm">Prediction Output</h3>
@@ -343,7 +347,7 @@ print(resp.json())`;
 
                 {latestPrediction ? (
                   <div className="flex flex-col gap-4">
-                    <div className="p-4 rounded-xl bg-[#10172A]/80 border border-[#27334A] text-center">
+                    <div className="p-4 rounded-xl bg-[#10172A]/80 border border-[#334670] text-center">
                       <span className="text-xs text-slate-400 font-medium uppercase tracking-wider block mb-1">
                         Predicted Outcome
                       </span>
@@ -353,14 +357,14 @@ print(resp.json())`;
                     </div>
 
                     {latestPrediction.confidence !== null && latestPrediction.confidence !== undefined && (
-                      <div className="p-3.5 rounded-xl bg-[#10172A]/60 border border-[#27334A]">
+                      <div className="p-3.5 rounded-xl bg-[#10172A]/60 border border-[#2E3F66]">
                         <div className="flex items-center justify-between text-xs mb-1.5">
                           <span className="text-slate-400 font-medium">Model Confidence</span>
                           <span className="font-bold text-emerald-400 font-mono">
                             {(latestPrediction.confidence * 100).toFixed(1)}%
                           </span>
                         </div>
-                        <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                        <div className="w-full h-2 rounded-full bg-slate-800 border border-[#2E3F66] overflow-hidden">
                           <div
                             className="h-full bg-gradient-to-r from-purple-500 to-emerald-400 transition-all duration-500"
                             style={{ width: `${latestPrediction.confidence * 100}%` }}
@@ -375,7 +379,7 @@ print(resp.json())`;
                         {latestPrediction.probabilities.map((prob, idx) => (
                           <div
                             key={idx}
-                            className="flex items-center justify-between text-xs p-2 rounded-lg bg-[#10172A] border border-[#27334A]"
+                            className="flex items-center justify-between text-xs p-2 rounded-lg bg-[#10172A] border border-[#2E3F66]"
                           >
                             <span className="text-slate-300">{prob.label}</span>
                             <span className="font-mono text-purple-300 font-bold">{prob.percent}</span>
@@ -384,7 +388,7 @@ print(resp.json())`;
                       </div>
                     )}
 
-                    <div className="text-[11px] text-slate-400 pt-2 border-t border-[#1F2A44] space-y-1">
+                    <div className="text-[11px] text-slate-400 pt-2 border-t border-[#2E3F66] space-y-1">
                       <div className="flex justify-between gap-2">
                         <span>Evaluated Model:</span>
                         <strong className="text-slate-200 truncate">
@@ -413,7 +417,7 @@ print(resp.json())`;
         /* BATCH CSV PREDICTION WORKSPACE */
         <div className="flex flex-col gap-6">
           <div className="neu-card p-6 space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#1F2A44]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#2E3F66]">
               <div>
                 <h3 className="font-bold text-white text-sm flex items-center gap-2">
                   <Table2 className="w-4 h-4 text-purple-400" />
@@ -444,7 +448,7 @@ print(resp.json())`;
                 {(activeModel.features || []).map((feat) => (
                   <span
                     key={feat}
-                    className="px-2 py-0.5 rounded-md bg-[#0D1323] border border-[#1F2A44] text-[11px] font-mono text-slate-300"
+                    className="px-2 py-0.5 rounded-md bg-[#0D1323] border border-[#334670] text-[11px] font-mono text-slate-300"
                   >
                     {feat}
                   </span>
@@ -457,8 +461,8 @@ print(resp.json())`;
               onClick={() => !batchFile && batchInputRef.current?.click()}
               className={`border-2 border-dashed rounded-2xl p-6 text-center transition-all ${
                 batchFile
-                  ? 'border-emerald-500/40 bg-emerald-500/5'
-                  : 'border-[#27334A] hover:border-purple-500/50 bg-[#0D1323]/60 cursor-pointer'
+                  ? 'border-emerald-500/50 bg-emerald-500/5'
+                  : 'border-[#374B75] hover:border-purple-400/70 bg-[#0D1323]/60 cursor-pointer'
               }`}
             >
               <input
@@ -544,7 +548,7 @@ print(resp.json())`;
           {/* Batch Results Display */}
           {batchResult && (
             <div className="neu-card p-6 space-y-5 animate-in fade-in duration-200">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#1F2A44]">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#2E3F66]">
                 <div className="flex items-center gap-2.5">
                   <CheckCircle2 className="w-5 h-5 text-emerald-400" />
                   <div>
@@ -575,7 +579,7 @@ print(resp.json())`;
                     {batchResult.summary.class_distribution.map((item) => (
                       <div
                         key={item.label}
-                        className="px-3 py-2 rounded-xl bg-[#0D1323] border border-[#1F2A44] text-xs flex items-center gap-2"
+                        className="px-3 py-2 rounded-xl bg-[#0D1323] border border-[#2E3F66] text-xs flex items-center gap-2"
                       >
                         <span className="font-bold text-white">{item.label}:</span>
                         <span className="font-mono text-purple-300 font-semibold">
@@ -584,7 +588,7 @@ print(resp.json())`;
                       </div>
                     ))}
                     {batchResult.summary.avg_confidence != null && (
-                      <div className="px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs flex items-center gap-2">
+                      <div className="px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/40 text-xs flex items-center gap-2">
                         <span className="text-emerald-300 font-semibold">Avg Confidence:</span>
                         <span className="font-mono font-bold text-emerald-300">
                           {batchResult.summary.avg_confidence}%
@@ -594,13 +598,13 @@ print(resp.json())`;
                   </>
                 ) : (
                   <>
-                    <div className="px-3 py-2 rounded-xl bg-[#0D1323] border border-[#1F2A44] text-xs">
+                    <div className="px-3 py-2 rounded-xl bg-[#0D1323] border border-[#2E3F66] text-xs">
                       Min: <strong className="font-mono text-white">{batchResult.summary?.min}</strong>
                     </div>
-                    <div className="px-3 py-2 rounded-xl bg-[#0D1323] border border-[#1F2A44] text-xs">
+                    <div className="px-3 py-2 rounded-xl bg-[#0D1323] border border-[#2E3F66] text-xs">
                       Mean: <strong className="font-mono text-purple-300">{batchResult.summary?.mean}</strong>
                     </div>
-                    <div className="px-3 py-2 rounded-xl bg-[#0D1323] border border-[#1F2A44] text-xs">
+                    <div className="px-3 py-2 rounded-xl bg-[#0D1323] border border-[#2E3F66] text-xs">
                       Max: <strong className="font-mono text-emerald-300">{batchResult.summary?.max}</strong>
                     </div>
                   </>
@@ -608,13 +612,13 @@ print(resp.json())`;
               </div>
 
               {/* Preview Table (First 25 Rows) */}
-              <div className="rounded-xl border border-[#1F2A44] overflow-hidden">
-                <div className="px-4 py-2 bg-[#0D1323] border-b border-[#1F2A44] text-[11px] text-slate-400">
+              <div className="rounded-xl border border-[#2E3F66] overflow-hidden">
+                <div className="px-4 py-2 bg-[#0D1323] border-b border-[#2E3F66] text-[11px] text-slate-400">
                   Previewing first {batchResult.preview_rows.length} of {batchResult.total_rows} scored rows
                 </div>
                 <div className="overflow-x-auto max-h-80">
                   <table className="w-full text-left border-collapse text-xs">
-                    <thead className="bg-[#0D1323] border-b border-[#1F2A44] text-[10px] uppercase text-slate-400 sticky top-0">
+                    <thead className="bg-[#0D1323] border-b border-[#2E3F66] text-[10px] uppercase text-slate-400 sticky top-0">
                       <tr>
                         {batchResult.preview_columns.map((col) => {
                           const isPredCol =
@@ -666,7 +670,7 @@ print(resp.json())`;
 
       {/* Prediction History Table */}
       <div className="neu-card overflow-hidden">
-        <div className="p-4 border-b border-[#27334A] flex flex-wrap items-center justify-between gap-3 bg-[#10172A]/60">
+        <div className="p-4 border-b border-[#2E3F66] flex flex-wrap items-center justify-between gap-3 bg-[#10172A]/60">
           <div className="flex items-center gap-2.5">
             <div className="p-1.5 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-400">
               <History className="w-4 h-4" />
@@ -689,7 +693,7 @@ print(resp.json())`;
 
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
-            <thead className="bg-[#10172A] border-b border-[#27334A] text-slate-400 font-semibold uppercase text-[10px]">
+            <thead className="bg-[#10172A] border-b border-[#2E3F66] text-slate-400 font-semibold uppercase text-[10px]">
               <tr>
                 <th className="p-3.5">Timestamp</th>
                 <th className="p-3.5">Model</th>
@@ -701,7 +705,7 @@ print(resp.json())`;
                 <th className="p-3.5 text-right">CSV / Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#27334A]/40 text-slate-200">
+            <tbody className="divide-y divide-[#283758] text-slate-200">
               {predictions.length > 0 ? (
                 predictions.map((p) => (
                 <tr key={p.id} className="hover:bg-[#18223B]/60 transition-colors">

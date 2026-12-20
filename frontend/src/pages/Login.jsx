@@ -98,8 +98,8 @@ const Login = () => {
         <div
           className={`flex gap-3 p-3 rounded-xl border mb-5 ${
             isDark
-              ? 'bg-rose-500/10 border-rose-500/25 text-rose-300'
-              : 'bg-rose-50 border-rose-200 text-rose-700'
+              ? 'bg-rose-500/10 border-rose-500/40 text-rose-300'
+              : 'bg-rose-50 border-rose-300 text-rose-700'
           }`}
         >
           <AlertCircle size={17} className="text-rose-500 shrink-0 mt-0.5" />
@@ -172,7 +172,7 @@ const Login = () => {
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full h-12 rounded-xl bg-gradient-to-r from-purple-600 via-violet-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-[13px] font-semibold flex items-center justify-center gap-2.5 transition-all shadow-lg shadow-purple-500/30 disabled:opacity-60"
+          className="w-full h-12 rounded-xl border border-purple-400/50 hover:border-purple-300 bg-gradient-to-r from-purple-600 via-violet-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-[13px] font-semibold flex items-center justify-center gap-2.5 transition-all shadow-lg shadow-purple-500/30 disabled:opacity-60"
         >
           {isLoading ? (
             <>
@@ -189,11 +189,11 @@ const Login = () => {
       </form>
 
       <div className="flex items-center gap-3.5 my-5">
-        <div className={`flex-1 h-px ${isDark ? 'bg-[#1F2A44]' : 'bg-slate-200'}`} />
+        <div className={`flex-1 h-px ${isDark ? 'bg-[#2E3F66]' : 'bg-slate-300'}`} />
         <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
           Or continue with
         </span>
-        <div className={`flex-1 h-px ${isDark ? 'bg-[#1F2A44]' : 'bg-slate-200'}`} />
+        <div className={`flex-1 h-px ${isDark ? 'bg-[#2E3F66]' : 'bg-slate-300'}`} />
       </div>
 
       <button
@@ -202,8 +202,8 @@ const Login = () => {
         disabled={isLoading}
         className={`w-full h-12 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2.5 transition-all disabled:opacity-50 ${
           isDark
-            ? 'border-[#27334A] bg-[#0D1323] hover:bg-[#18223B] hover:border-purple-500/40 text-slate-200'
-            : 'border-slate-200 bg-white hover:bg-purple-50/60 hover:border-purple-300 text-slate-800 shadow-sm'
+            ? 'border-[#374B75] bg-[#0D1323] hover:bg-[#18223B] hover:border-purple-400/60 text-slate-200'
+            : 'border-slate-300 bg-white hover:bg-purple-50/60 hover:border-purple-400 text-slate-800 shadow-sm'
         }`}
       >
         <Sparkles size={16} className={isDark ? 'text-purple-400' : 'text-purple-600'} />

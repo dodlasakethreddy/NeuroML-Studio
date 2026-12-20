@@ -38,18 +38,18 @@ export const Modal = ({
 
       {/* Modal Dialog */}
       <div
-        className={`relative w-full ${maxWidth} bg-[#131B2E] border border-[#1F2A44] rounded-2xl shadow-2xl shadow-black/80 flex flex-col max-h-[90vh] z-10 overflow-hidden`}
+        className={`relative w-full ${maxWidth} bg-[#131B2E] border border-[#374B78] ring-1 ring-white/5 rounded-2xl shadow-2xl shadow-black/80 flex flex-col max-h-[90vh] z-10 overflow-hidden`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#1F2A44] bg-[#0D1323]/60">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#2E3F66] bg-[#0D1323]/60">
           <div>
             <h3 className="text-lg font-bold text-white tracking-tight">{title}</h3>
             {subtitle && <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>}
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+            className="p-1.5 rounded-lg border border-[#2E3F66] hover:border-purple-500/45 text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -62,7 +62,7 @@ export const Modal = ({
 
         {/* Footer */}
         {footer && (
-          <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-[#1F2A44] bg-[#0D1323]/60">
+          <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-[#2E3F66] bg-[#0D1323]/60">
             {footer}
           </div>
         )}

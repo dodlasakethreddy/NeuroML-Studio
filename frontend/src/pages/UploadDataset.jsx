@@ -176,7 +176,7 @@ export const UploadDataset = () => {
 
           {/* 1-Click Curated Starter Datasets */}
           <div className="neu-card p-5 flex flex-col gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#27334A]">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#2E3F66]">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-purple-400" />
                 <div>
@@ -195,11 +195,11 @@ export const UploadDataset = () => {
                 return (
                   <div
                     key={starter.id}
-                    className="rounded-xl border border-[#27334A] bg-[#0D1323]/70 p-4 flex flex-col justify-between gap-3 hover:border-purple-500/40 transition-colors"
+                    className="rounded-xl border border-[#2E3F66] bg-[#0D1323]/70 p-4 flex flex-col justify-between gap-3 hover:border-purple-400/60 transition-colors"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-2">
-                        <div className="p-1.5 rounded-lg bg-purple-500/10 border border-purple-500/25 text-purple-400">
+                        <div className="p-1.5 rounded-lg bg-purple-500/10 border border-purple-500/35 text-purple-400">
                           <Database className="w-4 h-4" />
                         </div>
                         <Badge variant={starter.problemType === 'Classification' ? 'purple' : 'blue'} size="xs">
@@ -240,7 +240,7 @@ export const UploadDataset = () => {
       ) : (
         <div className="flex flex-col gap-6">
           {/* Upload Success Banner */}
-          <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between">
+          <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/45 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
               <div>

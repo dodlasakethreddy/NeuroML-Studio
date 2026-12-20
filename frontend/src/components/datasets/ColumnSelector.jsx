@@ -41,7 +41,7 @@ export const ColumnSelector = ({
   return (
     <div className="neu-card p-4 flex flex-col gap-3">
       {/* Search & Actions Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#27334A]">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#2E3F66]">
         <div className="relative flex-1 min-w-[200px] max-w-sm">
           <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
@@ -57,14 +57,14 @@ export const ColumnSelector = ({
           <button
             type="button"
             onClick={handleSelectAll}
-            className="px-2.5 py-1 text-xs font-medium rounded-lg bg-[#10172A] hover:bg-slate-800 text-slate-300 border border-[#27334A] transition-colors"
+            className="px-2.5 py-1 text-xs font-medium rounded-lg bg-[#10172A] hover:bg-slate-800 text-slate-300 border border-[#334670] hover:border-purple-500/50 transition-colors"
           >
             Select All
           </button>
           <button
             type="button"
             onClick={handleDeselectAll}
-            className="px-2.5 py-1 text-xs font-medium rounded-lg bg-[#10172A] hover:bg-slate-800 text-slate-300 border border-[#27334A] transition-colors"
+            className="px-2.5 py-1 text-xs font-medium rounded-lg bg-[#10172A] hover:bg-slate-800 text-slate-300 border border-[#334670] hover:border-purple-500/50 transition-colors"
           >
             Deselect All
           </button>
@@ -96,18 +96,18 @@ export const ColumnSelector = ({
               onClick={() => !isTarget && handleToggle(col.name)}
               className={`p-2.5 rounded-lg border flex items-center justify-between text-xs transition-colors ${
                 isTarget
-                  ? 'bg-amber-950/20 border-amber-500/30 opacity-60 cursor-not-allowed'
+                  ? 'bg-amber-950/20 border-amber-500/40 opacity-60 cursor-not-allowed'
                   : isSelected
-                  ? 'bg-purple-950/30 border-purple-500/50 cursor-pointer'
-                  : 'bg-[#10172A] border-[#27334A] hover:border-slate-600 cursor-pointer'
+                  ? 'bg-purple-950/30 border-purple-500/60 cursor-pointer'
+                  : 'bg-[#10172A] border-[#334670] hover:border-[#4B6194] cursor-pointer'
               }`}
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <div
                   className={`w-4 h-4 rounded flex items-center justify-center shrink-0 transition-colors ${
                     isSelected
-                      ? 'bg-purple-600 text-white'
-                      : 'border border-slate-600'
+                      ? 'bg-purple-600 border border-purple-400/60 text-white'
+                      : 'border border-[#4B6194]'
                   }`}
                 >
                   {isSelected && <Check className="w-3 h-3" />}

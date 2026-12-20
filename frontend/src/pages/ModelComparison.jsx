@@ -150,17 +150,17 @@ export const ModelComparison = () => {
               </div>
             )}
 
-            <div className="flex items-center gap-1 bg-[#0D1323] p-1 rounded-xl border border-[#1F2A44]">
+            <div className="flex items-center gap-1 bg-[#0D1323] p-1 rounded-xl border border-[#334670]">
               <button
                 onClick={() => {
                   setActiveType('Classification');
                   setDatasetFilter('all');
                   setSelectedModelForInspection(null);
                 }}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
                   activeType === 'Classification'
-                    ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/25'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-purple-600 border-purple-400/50 text-white shadow-lg shadow-purple-600/25'
+                    : 'border-transparent text-slate-400 hover:text-white'
                 }`}
               >
                 Classification
@@ -171,10 +171,10 @@ export const ModelComparison = () => {
                   setDatasetFilter('all');
                   setSelectedModelForInspection(null);
                 }}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
                   activeType === 'Regression'
-                    ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/25'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-purple-600 border-purple-400/50 text-white shadow-lg shadow-purple-600/25'
+                    : 'border-transparent text-slate-400 hover:text-white'
                 }`}
               >
                 Regression
@@ -185,7 +185,7 @@ export const ModelComparison = () => {
       />
 
       {sortedModels.length === 0 ? (
-        <div className="text-center py-16 rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-8 max-w-md mx-auto">
+        <div className="text-center py-16 neu-card rounded-2xl border border-[#2E3F66] bg-[#131B2E]/90 p-8 max-w-md mx-auto">
           <BarChart3 className="w-12 h-12 text-slate-500 mx-auto mb-3" />
           <h3 className="text-lg font-bold text-white">No {activeType} Models Yet</h3>
           <p className="text-xs text-slate-400 mt-1 mb-4">
@@ -199,14 +199,14 @@ export const ModelComparison = () => {
         <>
           {/* Champion Model Highlight Banner */}
           {bestModel && (
-            <div className="relative overflow-hidden rounded-2xl border border-purple-500/35 bg-gradient-to-r from-purple-950/35 via-[#131B2E] to-[#0D1323] p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5 shadow-xl">
+            <div className="relative overflow-hidden rounded-2xl border border-purple-500/45 bg-gradient-to-r from-purple-950/35 via-[#131B2E] to-[#0D1323] p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5 shadow-xl">
               <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-400 border border-amber-500/35 flex items-center justify-center shrink-0">
+                <div className="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-400 border border-amber-500/40 flex items-center justify-center shrink-0">
                   <Award className="w-6 h-6" />
                 </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[10px] uppercase font-bold tracking-wider text-amber-400 bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-500/30">
+                    <span className="text-[10px] uppercase font-bold tracking-wider text-amber-400 bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-500/40">
                       Top Performing Model
                     </span>
                     <span className="text-xs text-slate-400">• {bestModel.datasetName}</span>
@@ -272,22 +272,22 @@ export const ModelComparison = () => {
           )}
 
           {/* Performance Comparison Chart */}
-          <div className="rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-5">
-            <div className="pb-3 border-b border-[#1F2A44] mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="neu-card rounded-2xl border border-[#2E3F66] bg-[#131B2E]/90 p-5">
+            <div className="pb-3 border-b border-[#2E3F66] mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <BarChart3 className="w-4 h-4 text-purple-400" />
                 <h3 className="font-bold text-white text-sm">Algorithm Performance Benchmark</h3>
               </div>
               <div className="flex items-center gap-2">
                 {hasMultiRunLeaderboard && (
-                  <div className="flex items-center gap-1 bg-[#0D1323] p-0.5 rounded-lg border border-[#1F2A44] text-[11px]">
+                  <div className="flex items-center gap-1 bg-[#0D1323] p-0.5 rounded-lg border border-[#334670] text-[11px]">
                     <button
                       type="button"
                       onClick={() => setChartScope('run')}
-                      className={`px-2.5 py-1 rounded-md font-semibold transition-colors ${
+                      className={`px-2.5 py-1 rounded-md border font-semibold transition-colors ${
                         effectiveChartScope === 'run'
-                          ? 'bg-purple-600 text-white'
-                          : 'text-slate-400 hover:text-white'
+                          ? 'bg-purple-600 border-purple-400/50 text-white'
+                          : 'border-transparent text-slate-400 hover:text-white'
                       }`}
                     >
                       AutoML Run ({leaderboardChartModels.length})
@@ -295,10 +295,10 @@ export const ModelComparison = () => {
                     <button
                       type="button"
                       onClick={() => setChartScope('saved')}
-                      className={`px-2.5 py-1 rounded-md font-semibold transition-colors ${
+                      className={`px-2.5 py-1 rounded-md border font-semibold transition-colors ${
                         effectiveChartScope === 'saved'
-                          ? 'bg-purple-600 text-white'
-                          : 'text-slate-400 hover:text-white'
+                          ? 'bg-purple-600 border-purple-400/50 text-white'
+                          : 'border-transparent text-slate-400 hover:text-white'
                       }`}
                     >
                       Saved ({sortedModels.length})
@@ -315,8 +315,8 @@ export const ModelComparison = () => {
           </div>
 
           {/* Metrics Leaderboard */}
-          <div className="rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 overflow-hidden">
-            <div className="p-4 border-b border-[#1F2A44] flex flex-wrap items-center justify-between gap-2 bg-[#0D1323]/60">
+          <div className="neu-card rounded-2xl border border-[#2E3F66] bg-[#131B2E]/90 overflow-hidden">
+            <div className="p-4 border-b border-[#2E3F66] flex flex-wrap items-center justify-between gap-2 bg-[#0D1323]/60">
               <div>
                 <h3 className="text-sm font-bold text-white">Metrics Leaderboard</h3>
                 <p className="text-xs text-slate-400 mt-0.5">
@@ -330,7 +330,7 @@ export const ModelComparison = () => {
 
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
-                <thead className="bg-[#0D1323] border-b border-[#1F2A44] text-slate-400 font-semibold uppercase text-[10px]">
+                <thead className="bg-[#0D1323] border-b border-[#2E3F66] text-slate-400 font-semibold uppercase text-[10px]">
                   <tr>
                     <th className="p-3.5">Rank</th>
                     <th className="p-3.5">Algorithm</th>
@@ -355,7 +355,7 @@ export const ModelComparison = () => {
                     <th className="p-3.5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#1F2A44]/60 text-slate-200">
+                <tbody className="divide-y divide-[#283758] text-slate-200">
                   {sortedModels.map((m, idx) => {
                     const isSelected = currentInspectedModel?.id === m.id;
                     return (
@@ -425,8 +425,8 @@ export const ModelComparison = () => {
 
           {/* Full AutoML Run Leaderboard (shows all evaluated candidates from Supabase JSON, even when save_top_k=1) */}
           {(isLoadingLeaderboard || runLeaderboard.length > 1) && (
-            <div className="rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 overflow-hidden">
-              <div className="p-4 border-b border-[#1F2A44] flex flex-wrap items-center justify-between gap-2 bg-[#0D1323]/60">
+            <div className="neu-card rounded-2xl border border-[#2E3F66] bg-[#131B2E]/90 overflow-hidden">
+              <div className="p-4 border-b border-[#2E3F66] flex flex-wrap items-center justify-between gap-2 bg-[#0D1323]/60">
                 <div className="flex items-center gap-2">
                   <Trophy className="w-4 h-4 text-amber-400" />
                   <div>
@@ -450,7 +450,7 @@ export const ModelComparison = () => {
               {runLeaderboard.length > 1 && (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
-                    <thead className="bg-[#0D1323] border-b border-[#1F2A44] text-slate-400 font-semibold uppercase text-[10px]">
+                    <thead className="bg-[#0D1323] border-b border-[#2E3F66] text-slate-400 font-semibold uppercase text-[10px]">
                       <tr>
                         <th className="p-3">Rank</th>
                         <th className="p-3">Algorithm</th>
@@ -471,7 +471,7 @@ export const ModelComparison = () => {
                         <th className="p-3 text-right">Registry Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#1F2A44]/50 text-slate-200">
+                    <tbody className="divide-y divide-[#283758] text-slate-200">
                       {runLeaderboard.map((entry, idx) => (
                         <tr key={`${entry.algorithm}-${idx}`} className="hover:bg-[#18223B]/50">
                           <td className="p-3 font-mono font-bold text-slate-400">#{idx + 1}</td>
@@ -522,8 +522,8 @@ export const ModelComparison = () => {
           {currentInspectedModel && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               {/* Left: Confusion Matrix or Residuals Table */}
-              <div className="lg:col-span-6 rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-5 flex flex-col gap-4">
-                <div className="pb-3 border-b border-[#1F2A44] flex items-center justify-between gap-2">
+              <div className="neu-card lg:col-span-6 rounded-2xl border border-[#2E3F66] bg-[#131B2E]/90 p-5 flex flex-col gap-4">
+                <div className="pb-3 border-b border-[#2E3F66] flex items-center justify-between gap-2">
                   <div>
                     <h3 className="font-bold text-white text-sm">
                       Diagnostic Breakdown: {currentInspectedModel.algorithm}
@@ -552,19 +552,19 @@ export const ModelComparison = () => {
                 ) : (
                   <div className="flex flex-col gap-3">
                     <div className="grid grid-cols-3 gap-2.5">
-                      <div className="bg-[#0D1323] border border-[#1F2A44] p-3 rounded-xl text-center">
+                      <div className="bg-[#0D1323] border border-[#2E3F66] p-3 rounded-xl text-center">
                         <div className="text-[10px] text-slate-400">R² Score</div>
                         <div className="text-base font-bold text-purple-400 mt-0.5">
                           {currentInspectedModel.r2Score}
                         </div>
                       </div>
-                      <div className="bg-[#0D1323] border border-[#1F2A44] p-3 rounded-xl text-center">
+                      <div className="bg-[#0D1323] border border-[#2E3F66] p-3 rounded-xl text-center">
                         <div className="text-[10px] text-slate-400">MAE</div>
                         <div className="text-base font-bold text-blue-300 mt-0.5">
                           {currentInspectedModel.mae}
                         </div>
                       </div>
-                      <div className="bg-[#0D1323] border border-[#1F2A44] p-3 rounded-xl text-center">
+                      <div className="bg-[#0D1323] border border-[#2E3F66] p-3 rounded-xl text-center">
                         <div className="text-[10px] text-slate-400">RMSE</div>
                         <div className="text-base font-bold text-rose-300 mt-0.5">
                           {currentInspectedModel.rmse}
@@ -574,16 +574,16 @@ export const ModelComparison = () => {
 
                     {Array.isArray(currentInspectedModel.metrics?.residuals) &&
                     currentInspectedModel.metrics.residuals.length > 0 ? (
-                      <div className="rounded-xl border border-[#1F2A44] bg-[#0D1323] overflow-hidden">
+                      <div className="rounded-xl border border-[#2E3F66] bg-[#0D1323] overflow-hidden">
                         <table className="w-full text-left text-xs">
-                          <thead className="bg-[#090E1A] border-b border-[#1F2A44] text-[10px] uppercase text-slate-400">
+                          <thead className="bg-[#090E1A] border-b border-[#2E3F66] text-[10px] uppercase text-slate-400">
                             <tr>
                               <th className="p-2.5">Actual</th>
                               <th className="p-2.5">Predicted</th>
                               <th className="p-2.5 text-right">Residual</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#1F2A44]/50 font-mono">
+                          <tbody className="divide-y divide-[#283758] font-mono">
                             {currentInspectedModel.metrics.residuals.slice(0, 6).map((r, idx) => (
                               <tr key={idx}>
                                 <td className="p-2.5 text-slate-200">{r.actual}</td>
@@ -612,8 +612,8 @@ export const ModelComparison = () => {
               </div>
 
               {/* Right: Feature Importance (Explainable AI) */}
-              <div className="lg:col-span-6 rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-5 flex flex-col gap-4">
-                <div className="pb-3 border-b border-[#1F2A44] flex items-center justify-between">
+              <div className="neu-card lg:col-span-6 rounded-2xl border border-[#2E3F66] bg-[#131B2E]/90 p-5 flex flex-col gap-4">
+                <div className="pb-3 border-b border-[#2E3F66] flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-purple-400" />
                     <h3 className="font-bold text-white text-sm">
@@ -634,8 +634,8 @@ export const ModelComparison = () => {
               {activeType === 'Classification' &&
                 Array.isArray(currentInspectedModel.rocCurve) &&
                 currentInspectedModel.rocCurve.length >= 2 && (
-                  <div className="lg:col-span-12 rounded-2xl border border-[#1F2A44] bg-[#131B2E]/90 p-5 flex flex-col gap-3">
-                    <div className="pb-3 border-b border-[#1F2A44] flex items-center justify-between">
+                  <div className="neu-card lg:col-span-12 rounded-2xl border border-[#2E3F66] bg-[#131B2E]/90 p-5 flex flex-col gap-3">
+                    <div className="pb-3 border-b border-[#2E3F66] flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <BarChart3 className="w-4 h-4 text-emerald-400" />
                         <h3 className="font-bold text-white text-sm">

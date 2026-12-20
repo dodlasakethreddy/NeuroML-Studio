@@ -13,7 +13,7 @@ import {
 export const RocCurveChart = ({ data = [], rocAuc = null, modelName = 'Classifier' }) => {
   if (!Array.isArray(data) || data.length < 2) {
     return (
-      <div className="py-10 text-center text-xs text-slate-400 border border-dashed border-[#27334A] rounded-xl bg-[#0D1323]/40">
+      <div className="py-10 text-center text-xs text-slate-400 border border-dashed border-[#374B75] rounded-xl bg-[#0D1323]/40">
         ROC Curve is available for newly trained binary classifiers with probability estimates.
       </div>
     );

@@ -85,12 +85,12 @@ export const CorrelationHeatmap = ({ datasetId = null, columns = [] }) => {
         {/* Legend */}
         <div className="flex items-center gap-2 text-[10px] text-slate-400">
           <span>-1.0</span>
-          <div className="w-24 h-2 rounded-full bg-gradient-to-r from-blue-600 via-slate-600 to-purple-600 border border-[#27334A]" />
+          <div className="w-24 h-2 rounded-full bg-gradient-to-r from-blue-600 via-slate-600 to-purple-600 border border-[#334670]" />
           <span>+1.0</span>
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-[#27334A] bg-[#10172A]/40 p-3">
+      <div className="overflow-x-auto rounded-xl border border-[#2E3F66] bg-[#10172A]/40 p-3">
         {displayCols.length < 2 ? (
           <div className="py-10 text-center text-xs text-slate-400">
             {isLoading
@@ -129,7 +129,7 @@ export const CorrelationHeatmap = ({ datasetId = null, columns = [] }) => {
                       onMouseLeave={() => setHoveredCell(null)}
                     >
                       <div
-                        className={`w-14 h-11 rounded-lg flex items-center justify-center font-mono text-[11px] font-semibold transition-transform cursor-pointer border border-[#27334A]/60 ${getCellBg(
+                        className={`w-14 h-11 rounded-lg flex items-center justify-center font-mono text-[11px] font-semibold transition-transform cursor-pointer border border-[#334670] ${getCellBg(
                           val
                         )} hover:scale-105 hover:border-purple-400`}
                       >
@@ -145,7 +145,7 @@ export const CorrelationHeatmap = ({ datasetId = null, columns = [] }) => {
         )}
       </div>
 
-      <div className="bg-[#10172A] border border-[#27334A] px-3.5 py-2.5 rounded-xl text-xs text-slate-300 flex items-center justify-between">
+      <div className="bg-[#10172A] border border-[#2E3F66] px-3.5 py-2.5 rounded-xl text-xs text-slate-300 flex items-center justify-between">
         {hoveredCell ? (
           <>
             <span>

@@ -29,8 +29,8 @@ export const DatasetCard = ({
       onClick={onSelect}
       className={`neu-card p-5 flex flex-col justify-between overflow-hidden transition-all duration-200 cursor-pointer ${
         isSelected
-          ? 'border-purple-500 ring-1 ring-purple-500/40 shadow-glow-purple bg-[#18233D]'
-          : 'hover:border-[#3B4A6B] hover:translate-y-[-2px]'
+          ? 'border-purple-500 ring-2 ring-purple-500/35 shadow-glow-purple bg-[#18233D]'
+          : 'hover:border-purple-400/60 hover:translate-y-[-2px]'
       }`}
     >
       <div className="min-w-0">
@@ -70,14 +70,14 @@ export const DatasetCard = ({
         )}
 
         {/* Metric Badges */}
-        <div className="grid grid-cols-3 gap-2 bg-[#10172A] p-2.5 rounded-xl border border-[#27334A] text-center mb-4">
+        <div className="grid grid-cols-3 gap-2 bg-[#10172A] p-2.5 rounded-xl border border-[#2E3F66] text-center mb-4">
           <div className="min-w-0 px-1">
             <div className="text-[10px] text-slate-400 font-medium">Rows</div>
             <div className="text-xs font-bold text-white mt-0.5 truncate">
               {rows?.toLocaleString()}
             </div>
           </div>
-          <div className="min-w-0 px-1 border-x border-[#27334A]/60">
+          <div className="min-w-0 px-1 border-x border-[#2E3F66]">
             <div className="text-[10px] text-slate-400 font-medium">Columns</div>
             <div className="text-xs font-bold text-white mt-0.5 truncate">{columns}</div>
           </div>
@@ -91,7 +91,7 @@ export const DatasetCard = ({
       </div>
 
       {/* Action Footer */}
-      <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#27334A]/60">
+      <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#2E3F66]">
         <div className="flex items-center gap-1.5 flex-wrap">
           <button
             type="button"
@@ -99,7 +99,7 @@ export const DatasetCard = ({
               e.stopPropagation();
               onExplore && onExplore(dataset);
             }}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#10172A] hover:bg-purple-600/25 text-slate-300 hover:text-purple-200 border border-[#27334A] hover:border-purple-500/40 text-[11px] font-semibold transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#10172A] hover:bg-purple-600/25 text-slate-300 hover:text-purple-200 border border-[#334670] hover:border-purple-500/55 text-[11px] font-semibold transition-colors"
             title="Explore Dataset"
           >
             <Sparkles className="w-3 h-3 text-purple-400" />
@@ -111,7 +111,7 @@ export const DatasetCard = ({
               e.stopPropagation();
               onPreprocess && onPreprocess(dataset);
             }}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#10172A] hover:bg-blue-600/25 text-slate-300 hover:text-blue-200 border border-[#27334A] hover:border-blue-500/40 text-[11px] font-semibold transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#10172A] hover:bg-blue-600/25 text-slate-300 hover:text-blue-200 border border-[#334670] hover:border-blue-500/55 text-[11px] font-semibold transition-colors"
             title="Preprocess Dataset"
           >
             <Sliders className="w-3 h-3 text-blue-400" />
@@ -123,7 +123,7 @@ export const DatasetCard = ({
               e.stopPropagation();
               onTrain && onTrain(dataset);
             }}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#10172A] hover:bg-emerald-600/25 text-slate-300 hover:text-emerald-200 border border-[#27334A] hover:border-emerald-500/40 text-[11px] font-semibold transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#10172A] hover:bg-emerald-600/25 text-slate-300 hover:text-emerald-200 border border-[#334670] hover:border-emerald-500/55 text-[11px] font-semibold transition-colors"
             title="Train Models"
           >
             <Cpu className="w-3 h-3 text-emerald-400" />
@@ -137,7 +137,7 @@ export const DatasetCard = ({
             e.stopPropagation();
             onDelete && onDelete(dataset.id);
           }}
-          className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/30 transition-colors shrink-0"
+          className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 border border-[#2E3F66] hover:border-rose-500/45 transition-colors shrink-0"
           title="Delete Dataset"
           aria-label={`Delete ${name}`}
         >

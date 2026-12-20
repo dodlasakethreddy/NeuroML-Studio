@@ -113,13 +113,13 @@ export const Navbar = ({ onOpenSearch, onToggleMobileSidebar }) => {
   };
 
   return (
-    <header className="sticky top-0 z-30 h-16 bg-[#090E1A]/85 backdrop-blur-xl border-b border-[#1F2A44] px-3 sm:px-4 lg:px-8 flex items-center justify-between gap-2 sm:gap-3">
+    <header className="app-navbar sticky top-0 z-30 h-16 bg-[#090E1A]/85 backdrop-blur-xl border-b border-[#2E3F66] px-3 sm:px-4 lg:px-8 flex items-center justify-between gap-2 sm:gap-3">
       {/* Left: Mobile Menu & Breadcrumb Title */}
       <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1 sm:flex-initial">
         <button
           type="button"
           onClick={onToggleMobileSidebar}
-          className="p-2 rounded-xl bg-[#131B2E] border border-[#1F2A44] text-slate-300 hover:text-white hover:border-[#2D3D63] lg:hidden focus:outline-none transition-colors shrink-0"
+          className="p-2 rounded-xl bg-[#131B2E] border border-[#334670] text-slate-300 hover:text-white hover:border-purple-500/50 lg:hidden focus:outline-none transition-colors shrink-0"
           aria-label="Toggle navigation"
         >
           <Menu className="w-4 h-4" />
@@ -143,7 +143,7 @@ export const Navbar = ({ onOpenSearch, onToggleMobileSidebar }) => {
           type="button"
           onClick={onOpenSearch}
           aria-label="Search workspace"
-          className="p-2 sm:px-3.5 sm:py-2 sm:w-full flex items-center justify-between rounded-xl bg-[#0D1323] hover:bg-[#131B2E] border border-[#1F2A44] hover:border-purple-500/40 text-slate-400 text-xs transition-all group shadow-inner"
+          className="p-2 sm:px-3.5 sm:py-2 sm:w-full flex items-center justify-between rounded-xl bg-[#0D1323] hover:bg-[#131B2E] border border-[#374B75] hover:border-purple-500/55 focus-visible:border-purple-500 text-slate-400 text-xs transition-all group shadow-inner"
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <Search className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-slate-400 sm:text-slate-500 group-hover:text-purple-400 transition-colors shrink-0" />
@@ -151,7 +151,7 @@ export const Navbar = ({ onOpenSearch, onToggleMobileSidebar }) => {
               Search datasets, models, metrics...
             </span>
           </div>
-          <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono bg-[#131B2E] border border-[#27334A] text-slate-400 rounded-md shrink-0">
+          <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono bg-[#131B2E] border border-[#374B75] text-slate-400 rounded-md shrink-0">
             Ctrl+K
           </kbd>
         </button>
@@ -198,7 +198,7 @@ export const Navbar = ({ onOpenSearch, onToggleMobileSidebar }) => {
           onClick={toggleTheme}
           title={isDark ? 'Switch to Light (White) Theme' : 'Switch to Dark Theme'}
           aria-label={isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
-          className="p-2 rounded-xl bg-[#0D1323] hover:bg-[#131B2E] border border-[#1F2A44] hover:border-purple-500/40 text-slate-300 hover:text-purple-400 transition-colors"
+          className="p-2 rounded-xl bg-[#0D1323] hover:bg-[#131B2E] border border-[#334670] hover:border-purple-500/55 text-slate-300 hover:text-purple-400 transition-colors"
         >
           {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-purple-400" />}
         </button>
@@ -210,7 +210,7 @@ export const Navbar = ({ onOpenSearch, onToggleMobileSidebar }) => {
               setShowNotifications((prev) => !prev);
               setShowUserMenu(false);
             }}
-            className="relative p-2 rounded-xl bg-[#0D1323] hover:bg-[#131B2E] border border-[#1F2A44] hover:border-[#2D3D63] text-slate-300 hover:text-white transition-colors"
+            className="relative p-2 rounded-xl bg-[#0D1323] hover:bg-[#131B2E] border border-[#334670] hover:border-purple-500/55 text-slate-300 hover:text-white transition-colors"
             aria-label="Notifications"
           >
             <Bell className="w-4 h-4" />
@@ -222,14 +222,14 @@ export const Navbar = ({ onOpenSearch, onToggleMobileSidebar }) => {
           </button>
 
           {showNotifications && (
-            <div className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-[4.5rem] sm:top-auto sm:mt-2 w-auto sm:w-80 bg-[#0D1323] border border-[#27334A] rounded-2xl shadow-2xl shadow-black/80 z-50 p-3 text-xs">
-              <div className="flex items-center justify-between pb-2.5 border-b border-[#1F2A44] px-1">
+            <div className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-[4.5rem] sm:top-auto sm:mt-2 w-auto sm:w-80 bg-[#0D1323] border border-[#374B78] rounded-2xl shadow-2xl shadow-black/80 z-50 p-3 text-xs">
+              <div className="flex items-center justify-between pb-2.5 border-b border-[#2E3F66] px-1">
                 <span className="font-bold text-white text-sm">Recent Activity</span>
-                <span className="text-[10px] text-purple-300 bg-purple-500/10 px-2 py-0.5 rounded-full border border-purple-500/30">
+                <span className="text-[10px] text-purple-300 bg-purple-500/10 px-2 py-0.5 rounded-full border border-purple-500/35">
                   {notifications.length} items
                 </span>
               </div>
-              <div className="divide-y divide-[#1F2A44]/60 max-h-72 overflow-y-auto mt-1">
+              <div className="divide-y divide-[#263554] max-h-72 overflow-y-auto mt-1">
                 {notifications.length > 0 ? (
                   notifications.map((n) => {
                     const Icon = n.icon;
@@ -237,10 +237,10 @@ export const Navbar = ({ onOpenSearch, onToggleMobileSidebar }) => {
                       <div
                         key={n.id}
                         onClick={() => setShowNotifications(false)}
-                        className="p-2.5 hover:bg-[#131B2E] rounded-xl transition-colors flex items-start gap-3 cursor-pointer"
+                        className="p-2.5 hover:bg-[#131B2E] rounded-xl border border-transparent hover:border-[#2E3F66] transition-colors flex items-start gap-3 cursor-pointer"
                       >
                         <div
-                          className={`p-1.5 rounded-lg bg-[#131B2E] border border-[#1F2A44] shrink-0 ${n.color}`}
+                          className={`p-1.5 rounded-lg bg-[#131B2E] border border-[#2E3F66] shrink-0 ${n.color}`}
                         >
                           <Icon className="w-3.5 h-3.5" />
                         </div>
@@ -268,7 +268,7 @@ export const Navbar = ({ onOpenSearch, onToggleMobileSidebar }) => {
               setShowUserMenu((prev) => !prev);
               setShowNotifications(false);
             }}
-            className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full bg-[#0D1323] hover:bg-[#131B2E] border border-[#1F2A44] hover:border-purple-500/40 transition-all"
+            className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full bg-[#0D1323] hover:bg-[#131B2E] border border-[#334670] hover:border-purple-500/55 transition-all"
           >
             <UserAvatar user={user} size="sm" />
             <span className="hidden xl:inline text-xs font-semibold text-slate-200 max-w-[100px] truncate">
@@ -282,8 +282,8 @@ export const Navbar = ({ onOpenSearch, onToggleMobileSidebar }) => {
           </button>
 
           {showUserMenu && (
-            <div className="absolute right-0 mt-2 w-56 max-w-[calc(100vw-1.5rem)] bg-[#0D1323] border border-[#27334A] rounded-2xl shadow-2xl shadow-black/80 z-50 overflow-hidden text-xs">
-              <div className="p-3 border-b border-[#1F2A44] bg-[#131B2E]">
+            <div className="absolute right-0 mt-2 w-56 max-w-[calc(100vw-1.5rem)] bg-[#0D1323] border border-[#374B78] rounded-2xl shadow-2xl shadow-black/80 z-50 overflow-hidden text-xs">
+              <div className="p-3 border-b border-[#2E3F66] bg-[#131B2E]">
                 <div className="font-bold text-white truncate">{displayName}</div>
                 <div className="text-[11px] text-slate-400 truncate mt-0.5">
                   {user?.email || 'Authenticated Session'}
@@ -297,7 +297,7 @@ export const Navbar = ({ onOpenSearch, onToggleMobileSidebar }) => {
                     setShowUserMenu(false);
                     navigate('/datasets');
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-[#131B2E] transition-colors"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl border border-transparent hover:border-[#2E3F66] text-slate-300 hover:text-white hover:bg-[#131B2E] transition-colors"
                 >
                   <Database className="w-3.5 h-3.5 text-blue-400" />
                   <span>My Datasets ({datasets.length})</span>
@@ -308,18 +308,18 @@ export const Navbar = ({ onOpenSearch, onToggleMobileSidebar }) => {
                     setShowUserMenu(false);
                     navigate('/settings');
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-[#131B2E] transition-colors"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl border border-transparent hover:border-[#2E3F66] text-slate-300 hover:text-white hover:bg-[#131B2E] transition-colors"
                 >
                   <Settings className="w-3.5 h-3.5 text-purple-400" />
                   <span>Account Settings</span>
                 </button>
               </div>
 
-              <div className="p-1.5 border-t border-[#1F2A44]">
+              <div className="p-1.5 border-t border-[#2E3F66]">
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-rose-300 hover:text-rose-200 hover:bg-rose-500/10 transition-colors"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl border border-transparent hover:border-rose-500/35 text-rose-300 hover:text-rose-200 hover:bg-rose-500/10 transition-colors"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>Sign Out</span>

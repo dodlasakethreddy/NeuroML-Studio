@@ -45,8 +45,8 @@ export const AlgorithmCard = ({
       onClick={onToggle}
       className={`neu-card p-4 flex flex-col justify-between transition-all duration-200 cursor-pointer relative select-none ${
         isSelected
-          ? 'border-purple-500 ring-1 ring-purple-500/40 bg-purple-600/10 shadow-glow-purple'
-          : 'hover:border-[#3B4A6B] hover:translate-y-[-1px]'
+          ? 'border-purple-500 ring-2 ring-purple-500/35 bg-purple-600/10 shadow-glow-purple'
+          : 'hover:border-purple-400/60 hover:translate-y-[-1px]'
       }`}
     >
       <div>
@@ -75,8 +75,8 @@ export const AlgorithmCard = ({
           <div
             className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition-all ${
               isSelected
-                ? 'bg-purple-600 text-white'
-                : 'border border-slate-600 hover:border-slate-400'
+                ? 'bg-purple-600 border border-purple-400/60 text-white'
+                : 'border border-[#4B6194] hover:border-purple-400'
             }`}
           >
             {isSelected && <Check className="w-3.5 h-3.5" />}
@@ -90,12 +90,12 @@ export const AlgorithmCard = ({
       </div>
 
       {/* Meta tags & Configure Action */}
-      <div className="pt-2.5 border-t border-[#27334A]/60 flex items-center justify-between gap-2 text-[11px]">
+      <div className="pt-2.5 border-t border-[#2E3F66] flex items-center justify-between gap-2 text-[11px]">
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="px-2 py-0.5 rounded-md bg-[#10172A] border border-[#27334A] text-slate-300 font-medium">
+          <span className="px-2 py-0.5 rounded-md bg-[#10172A] border border-[#334670] text-slate-300 font-medium">
             {speed}
           </span>
-          <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 font-semibold">
+          <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/35 text-emerald-400 font-semibold">
             {accuracyRating}
           </span>
         </div>
@@ -107,7 +107,7 @@ export const AlgorithmCard = ({
               e.stopPropagation();
               onConfigure(algorithm);
             }}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#10172A] hover:bg-purple-600/20 border border-[#27334A] hover:border-purple-500/40 text-purple-300 text-[11px] font-semibold transition-colors shrink-0"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#10172A] hover:bg-purple-600/20 border border-[#334670] hover:border-purple-500/55 text-purple-300 text-[11px] font-semibold transition-colors shrink-0"
             title={`Configure ${name} hyperparameters`}
           >
             <SlidersHorizontal className="w-3 h-3" />

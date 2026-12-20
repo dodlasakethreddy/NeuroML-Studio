@@ -99,14 +99,14 @@ export const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
       )}
 
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 w-64 max-w-[85vw] bg-[#0B1020] border-r border-[#1F2A44] flex flex-col justify-between transition-transform duration-300 ease-in-out lg:translate-x-0 ${
+        className={`app-sidebar fixed top-0 bottom-0 left-0 z-50 w-64 max-w-[85vw] bg-[#0B1020] border-r border-[#2E3F66] flex flex-col justify-between transition-transform duration-300 ease-in-out lg:translate-x-0 ${
           isMobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         {/* Top: Logo & Nav items */}
         <div className="flex flex-col flex-1 overflow-y-auto">
           {/* Logo Brand */}
-          <div className="px-4 h-16 flex items-center justify-between gap-2 border-b border-[#1F2A44] shrink-0 bg-gradient-to-r from-[#131B2E]/60 to-transparent">
+          <div className="px-4 h-16 flex items-center justify-between gap-2 border-b border-[#2E3F66] shrink-0 bg-gradient-to-r from-[#131B2E]/60 to-transparent">
             <div className="flex items-center gap-3 min-w-0">
               <BrandLogo size={36} />
               <div className="min-w-0">
@@ -121,7 +121,7 @@ export const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
             <button
               type="button"
               onClick={() => setIsMobileOpen && setIsMobileOpen(false)}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#131B2E] lg:hidden shrink-0"
+              className="p-1.5 rounded-lg border border-[#2E3F66] hover:border-purple-500/45 text-slate-400 hover:text-white hover:bg-[#131B2E] lg:hidden shrink-0 transition-colors"
               aria-label="Close navigation"
             >
               <X className="w-4 h-4" />
@@ -148,8 +148,8 @@ export const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
                         className={({ isActive }) =>
                           `relative flex items-center gap-3 pl-4 pr-3 py-2 rounded-xl text-[13px] font-medium transition-all group ${
                             isActive
-                              ? 'sidebar-nav-active bg-gradient-to-r from-purple-600/25 via-purple-600/15 to-indigo-600/15 text-white border border-purple-500/40 font-semibold shadow-sm'
-                              : 'text-slate-400 hover:text-slate-100 hover:bg-[#131B2E]/80 border border-transparent'
+                              ? 'sidebar-nav-active bg-gradient-to-r from-purple-600/25 via-purple-600/15 to-indigo-600/15 text-white border border-purple-500/50 font-semibold shadow-sm'
+                              : 'text-slate-400 hover:text-slate-100 hover:bg-[#131B2E]/80 border border-transparent hover:border-[#2E3F66]'
                           }`
                         }
                       >
@@ -170,8 +170,8 @@ export const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
                               <span
                                 className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold ${
                                   isActive
-                                    ? 'sidebar-nav-badge bg-purple-500/25 text-purple-200 border border-purple-500/35'
-                                    : 'bg-[#131B2E] text-slate-400 border border-[#1F2A44]'
+                                    ? 'sidebar-nav-badge bg-purple-500/25 text-purple-200 border border-purple-500/45'
+                                    : 'bg-[#131B2E] text-slate-400 border border-[#2E3F66]'
                                 }`}
                               >
                                 {countVal}
@@ -189,13 +189,13 @@ export const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
         </div>
 
         {/* Bottom Section */}
-        <div className="p-3.5 border-t border-[#1F2A44] space-y-2.5 bg-[#090E1A]">
-          <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[#131B2E]/70 border border-[#1F2A44] text-[11px] text-slate-400">
+        <div className="p-3.5 border-t border-[#2E3F66] space-y-2.5 bg-[#090E1A]">
+          <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[#131B2E]/70 border border-[#2E3F66] text-[11px] text-slate-400">
             <Cloud className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
             <span className="truncate">Neon DB · Supabase Storage</span>
           </div>
 
-          <div className="flex items-center gap-2 p-2 rounded-xl bg-[#131B2E] border border-[#1F2A44]">
+          <div className="flex items-center gap-2 p-2 rounded-xl bg-[#131B2E] border border-[#2E3F66] hover:border-[#3D5282] transition-colors">
             <NavLink
               to="/settings"
               onClick={handleNavClick}
@@ -211,7 +211,7 @@ export const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
               type="button"
               onClick={handleLogout}
               title="Sign Out"
-              className="p-2 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors shrink-0"
+              className="p-2 rounded-lg border border-transparent hover:border-rose-500/40 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors shrink-0"
             >
               <LogOut className="w-4 h-4" />
             </button>

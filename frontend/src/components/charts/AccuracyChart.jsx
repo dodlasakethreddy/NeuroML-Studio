@@ -23,7 +23,7 @@ export const AccuracyChart = ({
     return (
       <div
         style={{ width: '100%', height }}
-        className="flex flex-col items-center justify-center text-center text-xs text-slate-500 border border-dashed border-[#27334A] rounded-xl"
+        className="flex flex-col items-center justify-center text-center text-xs text-slate-500 border border-dashed border-[#374B75] rounded-xl"
       >
         <p className="font-semibold text-slate-400">No trained models yet</p>
         <p className="text-[11px] mt-1">Train a classification model to visualize accuracy metrics here.</p>
@@ -36,7 +36,7 @@ export const AccuracyChart = ({
   const CustomTooltip = ({ active, payload, label }) => {
     if (active && payload && payload.length) {
       return (
-        <div className="bg-[#151E32] border border-[#27334A] px-3.5 py-2 rounded-xl shadow-xl text-xs">
+        <div className="bg-[#151E32] border border-[#374B75] px-3.5 py-2 rounded-xl shadow-xl text-xs">
           <p className="font-semibold text-white mb-1">{label}</p>
           <p className="text-purple-400 font-bold text-sm">
             {metricLabel}: {payload[0].value}

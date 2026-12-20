@@ -120,7 +120,7 @@ export const Datasets = () => {
 
         {/* Filter Pills & View Mode */}
         <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3 shrink-0">
-          <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-xl border border-[#27334A]">
+          <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-xl border border-[#334670]">
             <Filter className="w-3.5 h-3.5 text-slate-400 ml-2 mr-1 hidden sm:block" />
             {[
               { id: 'all', label: 'All', count: datasets.length },
@@ -133,16 +133,16 @@ export const Datasets = () => {
                   key={tab.id}
                   type="button"
                   onClick={() => setTypeFilter(tab.id)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition-all ${
                     active
-                      ? 'bg-purple-600 text-white shadow-sm'
-                      : 'text-slate-400 hover:text-white hover:bg-[#18223B]'
+                      ? 'bg-purple-600 border-purple-400/50 text-white shadow-sm'
+                      : 'border-transparent text-slate-400 hover:text-white hover:bg-[#18223B]'
                   }`}
                 >
                   <span>{tab.label}</span>
                   <span
                     className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
-                      active ? 'bg-white/20 text-white' : 'bg-[#151E32] text-slate-400'
+                      active ? 'bg-white/20 text-white' : 'bg-[#151E32] text-slate-400 border border-[#2E3F66]'
                     }`}
                   >
                     {tab.count}
@@ -152,12 +152,14 @@ export const Datasets = () => {
             })}
           </div>
 
-          <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-xl border border-[#27334A]">
+          <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-xl border border-[#334670]">
             <button
               type="button"
               onClick={() => setViewMode('grid')}
-              className={`p-1.5 rounded-lg transition-colors ${
-                viewMode === 'grid' ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
+              className={`p-1.5 rounded-lg border transition-colors ${
+                viewMode === 'grid'
+                  ? 'bg-purple-600 border-purple-400/50 text-white shadow-sm'
+                  : 'border-transparent text-slate-400 hover:text-white'
               }`}
               title="Grid View"
             >
@@ -166,8 +168,10 @@ export const Datasets = () => {
             <button
               type="button"
               onClick={() => setViewMode('table')}
-              className={`p-1.5 rounded-lg transition-colors ${
-                viewMode === 'table' ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
+              className={`p-1.5 rounded-lg border transition-colors ${
+                viewMode === 'table'
+                  ? 'bg-purple-600 border-purple-400/50 text-white shadow-sm'
+                  : 'border-transparent text-slate-400 hover:text-white'
               }`}
               title="Table View"
             >
@@ -231,7 +235,7 @@ export const Datasets = () => {
         <div className="neu-card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
-              <thead className="bg-[#10172A] border-b border-[#27334A] text-slate-400 font-semibold uppercase text-[10px]">
+              <thead className="bg-[#10172A] border-b border-[#2E3F66] text-slate-400 font-semibold uppercase text-[10px]">
                 <tr>
                   <th className="p-3.5">Dataset Name</th>
                   <th className="p-3.5">Type</th>
@@ -243,7 +247,7 @@ export const Datasets = () => {
                   <th className="p-3.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#27334A]/40 text-slate-200">
+              <tbody className="divide-y divide-[#283758] text-slate-200">
                 {filteredDatasets.map((ds) => (
                   <tr key={ds.id} className="hover:bg-slate-800/40 transition-colors">
                     <td className="p-3.5 font-bold text-white">
@@ -268,28 +272,28 @@ export const Datasets = () => {
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           onClick={() => handleExplore(ds)}
-                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-purple-600/30 text-slate-300 hover:text-purple-300 transition-colors"
+                          className="p-1.5 rounded-lg bg-slate-800 border border-[#334670] hover:border-purple-500/55 hover:bg-purple-600/30 text-slate-300 hover:text-purple-300 transition-colors"
                           title="Data Explorer"
                         >
                           <Sparkles className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => handlePreprocess(ds)}
-                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-blue-600/30 text-slate-300 hover:text-blue-300 transition-colors"
+                          className="p-1.5 rounded-lg bg-slate-800 border border-[#334670] hover:border-blue-500/55 hover:bg-blue-600/30 text-slate-300 hover:text-blue-300 transition-colors"
                           title="Preprocessing"
                         >
                           <Sliders className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => handleTrain(ds)}
-                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600/30 text-slate-300 hover:text-emerald-300 transition-colors"
+                          className="p-1.5 rounded-lg bg-slate-800 border border-[#334670] hover:border-emerald-500/55 hover:bg-emerald-600/30 text-slate-300 hover:text-emerald-300 transition-colors"
                           title="Train Model"
                         >
                           <Cpu className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => setDatasetToDelete(ds)}
-                          className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                          className="p-1.5 rounded-lg border border-[#2E3F66] hover:border-rose-500/45 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
                           title="Delete Dataset"
                         >
                           <Trash2 className="w-3.5 h-3.5" />

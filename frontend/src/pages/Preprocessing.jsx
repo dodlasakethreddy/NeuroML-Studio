@@ -191,7 +191,7 @@ export const Preprocessing = () => {
   return (
     <div className="flex flex-col gap-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#27334A]/80">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#2E3F66]">
         <div>
           <div className="flex items-center gap-3">
             <h2 className="text-2xl font-extrabold tracking-tight text-white">Data Preprocessing</h2>
@@ -218,7 +218,7 @@ export const Preprocessing = () => {
         <div className="lg:col-span-2 flex flex-col gap-5">
           {/* Step 0: Target & Feature Selection + ID Column Guard */}
           <div className="neu-card p-5 flex flex-col gap-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#27334A]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#2E3F66]">
               <div className="flex items-center gap-2">
                 <Target className="w-4 h-4 text-purple-400" />
                 <div>
@@ -281,7 +281,7 @@ export const Preprocessing = () => {
 
           {/* Step 1: Missing Values Handling */}
           <div className="neu-card p-5">
-            <div className="flex items-center justify-between pb-3 border-b border-[#27334A]">
+            <div className="flex items-center justify-between pb-3 border-b border-[#2E3F66]">
               <div>
                 <h4 className="font-bold text-white text-sm">1. Missing Value Imputation</h4>
                 <p className="text-xs text-slate-400 mt-0.5">
@@ -305,8 +305,8 @@ export const Preprocessing = () => {
                   onClick={() => setMissingStrategy(opt.id)}
                   className={`p-3 rounded-xl border text-xs cursor-pointer flex flex-col justify-between transition-all ${
                     missingStrategy === opt.id
-                      ? 'bg-purple-950/40 border-purple-500 text-white ring-1 ring-purple-500'
-                      : 'bg-[#10172A] border-[#27334A] text-slate-300 hover:border-slate-600'
+                      ? 'bg-purple-950/40 border-purple-500 text-white ring-1 ring-purple-500/60'
+                      : 'bg-[#10172A] border-[#334670] text-slate-300 hover:border-[#4B6194]'
                   }`}
                 >
                   <div className="font-bold flex items-center justify-between mb-1">
@@ -337,8 +337,10 @@ export const Preprocessing = () => {
               <button
                 type="button"
                 onClick={() => setRemoveDuplicates(!removeDuplicates)}
-                className={`w-12 h-6 rounded-full transition-colors relative p-0.5 ${
-                  removeDuplicates ? 'bg-purple-600' : 'bg-[#10172A] border border-[#27334A]'
+                className={`w-12 h-6 rounded-full border transition-colors relative p-0.5 ${
+                  removeDuplicates
+                    ? 'bg-purple-600 border-purple-400/60'
+                    : 'bg-[#10172A] border-[#374B75]'
                 }`}
               >
                 <div
@@ -367,8 +369,8 @@ export const Preprocessing = () => {
                   onClick={() => setEncodingMethod(enc.id)}
                   className={`p-3.5 rounded-xl border cursor-pointer text-xs transition-all ${
                     encodingMethod === enc.id
-                      ? 'bg-purple-950/40 border-purple-500 text-white ring-1 ring-purple-500'
-                      : 'bg-[#10172A] border-[#27334A] text-slate-300 hover:border-slate-600'
+                      ? 'bg-purple-950/40 border-purple-500 text-white ring-1 ring-purple-500/60'
+                      : 'bg-[#10172A] border-[#334670] text-slate-300 hover:border-[#4B6194]'
                   }`}
                 >
                   <div className="font-bold flex items-center justify-between mb-1">
@@ -405,8 +407,8 @@ export const Preprocessing = () => {
                   onClick={() => setScalingMethod(scaler.id)}
                   className={`p-3 rounded-xl border cursor-pointer text-xs transition-all ${
                     scalingMethod === scaler.id
-                      ? 'bg-purple-950/40 border-purple-500 text-white ring-1 ring-purple-500'
-                      : 'bg-[#10172A] border-[#27334A] text-slate-300 hover:border-slate-600'
+                      ? 'bg-purple-950/40 border-purple-500 text-white ring-1 ring-purple-500/60'
+                      : 'bg-[#10172A] border-[#334670] text-slate-300 hover:border-[#4B6194]'
                   }`}
                 >
                   <div className="font-bold text-white mb-0.5">{scaler.name}</div>
@@ -419,7 +421,7 @@ export const Preprocessing = () => {
 
           {/* Step 5: Train / Test Split */}
           <div className="neu-card p-5">
-            <div className="flex items-center justify-between pb-3 border-b border-[#27334A]">
+            <div className="flex items-center justify-between pb-3 border-b border-[#2E3F66]">
               <div>
                 <h4 className="font-bold text-white text-sm">5. Train-Test Partitioning</h4>
                 <p className="text-xs text-slate-400 mt-0.5">
@@ -456,9 +458,9 @@ export const Preprocessing = () => {
         {/* Right Col: Pipeline Summary & Action Panel */}
         <div className="flex flex-col gap-5">
           <div className="neu-card p-5 flex flex-col gap-4 sticky top-20">
-            <div className="flex items-center justify-between pb-3 border-b border-[#27334A]">
+            <div className="flex items-center justify-between pb-3 border-b border-[#2E3F66]">
               <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-400">
+                <div className="p-1.5 rounded-lg bg-purple-500/15 border border-purple-500/35 text-purple-400">
                   <Layers className="w-4 h-4" />
                 </div>
                 <h3 className="font-bold text-white text-sm">Pipeline Recipe</h3>
@@ -527,7 +529,7 @@ export const Preprocessing = () => {
 
             {/* Transformation Output Stats */}
             {transformationResult && (
-              <div className="p-3.5 rounded-xl bg-purple-950/30 border border-purple-500/40 text-xs flex flex-col gap-2 mt-2">
+              <div className="p-3.5 rounded-xl bg-purple-950/30 border border-purple-500/50 text-xs flex flex-col gap-2 mt-2">
                 <span className="font-bold text-white text-xs flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4 text-emerald-400" />
                   Transformed Dataset Stats
@@ -554,7 +556,7 @@ export const Preprocessing = () => {
             )}
 
             {/* Action Buttons */}
-            <div className="pt-3 border-t border-[#27334A] flex flex-col gap-2.5">
+            <div className="pt-3 border-t border-[#2E3F66] flex flex-col gap-2.5">
               <Button
                 variant="primary"
                 onClick={handleApply}

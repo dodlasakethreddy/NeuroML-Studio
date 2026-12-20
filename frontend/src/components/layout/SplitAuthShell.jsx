@@ -107,8 +107,8 @@ export const AuthField = ({
             Icon ? 'pl-10' : 'pl-4'
           } ${rightElement ? 'pr-11' : 'pr-4'} ${
             isDark
-              ? 'bg-[#0D1323] border-[#27334A] text-white placeholder:text-slate-500 hover:border-purple-500/40 focus:border-purple-500 focus:ring-4 focus:ring-purple-500/15'
-              : 'bg-slate-50/80 border-slate-200 text-slate-900 placeholder:text-slate-400 shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:border-purple-300 focus:bg-white focus:border-purple-500 focus:ring-4 focus:ring-purple-500/15'
+              ? 'bg-[#0D1323] border-[#374B75] text-white placeholder:text-slate-500 hover:border-purple-400/60 focus:border-purple-400 focus:ring-4 focus:ring-purple-500/20'
+              : 'bg-slate-50/80 border-slate-300 text-slate-900 placeholder:text-slate-400 shadow-[0_1px_2px_rgba(15,23,42,0.05)] hover:border-purple-400 focus:bg-white focus:border-purple-600 focus:ring-4 focus:ring-purple-500/20'
           } ${className}`}
         />
         {rightElement}
@@ -155,8 +155,8 @@ export const SplitAuthShell = ({
         <div
           className={`relative w-full h-full rounded-3xl overflow-hidden bg-cover bg-no-repeat flex flex-col justify-between p-8 xl:p-11 border transition-all ${
             isDark
-              ? 'border-[#1F2A44] bg-center shadow-2xl'
-              : 'border-white/90 bg-right-top shadow-[0_24px_60px_-15px_rgba(109,40,217,0.18)]'
+              ? 'border-[#2E3F66] bg-center shadow-2xl'
+              : 'border-slate-300/90 bg-right-top shadow-[0_24px_60px_-15px_rgba(109,40,217,0.18)]'
           }`}
             style={{
               backgroundImage: isDark
@@ -190,8 +190,8 @@ export const SplitAuthShell = ({
                 to="/"
                 className={`px-4 py-1.5 rounded-full text-xs font-semibold border transition-all inline-flex items-center gap-1.5 shadow-sm ${
                   isDark
-                    ? 'text-white bg-white/10 backdrop-blur-md border-white/15 hover:bg-white/20'
-                    : 'text-slate-700 bg-white/90 backdrop-blur-md border-slate-200/90 hover:bg-white hover:border-purple-300'
+                    ? 'text-white bg-white/10 backdrop-blur-md border-white/25 hover:bg-white/20 hover:border-white/40'
+                    : 'text-slate-700 bg-white/90 backdrop-blur-md border-slate-300 hover:bg-white hover:border-purple-400'
                 }`}
               >
                 <ChevronLeft size={14} />
@@ -247,8 +247,8 @@ export const SplitAuthShell = ({
                       key={feat.title}
                       className={`rounded-2xl p-3.5 flex items-start gap-3 transition-all backdrop-blur-md ${
                         isDark
-                          ? 'border border-white/10 bg-[#0D1323]/85'
-                          : 'border border-slate-200/80 bg-white/90 shadow-[0_6px_20px_-6px_rgba(79,70,229,0.12)] hover:border-purple-300/80'
+                          ? 'border border-white/20 hover:border-purple-400/50 bg-[#0D1323]/85'
+                          : 'border border-slate-300/90 bg-white/90 shadow-[0_6px_20px_-6px_rgba(79,70,229,0.12)] hover:border-purple-400'
                       }`}
                     >
                       <div
@@ -288,7 +288,7 @@ export const SplitAuthShell = ({
             {/* Bottom Tech Footer */}
             <div
               className={`relative z-10 flex items-center justify-between pt-4 border-t text-[11px] ${
-                isDark ? 'border-white/10 text-slate-300' : 'border-slate-200/80 text-slate-600'
+                isDark ? 'border-white/20 text-slate-300' : 'border-slate-300/80 text-slate-600'
               }`}
             >
               <div className="flex flex-wrap items-center gap-3.5 font-medium">
@@ -316,8 +316,8 @@ export const SplitAuthShell = ({
           <div
             className={`relative w-full max-w-[460px] rounded-3xl p-6 sm:p-8 border overflow-hidden transition-all ${
               isDark
-                ? 'bg-[#131B2E]/95 border-[#1F2A44] shadow-2xl'
-                : 'bg-white/95 backdrop-blur-xl border-white shadow-[0_24px_60px_-15px_rgba(79,70,229,0.18)]'
+                ? 'bg-[#131B2E]/95 border-[#2E3F66] ring-1 ring-white/5 shadow-2xl'
+                : 'bg-white/95 backdrop-blur-xl border-slate-300/90 shadow-[0_24px_60px_-15px_rgba(79,70,229,0.18)]'
             }`}
           >
             {/* Mobile Brand Header */}
@@ -338,8 +338,8 @@ export const SplitAuthShell = ({
                 <div
                   className={`w-11 h-11 rounded-2xl flex items-center justify-center border ${
                     isDark
-                      ? 'bg-purple-500/15 border-purple-500/30 text-purple-300'
-                      : 'bg-purple-100/80 border-purple-200 text-purple-600 shadow-sm'
+                      ? 'bg-purple-500/15 border-purple-500/40 text-purple-300'
+                      : 'bg-purple-100/80 border-purple-300 text-purple-600 shadow-sm'
                   }`}
                 >
                   <BadgeIcon size={19} />
@@ -351,8 +351,8 @@ export const SplitAuthShell = ({
                   title={isDark ? 'Switch to White Theme' : 'Switch to Dark Studio'}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold transition-all ${
                     isDark
-                      ? 'bg-[#0D1323] border-[#27334A] hover:border-purple-400/50 text-slate-200'
-                      : 'bg-slate-50 border-slate-200 hover:border-purple-300 hover:bg-purple-50/70 text-slate-700 shadow-sm'
+                      ? 'bg-[#0D1323] border-[#374B75] hover:border-purple-400/60 text-slate-200'
+                      : 'bg-slate-50 border-slate-300 hover:border-purple-400 hover:bg-purple-50/70 text-slate-700 shadow-sm'
                   }`}
                 >
                   {isDark ? (
@@ -401,7 +401,7 @@ export const SplitAuthShell = ({
             {/* Mobile Feature Keywords Strip */}
             <div
               className={`flex lg:hidden flex-wrap gap-1.5 mt-5 pt-4 border-t ${
-                isDark ? 'border-[#1F2A44]' : 'border-slate-200'
+                isDark ? 'border-[#2E3F66]' : 'border-slate-300'
               }`}
             >
               {FEATURE_KEYWORDS.map((kw) => (
@@ -409,8 +409,8 @@ export const SplitAuthShell = ({
                   key={kw}
                   className={`px-2 py-0.5 rounded-md border text-[10px] font-semibold ${
                     isDark
-                      ? 'bg-purple-500/10 border-purple-500/25 text-purple-300'
-                      : 'bg-purple-50 border-purple-200 text-purple-700'
+                      ? 'bg-purple-500/10 border-purple-500/35 text-purple-300'
+                      : 'bg-purple-50 border-purple-300 text-purple-700'
                   }`}
                 >
                   {kw}
@@ -421,7 +421,7 @@ export const SplitAuthShell = ({
             {/* Footer */}
             <div
               className={`mt-6 pt-4 border-t text-center ${
-                isDark ? 'border-[#1F2A44]' : 'border-slate-100'
+                isDark ? 'border-[#2E3F66]' : 'border-slate-200'
               }`}
             >
               <p className={`text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>

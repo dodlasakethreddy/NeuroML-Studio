@@ -56,7 +56,7 @@ export const ToastContainer = () => {
             <button
               type="button"
               onClick={() => removeToast(toast.id)}
-              className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-[#18223B]/60 transition-colors shrink-0"
+              className="p-1 rounded-lg border border-transparent hover:border-[#2E3F66] text-slate-400 hover:text-white hover:bg-[#18223B]/60 transition-colors shrink-0"
               aria-label="Dismiss notification"
             >
               <X className="w-3.5 h-3.5" />
