@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Loader2,
   CheckCircle2,
@@ -8,6 +8,8 @@ import {
   Zap,
   Clock,
   RotateCcw,
+  LayoutGrid,
+  List,
 } from 'lucide-react';
 import Button from '../common/Button';
 import Badge from '../common/Badge';
@@ -26,6 +28,7 @@ export const TrainingProgress = ({
   onUseModel,
   onReset,
 }) => {
+  const [resultsViewMode, setResultsViewMode] = useState('grid'); // 'grid' | 'list'
   const terminalEndRef = useRef(null);
 
   useEffect(() => {
@@ -219,9 +222,9 @@ export const TrainingProgress = ({
                 )}
               </div>
 
-              {/* Run Leaderboard Table (All Evaluated Models) */}
+              {/* Run Leaderboard (Grid default + List toggle for All Evaluated Models) */}
               <div className="rounded-xl border border-[#27334A] bg-[#10172A]/60 overflow-hidden">
-                <div className="px-4 py-3 border-b border-[#27334A] bg-[#10172A] flex items-center justify-between gap-2">
+                <div className="px-4 py-3 border-b border-[#27334A] bg-[#10172A] flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <span className="text-xs font-bold text-white block">
                       All Evaluated Models ({fullLeaderboard.length})
@@ -230,76 +233,182 @@ export const TrainingProgress = ({
                       Ranked by best composite validation metrics
                     </span>
                   </div>
-                  <Badge variant="purple" size="xs">
-                    {rankedModels.length} Saved in DB
-                  </Badge>
-                </div>
-                <div className="divide-y divide-[#27334A]/50 max-h-80 overflow-y-auto">
-                  {fullLeaderboard.map((m, idx) => {
-                    const algoName = m.displayAlgorithm || formatAlgorithmName(m.algorithm || m.name);
-                    const isSaved = m.saved !== false;
-                    return (
-                      <div
-                        key={`${algoName}-${idx}`}
-                        className={`px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs transition-colors ${
-                          idx === 0
-                            ? 'bg-purple-600/10 hover:bg-purple-600/15'
-                            : 'hover:bg-[#18223B]/60'
+                  <div className="flex items-center gap-2">
+                    <Badge variant="purple" size="xs">
+                      {rankedModels.length} Saved in DB
+                    </Badge>
+                    <div className="flex items-center gap-1 bg-[#0D1323] p-0.5 rounded-lg border border-[#27334A]">
+                      <button
+                        type="button"
+                        onClick={() => setResultsViewMode('grid')}
+                        className={`p-1 rounded-md transition-colors ${
+                          resultsViewMode === 'grid'
+                            ? 'bg-purple-600 text-white'
+                            : 'text-slate-400 hover:text-white'
                         }`}
+                        title="Grid View"
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span
-                            className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 ${
-                              idx === 0
-                                ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
-                                : 'bg-[#10172A] text-slate-400 border border-[#27334A]'
-                            }`}
-                          >
-                            {idx + 1}
-                          </span>
-                          <span className="font-semibold text-white truncate">{algoName}</span>
-                          {isSaved ? (
-                            <Badge variant="green" size="xs">Saved</Badge>
-                          ) : (
-                            <span className="px-2 py-0.5 rounded-full bg-[#10172A] border border-[#27334A] text-[10px] font-medium text-slate-400">
-                              Evaluated
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-3 shrink-0 font-mono text-[11px]">
-                          <span className="text-slate-400 flex items-center gap-1">
-                            <Clock className="w-3 h-3" />
-                            {m.duration || '—'}
-                          </span>
-                          {isClassification ? (
-                            <div className="flex items-center gap-2">
-                              <span className="text-slate-300">
-                                Acc <strong className="text-purple-300">{m.accuracy ?? '—'}%</strong>
-                              </span>
-                              <span className="text-slate-300 hidden sm:inline">
-                                F1 <strong className="text-blue-300">{m.f1Score ?? '—'}%</strong>
-                              </span>
-                              {(m.roc_auc ?? m.rocAuc) != null && (
-                                <span className="text-slate-300">
-                                  AUC <strong className="text-emerald-400">{m.roc_auc ?? m.rocAuc}%</strong>
-                                </span>
-                              )}
-                            </div>
-                          ) : (
-                            <div className="flex items-center gap-2">
-                              <span className="text-slate-300">
-                                R² <strong className="text-purple-300">{m.r2Score ?? '—'}</strong>
-                              </span>
-                              <span className="text-slate-300">
-                                RMSE <strong className="text-rose-300">{m.rmse ?? '—'}</strong>
-                              </span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
+                        <LayoutGrid className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setResultsViewMode('list')}
+                        className={`p-1 rounded-md transition-colors ${
+                          resultsViewMode === 'list'
+                            ? 'bg-purple-600 text-white'
+                            : 'text-slate-400 hover:text-white'
+                        }`}
+                        title="List View"
+                      >
+                        <List className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
                 </div>
+
+                {resultsViewMode === 'grid' ? (
+                  <div className="p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-96 overflow-y-auto">
+                    {fullLeaderboard.map((m, idx) => {
+                      const algoName = m.displayAlgorithm || formatAlgorithmName(m.algorithm || m.name);
+                      const isSaved = m.saved !== false;
+                      return (
+                        <div
+                          key={`${algoName}-${idx}`}
+                          className={`rounded-xl border p-3.5 flex flex-col justify-between gap-2.5 transition-all ${
+                            idx === 0
+                              ? 'border-purple-500/45 bg-purple-600/10 shadow-sm'
+                              : 'border-[#27334A] bg-[#0D1323]/75 hover:border-purple-500/30'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span
+                                className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 ${
+                                  idx === 0
+                                    ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
+                                    : 'bg-[#10172A] text-slate-400 border border-[#27334A]'
+                                }`}
+                              >
+                                {idx + 1}
+                              </span>
+                              <span className="text-xs font-bold text-white truncate" title={algoName}>
+                                {algoName}
+                              </span>
+                            </div>
+                            {isSaved ? (
+                              <Badge variant="green" size="xs">Saved</Badge>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded-full bg-[#10172A] border border-[#27334A] text-[10px] font-medium text-slate-400 shrink-0">
+                                Evaluated
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#27334A]/60 text-[11px] font-mono">
+                            {isClassification ? (
+                              <>
+                                <div>
+                                  <span className="text-[10px] text-slate-400 block font-sans">Acc</span>
+                                  <strong className="text-purple-300">{m.accuracy ?? '—'}%</strong>
+                                </div>
+                                <div>
+                                  <span className="text-[10px] text-slate-400 block font-sans">F1</span>
+                                  <strong className="text-blue-300">{m.f1Score ?? '—'}%</strong>
+                                </div>
+                                <div>
+                                  <span className="text-[10px] text-slate-400 block font-sans">Time</span>
+                                  <strong className="text-slate-300">{m.duration || '—'}</strong>
+                                </div>
+                              </>
+                            ) : (
+                              <>
+                                <div>
+                                  <span className="text-[10px] text-slate-400 block font-sans">R²</span>
+                                  <strong className="text-purple-300">{m.r2Score ?? '—'}</strong>
+                                </div>
+                                <div>
+                                  <span className="text-[10px] text-slate-400 block font-sans">RMSE</span>
+                                  <strong className="text-rose-300">{m.rmse ?? '—'}</strong>
+                                </div>
+                                <div>
+                                  <span className="text-[10px] text-slate-400 block font-sans">Time</span>
+                                  <strong className="text-slate-300">{m.duration || '—'}</strong>
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="divide-y divide-[#27334A]/50 max-h-80 overflow-y-auto">
+                    {fullLeaderboard.map((m, idx) => {
+                      const algoName = m.displayAlgorithm || formatAlgorithmName(m.algorithm || m.name);
+                      const isSaved = m.saved !== false;
+                      return (
+                        <div
+                          key={`${algoName}-${idx}`}
+                          className={`px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs transition-colors ${
+                            idx === 0
+                              ? 'bg-purple-600/10 hover:bg-purple-600/15'
+                              : 'hover:bg-[#18223B]/60'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 ${
+                                idx === 0
+                                  ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
+                                  : 'bg-[#10172A] text-slate-400 border border-[#27334A]'
+                              }`}
+                            >
+                              {idx + 1}
+                            </span>
+                            <span className="font-semibold text-white truncate">{algoName}</span>
+                            {isSaved ? (
+                              <Badge variant="green" size="xs">Saved</Badge>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded-full bg-[#10172A] border border-[#27334A] text-[10px] font-medium text-slate-400">
+                                Evaluated
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-3 shrink-0 font-mono text-[11px]">
+                            <span className="text-slate-400 flex items-center gap-1">
+                              <Clock className="w-3 h-3" />
+                              {m.duration || '—'}
+                            </span>
+                            {isClassification ? (
+                              <div className="flex items-center gap-2">
+                                <span className="text-slate-300">
+                                  Acc <strong className="text-purple-300">{m.accuracy ?? '—'}%</strong>
+                                </span>
+                                <span className="text-slate-300 hidden sm:inline">
+                                  F1 <strong className="text-blue-300">{m.f1Score ?? '—'}%</strong>
+                                </span>
+                                {(m.roc_auc ?? m.rocAuc) != null && (
+                                  <span className="text-slate-300">
+                                    AUC <strong className="text-emerald-400">{m.roc_auc ?? m.rocAuc}%</strong>
+                                  </span>
+                                )}
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-2">
+                                <span className="text-slate-300">
+                                  R² <strong className="text-purple-300">{m.r2Score ?? '—'}</strong>
+                                </span>
+                                <span className="text-slate-300">
+                                  RMSE <strong className="text-rose-300">{m.rmse ?? '—'}</strong>
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
 

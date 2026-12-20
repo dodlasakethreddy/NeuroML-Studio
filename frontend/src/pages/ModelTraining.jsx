@@ -13,6 +13,9 @@ import {
   Scale,
   AlertTriangle,
   AlertCircle,
+  LayoutGrid,
+  Table as TableIcon,
+  SlidersHorizontal as TuneIcon,
 } from 'lucide-react';
 import { useDataset } from '../context/DatasetContext';
 import AlgorithmCard from '../components/models/AlgorithmCard';
@@ -60,6 +63,7 @@ export const ModelTraining = () => {
   const [selectedAlgorithms, setSelectedAlgorithms] = useState([]);
   const [hyperparameters, setHyperparameters] = useState({});
   const [balanceClasses, setBalanceClasses] = useState(false);
+  const [algoViewMode, setAlgoViewMode] = useState('grid'); // 'grid' | 'table'
   const [activeParamModalAlgo, setActiveParamModalAlgo] = useState(null);
 
   const [isTraining, setIsTraining] = useState(false);
@@ -568,44 +572,130 @@ export const ModelTraining = () => {
                   </div>
                 </div>
 
-                {/* Quick Mode Presets */}
-                <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-xl border border-[#27334A]">
-                  <button
-                    type="button"
-                    onClick={handleSelectAllAlgos}
-                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all ${
-                      isAllSelected
-                        ? 'bg-purple-600 text-white shadow-sm'
-                        : 'text-slate-300 hover:text-white hover:bg-[#18223B]/60'
-                    }`}
-                  >
-                    AutoML All ({currentAvailableAlgos.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleSelectTopThree}
-                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all ${
-                      !isAllSelected && selectedAlgorithms.length === 3
-                        ? 'bg-purple-600 text-white shadow-sm'
-                        : 'text-slate-400 hover:text-white hover:bg-[#18223B]/60'
-                    }`}
-                  >
-                    Top 3 Recommended
-                  </button>
+                {/* Quick Mode Presets + Grid/Table Toggle */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-xl border border-[#27334A]">
+                    <button
+                      type="button"
+                      onClick={handleSelectAllAlgos}
+                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all ${
+                        isAllSelected
+                          ? 'bg-purple-600 text-white shadow-sm'
+                          : 'text-slate-300 hover:text-white hover:bg-[#18223B]/60'
+                      }`}
+                    >
+                      AutoML All ({currentAvailableAlgos.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSelectTopThree}
+                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all ${
+                        !isAllSelected && selectedAlgorithms.length === 3
+                          ? 'bg-purple-600 text-white shadow-sm'
+                          : 'text-slate-400 hover:text-white hover:bg-[#18223B]/60'
+                      }`}
+                    >
+                      Top 3 Recommended
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-xl border border-[#27334A]">
+                    <button
+                      type="button"
+                      onClick={() => setAlgoViewMode('grid')}
+                      className={`p-1.5 rounded-lg transition-colors ${
+                        algoViewMode === 'grid'
+                          ? 'bg-purple-600 text-white shadow-sm'
+                          : 'text-slate-400 hover:text-white'
+                      }`}
+                      title="Grid View"
+                    >
+                      <LayoutGrid className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAlgoViewMode('table')}
+                      className={`p-1.5 rounded-lg transition-colors ${
+                        algoViewMode === 'table'
+                          ? 'bg-purple-600 text-white shadow-sm'
+                          : 'text-slate-400 hover:text-white'
+                      }`}
+                      title="Table View"
+                    >
+                      <TableIcon className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
-                {currentAvailableAlgos.map((algo) => (
-                  <AlgorithmCard
-                    key={algo.id}
-                    algorithm={algo}
-                    isSelected={selectedAlgorithms.some((a) => a.id === algo.id)}
-                    onToggle={() => handleToggleAlgorithm(algo)}
-                    onConfigure={() => setActiveParamModalAlgo(algo)}
-                  />
-                ))}
-              </div>
+              {algoViewMode === 'grid' ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                  {currentAvailableAlgos.map((algo) => (
+                    <AlgorithmCard
+                      key={algo.id}
+                      algorithm={algo}
+                      isSelected={selectedAlgorithms.some((a) => a.id === algo.id)}
+                      onToggle={() => handleToggleAlgorithm(algo)}
+                      onConfigure={() => setActiveParamModalAlgo(algo)}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="overflow-x-auto rounded-xl border border-[#27334A] bg-[#0D1323]/60">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead className="bg-[#10172A] border-b border-[#27334A] text-slate-400 uppercase text-[10px]">
+                      <tr>
+                        <th className="p-3">Select</th>
+                        <th className="p-3">Algorithm</th>
+                        <th className="p-3">Category</th>
+                        <th className="p-3">Speed</th>
+                        <th className="p-3">Accuracy Rating</th>
+                        <th className="p-3 text-right">Tune</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#27334A]/50 text-slate-200">
+                      {currentAvailableAlgos.map((algo) => {
+                        const isSelected = selectedAlgorithms.some((a) => a.id === algo.id);
+                        return (
+                          <tr
+                            key={algo.id}
+                            onClick={() => handleToggleAlgorithm(algo)}
+                            className={`cursor-pointer transition-colors ${
+                              isSelected ? 'bg-purple-600/10' : 'hover:bg-[#18223B]/60'
+                            }`}
+                          >
+                            <td className="p-3">
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={() => {}}
+                                className="w-4 h-4 accent-purple-600 cursor-pointer"
+                              />
+                            </td>
+                            <td className="p-3 font-semibold text-white">{algo.name}</td>
+                            <td className="p-3 text-purple-300 font-medium">{algo.category}</td>
+                            <td className="p-3 text-slate-300">{algo.speed}</td>
+                            <td className="p-3 text-emerald-400 font-semibold">{algo.accuracyRating}</td>
+                            <td className="p-3 text-right">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setActiveParamModalAlgo(algo);
+                                }}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#10172A] hover:bg-purple-600/20 border border-[#27334A] text-purple-300 text-[11px] font-semibold"
+                              >
+                                <TuneIcon className="w-3 h-3" />
+                                <span>Tune</span>
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
 
