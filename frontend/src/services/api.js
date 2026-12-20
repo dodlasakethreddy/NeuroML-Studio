@@ -67,12 +67,12 @@ api.interceptors.response.use(
   }
 );
 
-export const checkBackendHealth = async () => {
+export const checkBackendHealth = async (timeoutMs = 45000) => {
   try {
-    const res = await axios.get(`${API_BASE_URL}/health`, { timeout: 4000 });
+    const res = await axios.get(`${API_BASE_URL}/health`, { timeout: timeoutMs });
     return { online: true, data: res.data };
   } catch (err) {
-    return { online: false, message: 'Backend unreachable. Please verify server is running on port 8000.' };
+    return { online: false, message: 'Backend unreachable or waking up from sleep.' };
   }
 };
 

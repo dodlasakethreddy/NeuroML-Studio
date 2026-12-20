@@ -109,7 +109,7 @@ app.include_router(comparison_router, prefix=settings.API_V1_STR)
 app.include_router(saved_models_router, prefix=settings.API_V1_STR)
 app.include_router(predictions_router, prefix=settings.API_V1_STR)
 
-@app.get("/health", tags=["Health"])
+@app.api_route("/health", methods=["GET", "HEAD"], tags=["Health"])
 def health_check():
     return {
         "status": "healthy",

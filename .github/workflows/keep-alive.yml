@@ -1,9 +1,10 @@
-name: Keep Render Backend Awake
+name: Warm Render Backend (Manual)
 
+# Note: 24/7 cron is intentionally disabled to preserve Render's 750 free hrs/month
+# and GitHub Actions' 2,000 free min/month on private repositories.
+# Trigger manually via Actions -> Run workflow before a demo, or use an active-hours
+# external cron (e.g., cron-job.org) while the frontend visible-tab heartbeat keeps sessions warm.
 on:
-  schedule:
-    # Ping every 10 minutes to prevent Render free-tier 15-minute idle spin-down
-    - cron: '*/10 * * * *'
   workflow_dispatch:
 
 jobs:

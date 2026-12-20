@@ -82,7 +82,30 @@ export const AuthProvider = ({ children }) => {
       setIsInitializing(false);
     };
     window.addEventListener('neuroml:unauthorized', handleUnauthorized);
-    return () => window.removeEventListener('neuroml:unauthorized', handleUnauthorized);
+
+    // Keep Render warm only while user actively views the app (zero idle/closed-tab quota burn)
+    const HEARTBEAT_MS = 10 * 60 * 1000;
+    let lastPingAt = Date.now();
+    const heartbeatId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        lastPingAt = Date.now();
+        checkBackendHealth(45000).catch(() => {});
+      }
+    }, HEARTBEAT_MS);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastPingAt >= HEARTBEAT_MS) {
+        lastPingAt = Date.now();
+        checkBackendHealth(45000).catch(() => {});
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      window.removeEventListener('neuroml:unauthorized', handleUnauthorized);
+      window.clearInterval(heartbeatId);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
   }, []);
 
   const login = async (credentialsOrEmail, password) => {
