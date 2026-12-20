@@ -9,7 +9,7 @@ const getInitialTheme = () => {
     const saved = localStorage.getItem(THEME_STORAGE_KEY);
     if (saved === 'light' || saved === 'dark') return saved;
   } catch {}
-  return 'dark';
+  return 'light';
 };
 
 export const ThemeProvider = ({ children }) => {
