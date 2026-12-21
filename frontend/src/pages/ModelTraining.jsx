@@ -145,6 +145,46 @@ export const ModelTraining = () => {
     [idLikeColumns, selectedFeatures]
   );
 
+  const targetHealthWarning = useMemo(() => {
+    if (!selectedDataset?.columnsList || !targetColumn) return null;
+    const targetMeta = selectedDataset.columnsList.find((c) => c.name === targetColumn);
+    if (!targetMeta) return null;
+    const totalRows = selectedDataset.rows || 0;
+    const uniqueCount = Number(targetMeta.unique || 0);
+    const colType = String(targetMeta.type || '').toLowerCase();
+    const isNumeric = colType.includes('num') || colType.includes('int') || colType.includes('float');
+    const inferred = inferProblemType(targetMeta, totalRows);
+
+    if (problemType === 'Classification' && uniqueCount === 1) {
+      return {
+        title: 'Single-Class Target Detected',
+        message: `"${targetColumn}" only has 1 unique value. Classification needs at least 2 distinct classes.`,
+        actionLabel: null,
+        targetType: null,
+      };
+    }
+
+    if (problemType === 'Classification' && isNumeric && inferred === 'Regression') {
+      return {
+        title: 'Continuous Target Detected',
+        message: `"${targetColumn}" has ${uniqueCount} unique numeric values${totalRows ? ` across ${totalRows.toLocaleString()} rows` : ''}, which looks like a Regression target.`,
+        actionLabel: 'Switch to Regression',
+        targetType: 'Regression',
+      };
+    }
+
+    if (problemType === 'Regression' && !isNumeric) {
+      return {
+        title: 'Categorical Target Detected',
+        message: `"${targetColumn}" contains non-numeric labels (${uniqueCount || 'multiple'} unique values), which requires Classification.`,
+        actionLabel: 'Switch to Classification',
+        targetType: 'Classification',
+      };
+    }
+
+    return null;
+  }, [selectedDataset, targetColumn, problemType]);
+
   const handleTargetChange = (newTarget) => {
     setTargetColumn(newTarget);
     if (selectedDataset?.columnsList) {
@@ -461,6 +501,30 @@ export const ModelTraining = () => {
                   </select>
                 </div>
               </div>
+
+              {targetHealthWarning && (
+                <div className="mt-3 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                  <div className="flex items-start gap-2.5">
+                    <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                    <div>
+                      <div className="font-bold text-amber-300">{targetHealthWarning.title}</div>
+                      <p className="text-slate-300 mt-0.5">{targetHealthWarning.message}</p>
+                    </div>
+                  </div>
+                  {targetHealthWarning.actionLabel && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        applyProblemType(targetHealthWarning.targetType, false);
+                        setTrainingError(null);
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-colors shrink-0"
+                    >
+                      {targetHealthWarning.actionLabel}
+                    </button>
+                  )}
+                </div>
+              )}
 
               {problemType === 'Classification' && (
                 <div className="mt-4 p-3.5 rounded-xl bg-[#0D1323] border border-[#2E3F66] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
