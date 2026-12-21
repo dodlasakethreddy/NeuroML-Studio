@@ -11,6 +11,7 @@ import {
   Filter,
   Trophy,
   Loader2,
+  AlertTriangle,
 } from 'lucide-react';
 import { useDataset } from '../context/DatasetContext';
 import modelService from '../services/modelService';
@@ -35,6 +36,7 @@ export const ModelComparison = () => {
   const [runLeaderboard, setRunLeaderboard] = useState([]);
   const [isLoadingLeaderboard, setIsLoadingLeaderboard] = useState(false);
   const [chartScope, setChartScope] = useState('auto'); // 'auto' | 'run' | 'saved'
+  const [dedupeAlgos, setDedupeAlgos] = useState(false);
   const [decisionThreshold, setDecisionThreshold] = useState(0.5);
 
   const availableDatasets = useMemo(() => {
@@ -124,8 +126,25 @@ export const ModelComparison = () => {
       r2Score: entry.r2Score ?? entry.r2_score ?? 0,
       mae: entry.mae ?? 0,
       rmse: entry.rmse ?? 0,
+      duration: entry.duration || '—',
     }));
   }, [runLeaderboard]);
+
+  const displayedLeaderboardModels = useMemo(() => {
+    if (!dedupeAlgos) return sortedModels;
+    const seen = new Set();
+    return sortedModels.filter((m) => {
+      const key = `${m.algorithm}|${m.datasetName}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [sortedModels, dedupeAlgos]);
+
+  const showImbalanceHint = useMemo(() => {
+    if (activeType !== 'Classification' || !bestModel) return false;
+    return Number(bestModel.accuracy || 0) >= 90 && bestModel.rocAuc != null && Number(bestModel.rocAuc) < 75;
+  }, [activeType, bestModel]);
 
   const hasMultiRunLeaderboard = leaderboardChartModels.length > 1;
   const effectiveChartScope =
@@ -334,7 +353,28 @@ export const ModelComparison = () => {
               </div>
             </div>
 
-            <PerformanceChart models={chartModels} problemType={activeType} height={280} />
+            <PerformanceChart models={chartModels} problemType={activeType} height={295} />
+
+            {showImbalanceHint && (
+              <div className="mt-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <p className="text-slate-300 leading-relaxed">
+                    <strong className="text-amber-300">Imbalanced Dataset Detected:</strong>{' '}
+                    High accuracy ({bestModel.accuracy}%) vs. lower ROC-AUC ({bestModel.rocAuc}%) makes weighted bars look identical. Switch to{' '}
+                    <strong>ROC-AUC</strong> or <strong>Zoom Scale</strong> above, enable <strong>Balance Imbalanced Classes</strong> when training, or lower the <strong>Decision Threshold</strong> below.
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  size="xs"
+                  onClick={() => navigate('/model-training')}
+                  className="shrink-0 border-amber-500/45 text-amber-300 hover:bg-amber-500/15"
+                >
+                  Retrain Balanced
+                </Button>
+              </div>
+            )}
           </div>
 
           {/* Metrics Leaderboard */}
@@ -346,9 +386,25 @@ export const ModelComparison = () => {
                   Click any row to inspect its confusion matrix, residuals, and feature importance below.
                 </p>
               </div>
-              <Badge variant="blue" size="xs">
-                Click row to inspect
-              </Badge>
+              <div className="flex items-center gap-2">
+                {sortedModels.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setDedupeAlgos((prev) => !prev)}
+                    className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-colors ${
+                      dedupeAlgos
+                        ? 'bg-purple-600 border-purple-400/50 text-white'
+                        : 'bg-[#10172A] border-[#334670] text-slate-300 hover:border-purple-500/50'
+                    }`}
+                    title="Hide older duplicate runs of the same algorithm & dataset"
+                  >
+                    {dedupeAlgos ? 'Best per Algorithm' : 'All Saved Runs'}
+                  </button>
+                )}
+                <Badge variant="blue" size="xs">
+                  Click row to inspect
+                </Badge>
+              </div>
             </div>
 
             <div className="overflow-x-auto">
@@ -379,7 +435,7 @@ export const ModelComparison = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#283758] text-slate-200">
-                  {sortedModels.map((m, idx) => {
+                  {displayedLeaderboardModels.map((m, idx) => {
                     const isSelected = currentInspectedModel?.id === m.id;
                     return (
                       <tr
