@@ -585,6 +585,7 @@ html.light .bg-blue-600 *,
 html.light .from-purple-600:not([class*="from-purple-600/"]),
 html.light .from-purple-600:not([class*="from-purple-600/"]) *,
 html.light .hero-dark-banner .text-white,
+html.light .hero-dark-banner .text-slate-100,
 html.light .hero-dark-banner .text-slate-200,
 html.light .hero-dark-banner .text-slate-300 {
   color: #FFFFFF !important;
@@ -604,8 +605,16 @@ html.light .hero-dark-banner .border-\[\#1F2A44\],
 html.light .hero-dark-banner .border-\[\#2E3F66\] {
   border-color: #2E3F66 !important;
 }
-html.light .hero-dark-banner .border-\[\#374A75\] {
-  border-color: #374A75 !important;
+html.light .hero-dark-banner .border-\[\#374A75\],
+html.light .hero-dark-banner .border-\[\#374B75\],
+html.light .hero-dark-banner .border-\[\#3B507E\] {
+  border-color: #3B507E !important;
+}
+html.light .hero-dark-banner .hover\:border-purple-400\/80:hover {
+  border-color: rgba(192, 132, 252, 0.8) !important;
+}
+html.light .hero-dark-banner .hover\:bg-\[\#16213A\]\/95:hover {
+  background-color: rgba(22, 33, 58, 0.95) !important;
 }
 html.light .hero-dark-banner .text-purple-400,
 html.light .hero-dark-banner .text-purple-300,
@@ -627,6 +636,7 @@ html.light .hero-dark-banner .border-purple-400\/30,
 html.light .hero-dark-banner .border-purple-400\/25 {
   border-color: rgba(167, 139, 250, 0.35) !important;
 }
+html.light .hero-dark-banner .bg-\[\#0D1323\]\/80,
 html.light .hero-dark-banner .bg-\[\#0D1323\]\/85 {
   background-color: rgba(13, 19, 35, 0.85) !important;
 }

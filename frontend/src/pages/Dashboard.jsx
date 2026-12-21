@@ -12,7 +12,6 @@ import {
   Award,
   BarChart3,
   Clock,
-  Play,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useDataset } from '../context/DatasetContext';
@@ -140,6 +139,7 @@ export const Dashboard = () => {
       return {
         label: 'Upload your first CSV dataset to unlock EDA, AutoML, and predictions.',
         cta: 'Upload Dataset',
+        icon: Upload,
         action: () => navigate('/upload-dataset'),
       };
     }
@@ -147,6 +147,7 @@ export const Dashboard = () => {
       return {
         label: `Dataset "${selectedDataset?.name || datasets[0]?.name}" is ready — run 1-Click AutoML to benchmark algorithms.`,
         cta: 'Run AutoML Training',
+        icon: Cpu,
         action: () => navigate('/model-training'),
       };
     }
@@ -154,6 +155,7 @@ export const Dashboard = () => {
       return {
         label: `${championModel.name} is leading — test live predictions or inspect feature drivers.`,
         cta: 'Predict with Best Model',
+        icon: Zap,
         action: () => {
           setSelectedModelId(championModel.id);
           navigate('/predictions');
@@ -163,9 +165,12 @@ export const Dashboard = () => {
     return {
       label: `Active workspace with ${datasets.length} datasets, ${models.length} trained models, and ${predictions.length} predictions.`,
       cta: 'Train New Pipeline',
+      icon: Cpu,
       action: () => navigate('/model-training'),
     };
   }, [datasets, models, predictions, selectedDataset, championModel, navigate, setSelectedModelId]);
+
+  const NextActionIcon = nextRecommendation.icon;
 
   // Dynamic 4th StatCard (Accuracy if any classification models exist, else R2 Score)
   const bestScoreTitle =
@@ -214,19 +219,26 @@ export const Dashboard = () => {
             <button
               type="button"
               onClick={() => navigate('/upload-dataset')}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-full border border-purple-400/50 hover:border-purple-300 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white font-semibold text-xs transition-all shadow-lg shadow-purple-600/30 active:scale-[0.98]"
+              className="group relative overflow-hidden inline-flex items-center gap-2.5 h-11 pl-2.5 pr-4 rounded-xl border border-purple-300/45 hover:border-purple-200/70 bg-gradient-to-r from-purple-600 via-violet-600 to-blue-600 hover:from-purple-500 hover:via-violet-500 hover:to-blue-500 text-white font-semibold text-xs tracking-wide transition-all duration-200 shadow-[0_10px_28px_-8px_rgba(124,58,237,0.65),inset_0_1px_0_rgba(255,255,255,0.28)] hover:shadow-[0_14px_34px_-8px_rgba(124,58,237,0.8),inset_0_1px_0_rgba(255,255,255,0.35)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-purple-400/60 focus:ring-offset-2 focus:ring-offset-[#090E1A]"
             >
-              <Play className="w-3.5 h-3.5 fill-current" />
-              <span>Start New Project</span>
+              <span className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+              <span className="relative z-10 w-6 h-6 rounded-lg bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                <Sparkles className="w-3.5 h-3.5 text-white" />
+              </span>
+              <span className="relative z-10">Start New Project</span>
+              <ArrowRight className="relative z-10 w-3.5 h-3.5 text-white/85 transition-transform duration-200 group-hover:translate-x-0.5" />
             </button>
 
             <button
               type="button"
               onClick={nextRecommendation.action}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0D1323]/85 hover:bg-[#18223B] text-slate-200 border border-[#374B75] hover:border-purple-400/70 font-semibold text-xs transition-all backdrop-blur-sm"
+              className="group inline-flex items-center gap-2.5 h-11 pl-2.5 pr-4 rounded-xl bg-[#0D1323]/80 hover:bg-[#16213A]/95 text-slate-100 border border-[#3B507E] hover:border-purple-400/80 font-semibold text-xs tracking-wide transition-all duration-200 backdrop-blur-md shadow-[0_8px_24px_-10px_rgba(2,6,23,0.7),inset_0_1px_0_rgba(255,255,255,0.08)] hover:shadow-[0_12px_28px_-10px_rgba(139,92,246,0.45),inset_0_1px_0_rgba(255,255,255,0.14)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-purple-400/50 focus:ring-offset-2 focus:ring-offset-[#090E1A]"
             >
-              <Play className="w-3.5 h-3.5 text-purple-400" />
+              <span className="w-6 h-6 rounded-lg bg-purple-500/15 border border-purple-400/35 flex items-center justify-center shrink-0 group-hover:bg-purple-500/25 group-hover:border-purple-300/55 transition-colors">
+                <NextActionIcon className="w-3.5 h-3.5 text-purple-300" />
+              </span>
               <span>{nextRecommendation.cta}</span>
+              <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-purple-300 transition-all duration-200 group-hover:translate-x-0.5" />
             </button>
           </div>
         </div>
