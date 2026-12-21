@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Navbar from './Navbar';
 import CommandPalette from './CommandPalette';
 import ToastContainer from '../common/Toast';
+import ErrorBoundary from '../common/ErrorBoundary';
 
 export const MainLayout = () => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const location = useLocation();
 
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-[#090E1A] text-[#F8FAFC] flex flex-col font-sans">
@@ -24,7 +26,9 @@ export const MainLayout = () => {
 
         {/* Dynamic Page Content */}
         <main className="flex-1 min-w-0 p-3.5 sm:p-5 lg:p-8 max-w-7xl w-full mx-auto animate-in fade-in duration-200">
-          <Outlet />
+          <ErrorBoundary resetKey={location.pathname}>
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
 

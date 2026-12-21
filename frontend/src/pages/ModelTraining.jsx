@@ -63,6 +63,9 @@ export const ModelTraining = () => {
   const [selectedAlgorithms, setSelectedAlgorithms] = useState([]);
   const [hyperparameters, setHyperparameters] = useState({});
   const [balanceClasses, setBalanceClasses] = useState(false);
+  const [enableCv, setEnableCv] = useState(false);
+  const [cvFolds, setCvFolds] = useState(5);
+  const [autoTune, setAutoTune] = useState(false);
   const [algoViewMode, setAlgoViewMode] = useState('grid'); // 'grid' | 'table'
   const [activeParamModalAlgo, setActiveParamModalAlgo] = useState(null);
 
@@ -239,6 +242,7 @@ export const ModelTraining = () => {
       `[INIT] Training pipeline started for dataset: ${selectedDataset.name}`,
       `[TASK] Mode: ${isAllAlgosRun ? 'AutoML Full Benchmark (Save Best #1)' : 'Custom Pipeline'} | ${problemType} | Target: ${targetColumn}`,
       `[PREPROC] Impute=${activeMissingValues}, Dedup=${activeRemoveDuplicates}, Encode=${activeEncoding}, Scale=${activeScaling}, Split=${activeTrainPct}/${100 - activeTrainPct}${problemType === 'Classification' && balanceClasses ? ' | Class Balancing=ON' : ''}`,
+      `[VALIDATION] K-Fold CV=${enableCv ? `${cvFolds}-fold ON` : 'OFF'} | Auto-Tune (RandomizedSearchCV)=${autoTune ? 'ON' : 'OFF'}`,
       `[FEATURES] ${selectedFeatures.length} input columns selected`,
       `[QUEUE] Dispatching ${algosToRun.length} algorithms to worker${effectiveSaveTopK ? ` (evaluating all, persisting best #${effectiveSaveTopK})` : ''}...`,
     ]);
@@ -258,6 +262,9 @@ export const ModelTraining = () => {
           encoding: activeEncoding,
           scaling: activeScaling,
           balanceClasses: problemType === 'Classification' ? balanceClasses : false,
+          enableCv,
+          cvFolds,
+          autoTune,
           saveTopK: effectiveSaveTopK,
         },
         (progressEvent) => {
@@ -493,6 +500,96 @@ export const ModelTraining = () => {
                   </button>
                 </div>
               )}
+
+              {/* K-Fold Cross-Validation & Hyperparameter Auto-Tuning */}
+              <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="p-3.5 rounded-xl bg-[#0D1323] border border-[#2E3F66] flex flex-col justify-between gap-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-white">K-Fold Cross-Validation</span>
+                        <Badge variant="blue" size="xs">Mean ± Std</Badge>
+                      </div>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        Evaluates stability across folds on the training split ({problemType === 'Classification' ? 'Stratified F1' : 'R²'}).
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setEnableCv((prev) => !prev)}
+                      aria-pressed={enableCv}
+                      className={`w-11 h-6 rounded-full border transition-colors relative p-0.5 shrink-0 ${
+                        enableCv
+                          ? 'bg-purple-600 border-purple-400/60'
+                          : 'bg-slate-600/40 border-[#374B75]'
+                      }`}
+                    >
+                      <div
+                        className={`w-[18px] h-[18px] rounded-full bg-white shadow-sm transition-transform ${
+                          enableCv ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#263554] text-[11px]">
+                    <span className="text-slate-400 font-medium">Folds:</span>
+                    <div className="flex items-center gap-1 bg-[#10172A] p-0.5 rounded-lg border border-[#334670]">
+                      {[3, 5, 10].map((k) => (
+                        <button
+                          key={k}
+                          type="button"
+                          disabled={!enableCv && !autoTune}
+                          onClick={() => setCvFolds(k)}
+                          className={`px-2 py-0.5 rounded-md font-mono text-[11px] font-semibold transition-colors disabled:opacity-45 ${
+                            cvFolds === k
+                              ? 'bg-purple-600 text-white'
+                              : 'text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          {k}-fold
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-[#0D1323] border border-[#2E3F66] flex flex-col justify-between gap-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-white">Auto-Tune Hyperparameters</span>
+                        <Badge variant="green" size="xs">RandomizedSearch</Badge>
+                      </div>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        Searches up to 6 parameter combinations per algorithm via cross-validation before final fit.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setAutoTune((prev) => !prev)}
+                      aria-pressed={autoTune}
+                      className={`w-11 h-6 rounded-full border transition-colors relative p-0.5 shrink-0 ${
+                        autoTune
+                          ? 'bg-purple-600 border-purple-400/60'
+                          : 'bg-slate-600/40 border-[#374B75]'
+                      }`}
+                    >
+                      <div
+                        className={`w-[18px] h-[18px] rounded-full bg-white shadow-sm transition-transform ${
+                          autoTune ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  <div className="pt-2 border-t border-[#263554] text-[10px] text-slate-400">
+                    {autoTune
+                      ? 'Active: may add a few seconds per model on larger datasets.'
+                      : 'Optional: uses your selected defaults or manual Tune settings.'}
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* Step 2: Feature Selection */}
@@ -766,6 +863,18 @@ export const ModelTraining = () => {
                     </span>
                   </div>
                 )}
+                <div className="flex items-center justify-between py-1.5 border-b border-[#263554]">
+                  <span className="text-slate-400">Cross-Validation</span>
+                  <span className={`font-semibold ${enableCv ? 'text-blue-400' : 'text-slate-400'}`}>
+                    {enableCv ? `${cvFolds}-Fold Stratified` : 'Single Holdout'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-1.5 border-b border-[#263554]">
+                  <span className="text-slate-400">Auto-Tuning</span>
+                  <span className={`font-semibold ${autoTune ? 'text-purple-400' : 'text-slate-400'}`}>
+                    {autoTune ? 'RandomizedSearchCV' : 'Manual / Defaults'}
+                  </span>
+                </div>
                 <div className="flex items-center justify-between py-1.5">
                   <span className="text-slate-400">Explainability</span>
                   <span className="text-emerald-400 font-semibold">Feature Importance + ROC</span>

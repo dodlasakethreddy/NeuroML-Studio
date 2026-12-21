@@ -191,6 +191,14 @@ export const TrainingProgress = ({
                               ROC-AUC: <strong className="text-blue-300">{winner.rocAuc}%</strong>
                             </span>
                           )}
+                          {winner.cv && (
+                            <span>
+                              CV ({winner.cv.folds}-fold):{' '}
+                              <strong className="text-cyan-300">
+                                {winner.cv.mean}% ± {winner.cv.std}%
+                              </strong>
+                            </span>
+                          )}
                         </>
                       ) : (
                         <>
@@ -200,7 +208,18 @@ export const TrainingProgress = ({
                           <span>
                             RMSE: <strong className="text-rose-300">{winner.rmse}</strong>
                           </span>
+                          {winner.cv && (
+                            <span>
+                              CV R² ({winner.cv.folds}-fold):{' '}
+                              <strong className="text-cyan-300">
+                                {winner.cv.mean} ± {winner.cv.std}
+                              </strong>
+                            </span>
+                          )}
                         </>
+                      )}
+                      {winner.tuning && (
+                        <Badge variant="green" size="xs">Tuned</Badge>
                       )}
                     </div>
                   </div>
@@ -266,6 +285,9 @@ export const TrainingProgress = ({
                               Evaluated
                             </span>
                           )}
+                          {m.tuned && (
+                            <Badge variant="purple" size="xs">Tuned</Badge>
+                          )}
                         </div>
                         <div className="flex items-center gap-3 shrink-0 font-mono text-[11px]">
                           <span className="text-slate-400 flex items-center gap-1">
@@ -285,6 +307,11 @@ export const TrainingProgress = ({
                                   AUC <strong className="text-emerald-400">{m.roc_auc ?? m.rocAuc}%</strong>
                                 </span>
                               )}
+                              {m.cv_mean != null && (
+                                <span className="text-slate-300 hidden md:inline">
+                                  CV <strong className="text-cyan-300">{m.cv_mean}±{m.cv_std}%</strong>
+                                </span>
+                              )}
                             </div>
                           ) : (
                             <div className="flex items-center gap-2">
@@ -294,6 +321,11 @@ export const TrainingProgress = ({
                               <span className="text-slate-300">
                                 RMSE <strong className="text-rose-300">{m.rmse ?? '—'}</strong>
                               </span>
+                              {m.cv_mean != null && (
+                                <span className="text-slate-300 hidden md:inline">
+                                  CV <strong className="text-cyan-300">{m.cv_mean}±{m.cv_std}</strong>
+                                </span>
+                              )}
                             </div>
                           )}
                         </div>

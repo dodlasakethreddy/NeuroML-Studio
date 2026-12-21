@@ -132,6 +132,16 @@ export const datasetService = {
     return await api.get(`/datasets/${datasetId}/distribution?column=${encodeURIComponent(column)}`);
   },
 
+  // Get sampled (x, y) scatter points from full dataset
+  getDatasetScatter: async (datasetId, xCol, yCol, sampleSize = 500) => {
+    const params = new URLSearchParams({
+      x_col: xCol,
+      y_col: yCol,
+      sample_size: String(sampleSize),
+    });
+    return await api.get(`/datasets/${datasetId}/scatter?${params.toString()}`);
+  },
+
   // Get single column statistics
   getColumnStatistics: async (datasetId, column) => {
     return await api.get(`/datasets/${datasetId}/column-statistics?column=${encodeURIComponent(column)}`);

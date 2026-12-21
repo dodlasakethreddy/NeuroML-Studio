@@ -386,6 +386,54 @@ class DatasetService:
         }
 
     @staticmethod
+    def get_scatter(
+        dataset_id: str,
+        x_col: str,
+        y_col: str,
+        user: User,
+        db: Session,
+        sample_size: int = 500,
+    ) -> Dict[str, Any]:
+        dataset = DatasetService.get_dataset(dataset_id, user, db)
+        df = DatasetService.load_dataframe(dataset, copy=False)
+
+        if x_col not in df.columns:
+            raise HTTPException(status_code=400, detail=f"Column '{x_col}' does not exist in dataset.")
+        if y_col not in df.columns:
+            raise HTTPException(status_code=400, detail=f"Column '{y_col}' does not exist in dataset.")
+
+        pair_df = pd.DataFrame({
+            "x": pd.to_numeric(df[x_col], errors="coerce"),
+            "y": pd.to_numeric(df[y_col], errors="coerce"),
+        })
+        pair_df = pair_df.replace([np.inf, -np.inf], np.nan).dropna()
+        total_valid = int(len(pair_df))
+
+        bounded_sample = max(10, min(int(sample_size), 2000))
+        if total_valid > bounded_sample:
+            sampled_df = pair_df.sample(n=bounded_sample, random_state=42)
+        else:
+            sampled_df = pair_df
+
+        points = [
+            {
+                "x": round(float(row.x), 6),
+                "y": round(float(row.y), 6),
+                "id": int(idx),
+            }
+            for idx, row in sampled_df.iterrows()
+        ]
+
+        return {
+            "dataset_id": dataset.id,
+            "x_column": x_col,
+            "y_column": y_col,
+            "total_valid_points": total_valid,
+            "sampled_points": len(points),
+            "points": points,
+        }
+
+    @staticmethod
     def get_column_statistics(dataset_id: str, column: str, user: User, db: Session) -> Dict[str, Any]:
         dataset = DatasetService.get_dataset(dataset_id, user, db)
         df = DatasetService.load_dataframe(dataset, copy=False)

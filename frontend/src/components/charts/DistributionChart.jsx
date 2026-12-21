@@ -18,6 +18,7 @@ import { BarChart3, Loader2 } from 'lucide-react';
 import datasetService from '../../services/datasetService';
 
 const distCache = new Map();
+const scatterCache = new Map();
 
 export const DistributionChart = ({
   datasetId = null,
@@ -29,6 +30,9 @@ export const DistributionChart = ({
   const [secondaryCol, setSecondaryCol] = useState(columns[1]?.name || columns[0]?.name || '');
   const [backendDist, setBackendDist] = useState(null);
   const [isLoadingDist, setIsLoadingDist] = useState(false);
+  const [backendScatter, setBackendScatter] = useState(null);
+  const [scatterMeta, setScatterMeta] = useState(null);
+  const [isLoadingScatter, setIsLoadingScatter] = useState(false);
 
   // Sync selected columns when dataset changes
   useEffect(() => {
@@ -73,6 +77,45 @@ export const DistributionChart = ({
     };
   }, [datasetId, selectedColumn, chartMode]);
 
+  // Fetch full-dataset sampled scatter points when in scatter mode
+  useEffect(() => {
+    if (!datasetId || !selectedColumn || !secondaryCol || chartMode !== 'scatter') return;
+    const cacheKey = `${datasetId}|${selectedColumn}|${secondaryCol}|500`;
+    const cached = scatterCache.get(cacheKey);
+    if (cached) {
+      setBackendScatter(cached.points);
+      setScatterMeta({ total: cached.total_valid_points, sampled: cached.sampled_points });
+      setIsLoadingScatter(false);
+      return;
+    }
+    let cancelled = false;
+    setIsLoadingScatter(true);
+    datasetService
+      .getDatasetScatter(datasetId, selectedColumn, secondaryCol, 500)
+      .then((res) => {
+        if (!cancelled && Array.isArray(res?.points)) {
+          scatterCache.set(cacheKey, res);
+          setBackendScatter(res.points);
+          setScatterMeta({
+            total: res.total_valid_points ?? res.points.length,
+            sampled: res.sampled_points ?? res.points.length,
+          });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setBackendScatter(null);
+          setScatterMeta(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingScatter(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [datasetId, selectedColumn, secondaryCol, chartMode]);
+
   const COLORS = ['#8B5CF6', '#3B82F6', '#10B981', '#F59E0B', '#EC4899', '#06B6D4', '#84CC16'];
 
   // Histogram / Frequency Data (prefer full-dataset backend distribution, fall back to preview rows)
@@ -96,8 +139,11 @@ export const DistributionChart = ({
       }));
   }, [backendDist, previewRows, selectedColumn]);
 
-  // Scatter plot data from sample rows
+  // Scatter plot data (prefer full-dataset backend sample, fall back to preview rows)
   const scatterData = useMemo(() => {
+    if (Array.isArray(backendScatter) && backendScatter.length > 0) {
+      return backendScatter;
+    }
     if (!previewRows || previewRows.length === 0) return [];
     return previewRows
       .map((r, i) => ({
@@ -106,7 +152,7 @@ export const DistributionChart = ({
         id: i,
       }))
       .filter((pt) => !Number.isNaN(pt.x) && !Number.isNaN(pt.y));
-  }, [previewRows, selectedColumn, secondaryCol]);
+  }, [backendScatter, previewRows, selectedColumn, secondaryCol]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -145,8 +191,14 @@ export const DistributionChart = ({
             </div>
           )}
 
-          {isLoadingDist && (
+          {(isLoadingDist || isLoadingScatter) && (
             <Loader2 className="w-3.5 h-3.5 text-purple-400 animate-spin" />
+          )}
+
+          {chartMode === 'scatter' && scatterMeta && !isLoadingScatter && (
+            <span className="px-2 py-0.5 rounded-full bg-[#0D1323] border border-[#334670] text-[10px] font-mono text-slate-300">
+              {scatterMeta.sampled.toLocaleString()} of {scatterMeta.total.toLocaleString()} pts
+            </span>
           )}
         </div>
 

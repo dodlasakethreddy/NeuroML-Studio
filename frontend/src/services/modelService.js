@@ -40,6 +40,9 @@ export const normalizeModel = (m) => {
     rmse: metrics.rmse ?? m.rmse,
     confusionMatrix: metrics.confusion_matrix ?? m.confusion_matrix,
     rocCurve: metrics.roc_curve ?? m.roc_curve ?? [],
+    thresholdCurve: metrics.threshold_curve ?? m.threshold_curve ?? [],
+    cv: metrics.cv ?? m.cv ?? null,
+    tuning: metrics.tuning ?? m.tuning ?? null,
     featureImportance: metrics.feature_importance ?? m.feature_importance ?? [],
     hyperparameters: metrics.hyperparameters ?? m.hyperparameters ?? {},
     createdDate: m.created_at || m.createdDate || new Date().toISOString(),
@@ -92,6 +95,9 @@ export const modelService = {
     const encoding = config.encoding || 'one_hot';
     const scaling = config.scaling || 'standard';
     const balanceClasses = Boolean(config.balanceClasses ?? config.balance_classes ?? false);
+    const enableCv = Boolean(config.enableCv ?? config.enable_cv ?? false);
+    const cvFolds = Number(config.cvFolds ?? config.cv_folds ?? 5);
+    const autoTune = Boolean(config.autoTune ?? config.auto_tune ?? false);
     const saveTopK = config.saveTopK ?? config.save_top_k ?? null;
 
     if (onProgress) {
@@ -112,6 +118,9 @@ export const modelService = {
       encoding,
       scaling,
       balance_classes: balanceClasses,
+      enable_cv: enableCv,
+      cv_folds: cvFolds,
+      auto_tune: autoTune,
       save_top_k: saveTopK,
     });
 

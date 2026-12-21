@@ -226,6 +226,12 @@ def test_eda_preprocessing_automl_and_inference_flow(isolated_env):
     assert dist_res.status_code == 200
     assert len(dist_res.json()["distribution"]) > 0
 
+    scatter_res = client.get(f"/api/datasets/{ds_id}/scatter?x_col=Amount&y_col=Hour&sample_size=50", headers=headers)
+    assert scatter_res.status_code == 200
+    assert scatter_res.json()["total_valid_points"] == 80
+    assert scatter_res.json()["sampled_points"] == 50
+    assert len(scatter_res.json()["points"]) == 50
+
     # 4. Non-mutating preprocessing dry-fit
     prep_res = client.post(
         f"/api/preprocessing/{ds_id}",
@@ -258,6 +264,9 @@ def test_eda_preprocessing_automl_and_inference_flow(isolated_env):
             "encoding": "one_hot",
             "scaling": "standard",
             "balance_classes": True,
+            "enable_cv": True,
+            "cv_folds": 3,
+            "auto_tune": True,
             "save_top_k": 1,
         },
     )
@@ -275,6 +284,10 @@ def test_eda_preprocessing_automl_and_inference_flow(isolated_env):
     model_id = champion["id"]
     assert "roc_curve" in champion["metrics"]
     assert len(champion["metrics"]["roc_curve"]) >= 2
+    assert "threshold_curve" in champion["metrics"]
+    assert len(champion["metrics"]["threshold_curve"]) == 19
+    assert champion["metrics"]["cv"]["folds"] == 3
+    assert champion["metrics"]["tuning"]["method"] == "RandomizedSearchCV"
     assert len(champion["metrics"].get("feature_importance", [])) > 0
 
     # 6. Model list & .joblib download

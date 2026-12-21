@@ -69,6 +69,19 @@ class DistributionResponse(BaseModel):
     column_type: str
     distribution: List[DistributionDataPoint]
 
+class ScatterPoint(BaseModel):
+    x: float
+    y: float
+    id: int
+
+class ScatterResponse(BaseModel):
+    dataset_id: str
+    x_column: str
+    y_column: str
+    total_valid_points: int
+    sampled_points: int
+    points: List[ScatterPoint]
+
 class ColumnStatisticsResponse(BaseModel):
     dataset_id: str
     column: str

@@ -16,6 +16,9 @@ class TrainingRequest(BaseModel):
     encoding: str = Field(default="one_hot", description="one_hot or label")
     scaling: str = Field(default="standard", description="standard, minmax, robust, or none")
     balance_classes: bool = Field(default=False, description="Apply class balancing for imbalanced classification")
+    enable_cv: bool = Field(default=False, description="Run K-Fold cross-validation on training split")
+    cv_folds: int = Field(default=5, ge=2, le=10, description="Number of folds for K-Fold cross-validation")
+    auto_tune: bool = Field(default=False, description="Run RandomizedSearchCV hyperparameter tuning")
     save_top_k: Optional[int] = Field(default=None, ge=1, le=20, description="If set, evaluate all algorithms and persist only the top-K models")
 
 class TrainingJobResponse(BaseModel):

@@ -26,13 +26,15 @@ def evaluate_classification(y_true, y_pred, y_prob=None, labels: List[Any] = Non
 
     roc_auc: Optional[float] = None
     roc_curve_points: List[Dict[str, float]] = []
+    threshold_curve: List[Dict[str, Any]] = []
     if y_prob is not None:
         try:
             probs = np.asarray(y_prob)
             distinct_classes = np.unique(y_true)
             if len(distinct_classes) == 2 and probs.ndim == 2 and probs.shape[1] >= 2:
-                roc_auc = round(float(roc_auc_score(y_true, probs[:, 1])) * 100, 2)
-                fpr, tpr, _ = roc_curve(y_true, probs[:, 1])
+                pos_probs = probs[:, 1]
+                roc_auc = round(float(roc_auc_score(y_true, pos_probs)) * 100, 2)
+                fpr, tpr, _ = roc_curve(y_true, pos_probs)
                 if len(fpr) > 30:
                     indices = np.linspace(0, len(fpr) - 1, 30, dtype=int)
                 else:
@@ -41,6 +43,32 @@ def evaluate_classification(y_true, y_pred, y_prob=None, labels: List[Any] = Non
                     {"fpr": round(float(fpr[i]), 4), "tpr": round(float(tpr[i]), 4)}
                     for i in indices
                 ]
+
+                y_bin = np.asarray(y_true, dtype=int)
+                total_bin = len(y_bin)
+                if total_bin > 0:
+                    for t_int in range(5, 100, 5):
+                        t = round(t_int / 100.0, 2)
+                        preds_t = (pos_probs >= t).astype(int)
+                        tp = int(np.sum((y_bin == 1) & (preds_t == 1)))
+                        tn = int(np.sum((y_bin == 0) & (preds_t == 0)))
+                        fp = int(np.sum((y_bin == 0) & (preds_t == 1)))
+                        fn = int(np.sum((y_bin == 1) & (preds_t == 0)))
+                        t_acc = (tp + tn) / total_bin
+                        t_prec = tp / (tp + fp) if (tp + fp) > 0 else 0.0
+                        t_rec = tp / (tp + fn) if (tp + fn) > 0 else 0.0
+                        t_f1 = (2 * t_prec * t_rec) / (t_prec + t_rec) if (t_prec + t_rec) > 0 else 0.0
+                        threshold_curve.append({
+                            "threshold": t,
+                            "accuracy": round(t_acc * 100, 2),
+                            "precision": round(t_prec * 100, 2),
+                            "recall": round(t_rec * 100, 2),
+                            "f1Score": round(t_f1 * 100, 2),
+                            "tn": tn,
+                            "fp": fp,
+                            "fn": fn,
+                            "tp": tp,
+                        })
             elif len(distinct_classes) > 2 and probs.ndim == 2 and probs.shape[1] >= len(distinct_classes):
                 roc_auc = round(
                     float(roc_auc_score(y_true, probs, multi_class="ovr", average="weighted")) * 100,
@@ -49,6 +77,7 @@ def evaluate_classification(y_true, y_pred, y_prob=None, labels: List[Any] = Non
         except Exception:
             roc_auc = None
             roc_curve_points = []
+            threshold_curve = []
 
     # Confusion matrix
     if labels is None:
@@ -69,6 +98,7 @@ def evaluate_classification(y_true, y_pred, y_prob=None, labels: List[Any] = Non
         "f1Score": round(f1 * 100, 2),
         "roc_auc": roc_auc,
         "roc_curve": roc_curve_points,
+        "threshold_curve": threshold_curve,
         "raw_accuracy": acc,
         "raw_precision": precision,
         "raw_recall": recall,

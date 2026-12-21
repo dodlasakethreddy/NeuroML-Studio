@@ -12,6 +12,7 @@ from app.schemas.dataset import (
     DatasetStatisticsResponse,
     CorrelationResponse,
     DistributionResponse,
+    ScatterResponse,
     ColumnStatisticsResponse,
 )
 
@@ -132,6 +133,25 @@ def get_dataset_distribution(
 ):
     dist = DatasetService.get_distribution(dataset_id, column, current_user, db)
     return DistributionResponse(**dist)
+
+@router.get("/{dataset_id}/scatter", response_model=ScatterResponse)
+def get_dataset_scatter(
+    dataset_id: str,
+    x_col: str = Query(...),
+    y_col: str = Query(...),
+    sample_size: int = Query(500, ge=10, le=2000),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    scatter = DatasetService.get_scatter(
+        dataset_id=dataset_id,
+        x_col=x_col,
+        y_col=y_col,
+        user=current_user,
+        db=db,
+        sample_size=sample_size,
+    )
+    return ScatterResponse(**scatter)
 
 @router.get("/{dataset_id}/column-statistics", response_model=ColumnStatisticsResponse)
 def get_column_statistics(

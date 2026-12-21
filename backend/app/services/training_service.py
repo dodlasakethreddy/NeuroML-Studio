@@ -10,7 +10,7 @@ import numpy as np
 import joblib
 from fastapi import HTTPException
 from sqlalchemy.orm import Session, joinedload
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import train_test_split, StratifiedKFold, KFold, cross_val_score, RandomizedSearchCV
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import LabelEncoder
 
@@ -30,6 +30,74 @@ from app.ml.evaluation import (
 logger = logging.getLogger(__name__)
 
 class TrainingService:
+
+    @staticmethod
+    def _sanitize_param_value(val: Any) -> Any:
+        if isinstance(val, (np.integer,)):
+            return int(val)
+        if isinstance(val, (np.floating,)):
+            return float(val)
+        if isinstance(val, (np.bool_,)):
+            return bool(val)
+        return val
+
+    @staticmethod
+    def _get_tuning_space(is_classification: bool, algo_key: str) -> Dict[str, List[Any]]:
+        if is_classification:
+            if "logistic" in algo_key:
+                return {"C": [0.05, 0.25, 1.0, 3.0, 10.0], "solver": ["lbfgs", "liblinear"]}
+            if "knn" in algo_key or "neighbor" in algo_key:
+                return {"n_neighbors": [3, 5, 7, 11], "weights": ["uniform", "distance"]}
+            if "decision" in algo_key:
+                return {"max_depth": [3, 5, 8, 12, None], "min_samples_split": [2, 5, 10]}
+            if "random_forest" in algo_key or "random forest" in algo_key:
+                return {"n_estimators": [60, 100, 150], "max_depth": [5, 10, 16, None], "min_samples_split": [2, 5, 8]}
+            if algo_key in ("svc", "svm", "support vector machine", "support_vector_machine"):
+                return {"C": [0.5, 1.0, 3.0, 8.0], "kernel": ["rbf", "linear"]}
+            if "naive" in algo_key or "gaussian_nb" in algo_key:
+                return {"var_smoothing": [1e-10, 1e-9, 1e-8, 1e-7]}
+            if "gradient" in algo_key:
+                return {"n_estimators": [60, 100, 150], "learning_rate": [0.03, 0.08, 0.15], "max_depth": [2, 3, 4]}
+            if "xgboost" in algo_key:
+                return {"n_estimators": [60, 100, 150], "learning_rate": [0.03, 0.08, 0.15], "max_depth": [3, 5, 7], "subsample": [0.7, 0.85, 1.0]}
+            return {}
+        if "ridge" in algo_key:
+            return {"alpha": [0.05, 0.2, 1.0, 5.0, 20.0]}
+        if "lasso" in algo_key:
+            return {"alpha": [0.01, 0.05, 0.1, 0.5, 1.0]}
+        if "decision" in algo_key or "dt_regressor" in algo_key:
+            return {"max_depth": [3, 5, 8, 12, None], "min_samples_split": [2, 5, 10]}
+        if "random_forest" in algo_key or "random forest" in algo_key or "rf_regressor" in algo_key:
+            return {"n_estimators": [60, 100, 150], "max_depth": [5, 10, 16, None], "min_samples_split": [2, 5, 8]}
+        if "svr" in algo_key or "support_vector" in algo_key or "support vector" in algo_key:
+            return {"C": [0.5, 1.0, 3.0, 8.0], "epsilon": [0.05, 0.1, 0.2]}
+        if "gradient" in algo_key or "gb_regressor" in algo_key:
+            return {"n_estimators": [60, 100, 150], "learning_rate": [0.03, 0.08, 0.15], "max_depth": [2, 3, 4]}
+        if "xgboost" in algo_key:
+            return {"n_estimators": [60, 100, 150], "learning_rate": [0.03, 0.08, 0.15], "max_depth": [3, 5, 7], "subsample": [0.7, 0.85, 1.0]}
+        return {}
+
+    @staticmethod
+    def _build_cv_splitter(
+        is_classification: bool,
+        y_arr: np.ndarray,
+        requested_folds: int,
+        random_state: int,
+    ) -> tuple[Optional[Any], int]:
+        n_samples = len(y_arr)
+        if n_samples < 4:
+            return None, 0
+        if is_classification:
+            _, counts = np.unique(y_arr, return_counts=True)
+            max_feasible = int(np.min(counts)) if len(counts) > 0 else 0
+            eff_folds = min(int(requested_folds), max_feasible, n_samples)
+            if eff_folds < 2:
+                return None, 0
+            return StratifiedKFold(n_splits=eff_folds, shuffle=True, random_state=random_state), eff_folds
+        eff_folds = min(int(requested_folds), n_samples)
+        if eff_folds < 2:
+            return None, 0
+        return KFold(n_splits=eff_folds, shuffle=True, random_state=random_state), eff_folds
 
     @staticmethod
     def _rank_key(metrics: Dict[str, Any], is_classification: bool) -> tuple:
@@ -320,6 +388,9 @@ class TrainingService:
             encoding_method = getattr(req, "encoding", "one_hot") or "one_hot"
             scaling_method = getattr(req, "scaling", "standard") or "standard"
             balance_classes = bool(getattr(req, "balance_classes", False)) and is_classification
+            enable_cv = bool(getattr(req, "enable_cv", False))
+            cv_folds = int(getattr(req, "cv_folds", 5) or 5)
+            auto_tune = bool(getattr(req, "auto_tune", False))
 
             xgb_scale_pos_weight = 1.0
             if balance_classes and label_encoder is not None and len(label_encoder.classes_) == 2:
@@ -383,15 +454,94 @@ class TrainingService:
                     hyperparameters=algo_params
                 )
 
-                # 10. Train estimator directly on pre-transformed features
+                # 10. Optional Auto-Tuning (RandomizedSearchCV) & Fit on pre-transformed features
                 is_svm_algo = algo_key in (
                     "svc", "svm", "support vector machine", "support_vector_machine",
                     "svr", "support_vector_regressor", "support vector regressor",
                 )
-                if is_svm_algo and len(X_train_proc) > 3500:
-                    estimator.fit(X_train_svm, y_train_svm)
-                else:
-                    estimator.fit(X_train_proc, y_train_fit)
+                fit_X = X_train_svm if (is_svm_algo and len(X_train_proc) > 3500) else X_train_proc
+                fit_y = y_train_svm if (is_svm_algo and len(X_train_proc) > 3500) else y_train_fit
+
+                scoring_name = "f1_weighted" if is_classification else "r2"
+                tuning_info: Optional[Dict[str, Any]] = None
+                cv_info: Optional[Dict[str, Any]] = None
+
+                if auto_tune:
+                    param_space = TrainingService._get_tuning_space(is_classification, algo_key)
+                    if param_space:
+                        total_combos = 1
+                        for vals in param_space.values():
+                            total_combos *= len(vals)
+                        tune_fold_cap = min(cv_folds, 3) if (len(fit_X) > 4000 or is_svm_algo or "gradient" in algo_key or "xgboost" in algo_key) else cv_folds
+                        tune_splitter, eff_tune_folds = TrainingService._build_cv_splitter(
+                            is_classification, np.asarray(fit_y), tune_fold_cap, req.random_state
+                        )
+                        if tune_splitter is not None and total_combos > 1:
+                            n_iter = min(6, total_combos)
+                            try:
+                                search = RandomizedSearchCV(
+                                    estimator=estimator,
+                                    param_distributions=param_space,
+                                    n_iter=n_iter,
+                                    cv=tune_splitter,
+                                    scoring=scoring_name,
+                                    random_state=req.random_state,
+                                    n_jobs=1,
+                                    refit=True,
+                                    error_score="raise",
+                                )
+                                search.fit(fit_X, fit_y)
+                                estimator = search.best_estimator_
+                                clean_best = {
+                                    k: TrainingService._sanitize_param_value(v)
+                                    for k, v in (search.best_params_ or {}).items()
+                                }
+                                algo_params.update(clean_best)
+                                best_score = float(search.best_score_)
+                                tuning_info = {
+                                    "method": "RandomizedSearchCV",
+                                    "n_iter": n_iter,
+                                    "cv_folds": eff_tune_folds,
+                                    "scoring": scoring_name,
+                                    "best_cv_score": round(best_score * 100, 2) if is_classification else round(best_score, 4),
+                                    "best_params": clean_best,
+                                }
+                            except Exception as tune_exc:
+                                logger.warning(f"Auto-tuning skipped for {algo_identifier}: {tune_exc}")
+
+                if tuning_info is None:
+                    estimator.fit(fit_X, fit_y)
+
+                if enable_cv:
+                    cv_splitter, eff_cv_folds = TrainingService._build_cv_splitter(
+                        is_classification, np.asarray(fit_y), cv_folds, req.random_state
+                    )
+                    if cv_splitter is not None:
+                        try:
+                            cv_est = create_model(
+                                problem_type=req.problem_type,
+                                algorithm_name=algo_identifier,
+                                hyperparameters=algo_params,
+                            )
+                            raw_scores = cross_val_score(
+                                cv_est,
+                                fit_X,
+                                fit_y,
+                                cv=cv_splitter,
+                                scoring=scoring_name,
+                                n_jobs=1,
+                            )
+                            scale = 100.0 if is_classification else 1.0
+                            digits = 2 if is_classification else 4
+                            cv_info = {
+                                "folds": eff_cv_folds,
+                                "scoring": scoring_name,
+                                "mean": round(float(np.mean(raw_scores)) * scale, digits),
+                                "std": round(float(np.std(raw_scores)) * scale, digits),
+                                "scores": [round(float(s) * scale, digits) for s in raw_scores],
+                            }
+                        except Exception as cv_exc:
+                            logger.warning(f"Cross-validation skipped for {algo_identifier}: {cv_exc}")
 
                 # Assemble fitted Pipeline for unified inference & artifact serialization
                 full_pipeline = Pipeline(steps=[
@@ -436,6 +586,10 @@ class TrainingService:
                     )
                 metrics["hyperparameters"] = algo_params
                 metrics["training_duration"] = duration_str
+                if cv_info is not None:
+                    metrics["cv"] = cv_info
+                if tuning_info is not None:
+                    metrics["tuning"] = tuning_info
                 metrics["preprocessing"] = {
                     "missing_values": missing_strategy,
                     "remove_duplicates": bool(getattr(req, "remove_duplicates", False)),
@@ -443,6 +597,9 @@ class TrainingService:
                     "scaling": scaling_method,
                     "test_size": req.test_size,
                     "balance_classes": balance_classes,
+                    "enable_cv": enable_cv,
+                    "cv_folds": cv_folds if enable_cv else None,
+                    "auto_tune": auto_tune,
                 }
 
                 rank_key = TrainingService._rank_key(metrics, is_classification)
@@ -459,6 +616,11 @@ class TrainingService:
                     "r2Score": metrics.get("r2Score"),
                     "mae": metrics.get("mae"),
                     "rmse": metrics.get("rmse"),
+                    "cv_mean": cv_info["mean"] if cv_info else None,
+                    "cv_std": cv_info["std"] if cv_info else None,
+                    "cv_folds": cv_info["folds"] if cv_info else None,
+                    "cv_scoring": cv_info["scoring"] if cv_info else None,
+                    "tuned": tuning_info is not None,
                     "saved": False,
                     "model_id": None,
                 }

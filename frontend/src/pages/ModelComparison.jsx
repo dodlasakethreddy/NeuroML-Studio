@@ -35,6 +35,7 @@ export const ModelComparison = () => {
   const [runLeaderboard, setRunLeaderboard] = useState([]);
   const [isLoadingLeaderboard, setIsLoadingLeaderboard] = useState(false);
   const [chartScope, setChartScope] = useState('auto'); // 'auto' | 'run' | 'saved'
+  const [decisionThreshold, setDecisionThreshold] = useState(0.5);
 
   const availableDatasets = useMemo(() => {
     const names = new Set(
@@ -54,6 +55,28 @@ export const ModelComparison = () => {
   const bestModel = sortedModels[0] || null;
   const currentInspectedModel =
     sortedModels.find((m) => m.id === selectedModelForInspection?.id) || bestModel;
+
+  useEffect(() => {
+    setDecisionThreshold(0.5);
+  }, [currentInspectedModel?.id]);
+
+  const thresholdPoints = Array.isArray(currentInspectedModel?.thresholdCurve)
+    ? currentInspectedModel.thresholdCurve
+    : [];
+  const activeThresholdPoint = useMemo(() => {
+    if (thresholdPoints.length === 0) return null;
+    return thresholdPoints.reduce((best, curr) =>
+      Math.abs(curr.threshold - decisionThreshold) < Math.abs(best.threshold - decisionThreshold)
+        ? curr
+        : best
+    , thresholdPoints[0]);
+  }, [thresholdPoints, decisionThreshold]);
+  const defaultThresholdPoint = useMemo(() => {
+    if (thresholdPoints.length === 0) return null;
+    return thresholdPoints.reduce((best, curr) =>
+      Math.abs(curr.threshold - 0.5) < Math.abs(best.threshold - 0.5) ? curr : best
+    , thresholdPoints[0]);
+  }, [thresholdPoints]);
 
   useEffect(() => {
     const jobId = currentInspectedModel?.trainingJobId;
@@ -545,10 +568,129 @@ export const ModelComparison = () => {
                 </div>
 
                 {activeType === 'Classification' ? (
-                  <ConfusionMatrix
-                    data={currentInspectedModel.confusionMatrix?.matrix}
-                    labels={currentInspectedModel.confusionMatrix?.labels}
-                  />
+                  <div className="flex flex-col gap-4">
+                    <ConfusionMatrix
+                      data={
+                        activeThresholdPoint
+                          ? [
+                              [activeThresholdPoint.tn, activeThresholdPoint.fp],
+                              [activeThresholdPoint.fn, activeThresholdPoint.tp],
+                            ]
+                          : currentInspectedModel.confusionMatrix?.matrix
+                      }
+                      labels={currentInspectedModel.confusionMatrix?.labels}
+                    />
+
+                    {/* Interactive Decision Threshold Tuner (exact holdout curve) */}
+                    {thresholdPoints.length >= 2 ? (
+                      <div className="rounded-xl border border-[#2E3F66] bg-[#0D1323] p-4 flex flex-col gap-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <span className="text-xs font-bold text-white">
+                              Decision Threshold Tuner
+                            </span>
+                            <p className="text-[10px] text-slate-400 mt-0.5">
+                              Trade off false alarms (FP) vs. missed positives (FN) on the real holdout split.
+                            </p>
+                          </div>
+                          <span className="px-2.5 py-1 rounded-lg bg-purple-500/15 border border-purple-500/45 font-mono text-xs font-bold text-purple-300">
+                            Threshold: {Number(activeThresholdPoint?.threshold ?? decisionThreshold).toFixed(2)}
+                          </span>
+                        </div>
+
+                        <div className="flex flex-col gap-1.5">
+                          <input
+                            type="range"
+                            min="0.05"
+                            max="0.95"
+                            step="0.05"
+                            value={decisionThreshold}
+                            onChange={(e) => setDecisionThreshold(Number(e.target.value))}
+                            aria-label="Decision threshold"
+                            className="w-full accent-purple-600 cursor-pointer"
+                          />
+                          <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10px]">
+                            <button
+                              type="button"
+                              onClick={() => setDecisionThreshold(0.25)}
+                              className={`px-2 py-0.5 rounded-md border font-semibold transition-colors ${
+                                Math.abs(decisionThreshold - 0.25) < 0.01
+                                  ? 'bg-purple-600 border-purple-400/50 text-white'
+                                  : 'bg-[#10172A] border-[#334670] text-slate-300 hover:border-purple-500/50'
+                              }`}
+                            >
+                              High Recall (0.25)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDecisionThreshold(0.5)}
+                              className={`px-2 py-0.5 rounded-md border font-semibold transition-colors ${
+                                Math.abs(decisionThreshold - 0.5) < 0.01
+                                  ? 'bg-purple-600 border-purple-400/50 text-white'
+                                  : 'bg-[#10172A] border-[#334670] text-slate-300 hover:border-purple-500/50'
+                              }`}
+                            >
+                              Balanced (0.50)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDecisionThreshold(0.75)}
+                              className={`px-2 py-0.5 rounded-md border font-semibold transition-colors ${
+                                Math.abs(decisionThreshold - 0.75) < 0.01
+                                  ? 'bg-purple-600 border-purple-400/50 text-white'
+                                  : 'bg-[#10172A] border-[#334670] text-slate-300 hover:border-purple-500/50'
+                              }`}
+                            >
+                              High Precision (0.75)
+                            </button>
+                          </div>
+                        </div>
+
+                        {activeThresholdPoint && (
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-center text-[11px]">
+                            <div className="rounded-lg bg-[#10172A] border border-[#2E3F66] p-2">
+                              <span className="text-[10px] text-slate-400 block">Pos. Precision</span>
+                              <strong className="font-mono text-blue-300">
+                                {activeThresholdPoint.precision}%
+                              </strong>
+                            </div>
+                            <div className="rounded-lg bg-[#10172A] border border-[#2E3F66] p-2">
+                              <span className="text-[10px] text-slate-400 block">Pos. Recall</span>
+                              <strong className="font-mono text-emerald-400">
+                                {activeThresholdPoint.recall}%
+                              </strong>
+                            </div>
+                            <div className="rounded-lg bg-[#10172A] border border-[#2E3F66] p-2">
+                              <span className="text-[10px] text-slate-400 block">Pos. F1</span>
+                              <strong className="font-mono text-amber-300">
+                                {activeThresholdPoint.f1Score}%
+                              </strong>
+                            </div>
+                            <div className="rounded-lg bg-[#10172A] border border-[#2E3F66] p-2">
+                              <span className="text-[10px] text-slate-400 block">FP / FN</span>
+                              <strong className="font-mono text-rose-300">
+                                {activeThresholdPoint.fp} / {activeThresholdPoint.fn}
+                              </strong>
+                            </div>
+                          </div>
+                        )}
+
+                        {defaultThresholdPoint && activeThresholdPoint && Math.abs(activeThresholdPoint.threshold - 0.5) >= 0.05 && (
+                          <p className="text-[10px] text-slate-400 font-mono">
+                            vs 0.50 default: Recall {(activeThresholdPoint.recall - defaultThresholdPoint.recall >= 0 ? '+' : '')}
+                            {(activeThresholdPoint.recall - defaultThresholdPoint.recall).toFixed(1)}% · Precision {(activeThresholdPoint.precision - defaultThresholdPoint.precision >= 0 ? '+' : '')}
+                            {(activeThresholdPoint.precision - defaultThresholdPoint.precision).toFixed(1)}% · FN {activeThresholdPoint.fn - defaultThresholdPoint.fn >= 0 ? `+${activeThresholdPoint.fn - defaultThresholdPoint.fn}` : activeThresholdPoint.fn - defaultThresholdPoint.fn}
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      (currentInspectedModel.confusionMatrix?.labels?.length || 0) === 2 && (
+                        <div className="rounded-xl border border-dashed border-[#374B75] bg-[#0D1323]/60 px-3.5 py-2.5 text-[11px] text-slate-400">
+                          Retrain this binary model once to unlock the interactive Decision Threshold Slider computed from exact holdout probabilities.
+                        </div>
+                      )
+                    )}
+                  </div>
                 ) : (
                   <div className="flex flex-col gap-3">
                     <div className="grid grid-cols-3 gap-2.5">
