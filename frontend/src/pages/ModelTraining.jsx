@@ -13,6 +13,8 @@ import {
   Scale,
   AlertTriangle,
   AlertCircle,
+  Lightbulb,
+  ArrowRight,
   LayoutGrid,
   Table as TableIcon,
   SlidersHorizontal as TuneIcon,
@@ -45,7 +47,89 @@ const detectIdLikeColumns = (columnsList = [], totalRows = 0, targetColumn = '')
     .map((c) => c.name);
 };
 
-export const ModelTraining = () => {
+export const getTrainingErrorDetails = (rawMessage, problemType) => {
+  const msg = String(rawMessage || 'Training failed. Please check your configuration and retry.');
+  const lower = msg.toLowerCase();
+
+  // 1. Stratified split / CV class count too low (e.g., "The least populated classes in y have only 1 member... Classes with too few members are: [4.0]")
+  if (lower.includes('least populated class') || lower.includes('too few members') || lower.includes('cannot be less than 2')) {
+    const match = msg.match(/classes with too few members are:\s*\[([^\]]+)\]/i);
+    const rareClasses = match ? match[1] : null;
+    return {
+      title: 'Class Sample Count Too Low for Classification',
+      summary: rareClasses
+        ? `Your target column contains class value(s) (${rareClasses}) with only 1 row. Classification needs at least 2 rows per class to split data into training and testing sets.`
+        : 'One or more classes in your target column have too few rows to split cleanly between training and testing sets.',
+      solutions: [
+        'Switch Task Type to Regression if your target column represents continuous numbers (e.g., scores, ratings, prices).',
+        'Verify your Target Column — make sure an ID or unique numeric column is not selected by mistake.',
+        'If this is truly Classification, remove or merge rare 1-row classes in your CSV, or reduce/disable Cross-Validation folds.',
+      ],
+      quickAction: problemType === 'Classification'
+        ? { label: 'Switch to Regression', targetType: 'Regression' }
+        : null,
+      raw: msg,
+    };
+  }
+
+  // 2. Single distinct class in target
+  if (lower.includes('at least 2 distinct classes')) {
+    return {
+      title: 'Target Column Has Only One Class',
+      summary: 'Classification requires at least 2 distinct target categories, but only 1 unique value remained after preprocessing.',
+      solutions: [
+        'Choose a target column that has at least 2 different labels.',
+        'Check Preprocessing — "Drop Rows" on missing values may have removed all rows of the minority class. Try Median/Mode imputation instead.',
+      ],
+      quickAction: null,
+      raw: msg,
+    };
+  }
+
+  // 3. Non-numeric target in Regression
+  if (lower.includes('could not convert string to float') || lower.includes('numeric target') || lower.includes('must be numeric')) {
+    return {
+      title: 'Non-Numeric Target Selected for Regression',
+      summary: 'Regression predicts continuous numbers, but the selected target column contains text or categorical labels.',
+      solutions: [
+        'Switch Task Type to Classification if you want to predict categories or text labels.',
+        'Clean any non-numeric text values from your target column before running Regression.',
+      ],
+      quickAction: problemType === 'Regression'
+        ? { label: 'Switch to Classification', targetType: 'Classification' }
+        : null,
+      raw: msg,
+    };
+  }
+
+  // 4. Empty dataset after preprocessing / missing values
+  if (lower.includes('0 sample') || lower.includes('empty') || lower.includes('no valid rows')) {
+    return {
+      title: 'No Rows Left After Preprocessing',
+      summary: 'Removing missing values or duplicates left too few rows to train and evaluate a model.',
+      solutions: [
+        'Open Preprocessing and change Missing Values from "Drop Rows" to "Median / Mode" imputation.',
+        'Verify your CSV has enough complete rows for the selected feature columns.',
+      ],
+      quickAction: null,
+      raw: msg,
+    };
+  }
+
+  // 5. Generic fallback
+  return {
+    title: 'Training Failed',
+    summary: msg,
+    solutions: [
+      'Confirm that the Task Type (Classification vs. Regression) matches your selected Target Column.',
+      'Check Preprocessing settings (missing value strategy and feature encoding) and try again.',
+    ],
+    quickAction: null,
+    raw: null,
+  };
+};
+
+const ModelTraining = () => {
   const navigate = useNavigate();
   const {
     datasets,
@@ -356,25 +440,73 @@ export const ModelTraining = () => {
         </div>
       </div>
 
-      {/* Error Alert Banner if last run failed */}
-      {trainingError && !isTraining && !trainingComplete && (
-        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/35 flex items-start justify-between gap-3 text-xs">
-          <div className="flex items-start gap-2.5">
-            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-            <div>
-              <div className="font-bold text-rose-300">Training Failed</div>
-              <p className="text-slate-300 mt-0.5">{trainingError}</p>
+      {/* Error & Solution Banner if last run failed */}
+      {trainingError && !isTraining && !trainingComplete && (() => {
+        const errInfo = getTrainingErrorDetails(trainingError, problemType);
+        return (
+          <div className="p-5 rounded-2xl bg-rose-500/10 border border-rose-500/35 shadow-sm space-y-3.5 text-xs">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center shrink-0 mt-0.5">
+                  <AlertCircle className="w-4 h-4 text-rose-400" />
+                </div>
+                <div>
+                  <div className="text-sm font-bold text-rose-300">{errInfo.title}</div>
+                  <p className="text-slate-300 mt-1 leading-relaxed">{errInfo.summary}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTrainingError(null)}
+                className="text-slate-400 hover:text-white text-xs font-semibold shrink-0 px-2 py-1 rounded-lg hover:bg-white/5 transition-colors"
+              >
+                Dismiss
+              </button>
             </div>
+
+            <div className="rounded-xl bg-slate-900/60 border border-slate-700/60 p-3.5 space-y-2">
+              <div className="flex items-center gap-1.5 font-semibold text-emerald-400">
+                <Lightbulb className="w-3.5 h-3.5" />
+                <span>Recommended Solutions</span>
+              </div>
+              <ul className="space-y-1.5 text-slate-300 pl-1">
+                {errInfo.solutions.map((sol, idx) => (
+                  <li key={idx} className="flex items-start gap-2 leading-relaxed">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                    <span>{sol}</span>
+                  </li>
+                ))}
+              </ul>
+              {errInfo.quickAction && (
+                <div className="pt-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      applyProblemType(errInfo.quickAction.targetType);
+                      setTrainingError(null);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-semibold text-xs transition-colors shadow-sm"
+                  >
+                    <span>{errInfo.quickAction.label}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {errInfo.raw && (
+              <details className="text-[11px] text-slate-400">
+                <summary className="cursor-pointer hover:text-slate-200 font-medium">
+                  Technical error details
+                </summary>
+                <pre className="mt-1.5 p-2.5 rounded-lg bg-slate-950/60 border border-slate-800 overflow-x-auto whitespace-pre-wrap font-mono text-[11px] text-rose-300/90">
+                  {errInfo.raw}
+                </pre>
+              </details>
+            )}
           </div>
-          <button
-            type="button"
-            onClick={() => setTrainingError(null)}
-            className="text-slate-400 hover:text-white text-xs font-semibold shrink-0"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Training In Progress / Completion View */}
       {isTraining || trainingComplete ? (
