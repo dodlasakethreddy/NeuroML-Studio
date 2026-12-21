@@ -12,6 +12,14 @@ const api = axios.create({
   },
 });
 
+const emitColdStart = (waking) => {
+  try {
+    window.dispatchEvent(new CustomEvent('neuroml:cold-start', { detail: { waking } }));
+  } catch (e) {}
+};
+
+let inFlightRequests = 0;
+
 // Request interceptor: Attach JWT Bearer token if present in localStorage
 api.interceptors.request.use(
   (config) => {
@@ -23,22 +31,57 @@ api.interceptors.request.use(
     } catch (e) {
       // localStorage may fail in restricted iframes
     }
+    inFlightRequests += 1;
+    config._slowTimer = setTimeout(() => {
+      emitColdStart(true);
+    }, 3500);
     return config;
   },
   (error) => Promise.reject(error)
 );
 
+const clearSlowTimer = (config) => {
+  if (config?._slowTimer) {
+    clearTimeout(config._slowTimer);
+    config._slowTimer = null;
+  }
+  inFlightRequests = Math.max(0, inFlightRequests - 1);
+  if (inFlightRequests === 0) {
+    emitColdStart(false);
+  }
+};
+
 // Response interceptor
 api.interceptors.response.use(
-  (response) => response.data,
-  (error) => {
+  (response) => {
+    clearSlowTimer(response.config);
+    return response.data;
+  },
+  async (error) => {
+    const config = error.config;
+    clearSlowTimer(config);
+
+    // Auto-retry once after 3s if Render is waking up from cold start (502/503/504 or Network Error)
+    const status = error.response?.status;
+    const isColdStartTransient =
+      !error.response || status === 502 || status === 503 || status === 504;
+    const method = (config?.method || 'get').toLowerCase();
+    const isSafeToRetry = method === 'get' || (config?.url || '').includes('/auth/');
+
+    if (config && !config._retried && isColdStartTransient && isSafeToRetry) {
+      config._retried = true;
+      emitColdStart(true);
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      return api.request(config);
+    }
+
     // If 401 Unauthorized on an authenticated request, clear stored token and notify AuthContext
-    if (error.response?.status === 401) {
+    if (status === 401) {
       try {
         localStorage.removeItem('neuroml_token');
         localStorage.removeItem('neuroml_user');
       } catch (e) {}
-      const reqUrl = error.config?.url || '';
+      const reqUrl = config?.url || '';
       if (!reqUrl.includes('/auth/login') && !reqUrl.includes('/auth/register')) {
         window.dispatchEvent(new Event('neuroml:unauthorized'));
       }
@@ -60,7 +103,7 @@ api.interceptors.response.use(
 
     const customError = {
       message,
-      status: error.response?.status,
+      status,
       data: error.response?.data,
     };
     return Promise.reject(customError);

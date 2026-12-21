@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import List, Dict, Any, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 class ColumnMeta(BaseModel):
     name: str
@@ -18,8 +18,7 @@ class DatasetResponse(BaseModel):
     uploaded_at: datetime
     file_size_formatted: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class DatasetPreviewResponse(BaseModel):
     dataset_id: str

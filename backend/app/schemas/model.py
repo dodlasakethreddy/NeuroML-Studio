@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import List, Dict, Any, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 class TrainedModelResponse(BaseModel):
     id: str
@@ -17,8 +17,7 @@ class TrainedModelResponse(BaseModel):
     duration: Optional[str] = None
     is_best: Optional[bool] = False
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class ModelComparisonItem(BaseModel):
     id: str
