@@ -825,13 +825,14 @@ class TrainingService:
             .order_by(TrainedModel.created_at.desc())
             .all()
         )
+        from app.services.model_service import ModelService
         history = []
         for m in models:
             history.append({
                 "id": m.id,
                 "modelName": m.model_name,
                 "algorithm": m.algorithm,
-                "datasetName": m.dataset.dataset_name if m.dataset else "Dataset",
+                "datasetName": ModelService.resolve_dataset_name(m),
                 "problemType": m.problem_type,
                 "target": m.target_column,
                 "trainingDate": m.created_at.strftime("%b %d, %Y - %H:%M"),

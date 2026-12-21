@@ -20,7 +20,8 @@ def get_all_models(
     models = ModelService.get_user_models(current_user, db)
     best_by_group = {}
     for m in models:
-        group_key = (m.dataset_id, (m.problem_type or "").lower())
+        resolved_ds = ModelService.resolve_dataset_name(m)
+        group_key = (m.dataset_id or f"deleted:{resolved_ds}", (m.problem_type or "").lower())
         is_cls = group_key[1] == "classification"
         score = TrainingService._rank_key(m.metrics or {}, is_cls)
         if group_key not in best_by_group or score > best_by_group[group_key][1]:
@@ -35,7 +36,7 @@ def get_all_models(
             problem_type=m.problem_type,
             target_column=m.target_column,
             dataset_id=m.dataset_id,
-            dataset_name=m.dataset.dataset_name if m.dataset else "Dataset",
+            dataset_name=ModelService.resolve_dataset_name(m),
             training_job_id=m.training_job_id,
             feature_columns=m.feature_columns,
             metrics=m.metrics,
@@ -60,7 +61,7 @@ def get_model_by_id(
         problem_type=m.problem_type,
         target_column=m.target_column,
         dataset_id=m.dataset_id,
-        dataset_name=m.dataset.dataset_name if m.dataset else "Dataset",
+        dataset_name=ModelService.resolve_dataset_name(m),
         training_job_id=m.training_job_id,
         feature_columns=m.feature_columns,
         metrics=m.metrics,

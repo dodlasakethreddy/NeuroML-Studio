@@ -266,7 +266,7 @@ export const DatasetProvider = ({ children }) => {
         writeWorkspaceCache(user?.id, { preprocessingConfigs: next });
         return next;
       });
-      // Refresh models because deleting a dataset cascades to its associated models
+      // Refresh models so preserved models update their dataset metadata (e.g., Removed)
       modelService
         .getAllModels()
         .then((list) => {
@@ -275,7 +275,7 @@ export const DatasetProvider = ({ children }) => {
           writeWorkspaceCache(user?.id, { models: loaded });
         })
         .catch(() => {});
-      addToast({ type: 'info', message: 'Dataset removed successfully.' });
+      addToast({ type: 'info', message: 'Dataset removed. Saved models were preserved.' });
     } catch (err) {
       addToast({ type: 'error', message: 'Failed to delete dataset.' });
     }

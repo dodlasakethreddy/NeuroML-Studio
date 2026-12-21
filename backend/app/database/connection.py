@@ -67,6 +67,12 @@ def init_db():
                     conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name VARCHAR(100)"))
                     conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(100)"))
                     conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT"))
+                    conn.execute(text("ALTER TABLE trained_models ALTER COLUMN dataset_id DROP NOT NULL"))
+                    conn.execute(text("ALTER TABLE trained_models DROP CONSTRAINT IF EXISTS trained_models_dataset_id_fkey"))
+                    conn.execute(text(
+                        "ALTER TABLE trained_models ADD CONSTRAINT trained_models_dataset_id_fkey "
+                        "FOREIGN KEY (dataset_id) REFERENCES datasets(id) ON DELETE SET NULL"
+                    ))
             logger.info("Database tables verified.")
     except Exception as e:
         logger.warning(f"Could not initialize database on startup: {e}. Check DATABASE_URL.")

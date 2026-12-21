@@ -328,7 +328,8 @@ export const Datasets = () => {
         <p className="text-sm text-slate-300">
           Are you sure you want to permanently delete{' '}
           <strong className="text-white">{datasetToDelete?.name}</strong>? Any associated
-          preprocessing configurations will also be removed.
+          preprocessing configurations will also be removed, while your{' '}
+          <strong className="text-emerald-300">saved models and prediction history will be kept</strong>.
         </p>
       </Modal>
     </div>

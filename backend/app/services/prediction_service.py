@@ -11,6 +11,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session, joinedload
 from app.database.models import User, TrainedModel, Prediction
 from app.services.storage_service import StorageService
+from app.services.model_service import ModelService
 
 MAX_BATCH_CSV_BYTES = 25 * 1024 * 1024  # 25 MB
 MAX_BATCH_ROWS = 50000
@@ -411,7 +412,7 @@ class PredictionService:
                 "model_id": p.model_id,
                 "model_name": p.model.model_name if p.model else "Model",
                 "algorithm": p.model.algorithm if p.model else "Algorithm",
-                "dataset_name": p.model.dataset.dataset_name if (p.model and p.model.dataset) else "Dataset",
+                "dataset_name": ModelService.resolve_dataset_name(p.model) if p.model else "Deleted Dataset",
                 "timestamp": p.created_at.strftime("%Y-%m-%d %H:%M:%S"),
                 "inputs": safe_inputs,
                 "prediction": p.predicted_result,

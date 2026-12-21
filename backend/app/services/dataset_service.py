@@ -183,9 +183,10 @@ class DatasetService:
     def delete_dataset(dataset_id: str, user: User, db: Session) -> bool:
         dataset = DatasetService.get_dataset(dataset_id, user, db)
         DatasetService.invalidate_cache(dataset.id)
-        # Delete associated trained model artifacts and dataset file from Supabase Storage
+        # Preserve trained models, their .joblib artifacts, and prediction history when deleting a dataset
         for trained_model in list(dataset.trained_models or []):
-            StorageService.delete_object(trained_model.model_path)
+            trained_model.dataset_id = None
+            trained_model.training_job_id = None
         StorageService.delete_object(dataset.file_path)
         db.delete(dataset)
         db.commit()

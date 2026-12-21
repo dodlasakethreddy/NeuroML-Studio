@@ -54,7 +54,7 @@ class Dataset(Base):
     # Relationships
     user = relationship("User", back_populates="datasets")
     training_jobs = relationship("TrainingJob", back_populates="dataset", cascade="all, delete-orphan")
-    trained_models = relationship("TrainedModel", back_populates="dataset", cascade="all, delete-orphan")
+    trained_models = relationship("TrainedModel", back_populates="dataset")
 
 class TrainingJob(Base):
     __tablename__ = "training_jobs"
@@ -76,14 +76,14 @@ class TrainingJob(Base):
     # Relationships
     user = relationship("User", back_populates="training_jobs")
     dataset = relationship("Dataset", back_populates="training_jobs")
-    trained_models = relationship("TrainedModel", back_populates="training_job", cascade="all, delete-orphan")
+    trained_models = relationship("TrainedModel", back_populates="training_job")
 
 class TrainedModel(Base):
     __tablename__ = "trained_models"
 
     id = Column(String(64), primary_key=True, default=generate_uuid, index=True)
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
-    dataset_id = Column(String(64), ForeignKey("datasets.id", ondelete="CASCADE"), nullable=False, index=True)
+    dataset_id = Column(String(64), ForeignKey("datasets.id", ondelete="SET NULL"), nullable=True, index=True)
     training_job_id = Column(String(64), ForeignKey("training_jobs.id", ondelete="SET NULL"), nullable=True, index=True)
     model_name = Column(String(255), nullable=False)
     algorithm = Column(String(100), nullable=False, index=True)

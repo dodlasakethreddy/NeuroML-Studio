@@ -377,3 +377,63 @@ def test_regression_training_and_account_delete(isolated_env):
     assert del_acc.status_code == 200
     assert len(memory_bucket) == 0
     assert client.get("/api/auth/me", headers=headers).status_code == 401
+
+
+def test_dataset_delete_preserves_saved_models_and_predictions(isolated_env):
+    client, memory_bucket = isolated_env
+    reg = client.post(
+        "/api/auth/register",
+        json={"username": "keep_user", "email": "keep@example.com", "password": "password123"},
+    )
+    headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+
+    up = client.post(
+        "/api/datasets/upload",
+        headers=headers,
+        files={"file": ("housing_keep.csv", _make_regression_csv(50), "text/csv")},
+    )
+    assert up.status_code == 201
+    ds_id = up.json()["id"]
+
+    train_res = client.post(
+        "/api/training/start",
+        headers=headers,
+        json={
+            "dataset_id": ds_id,
+            "problem_type": "Regression",
+            "target_column": "price",
+            "selected_features": ["sqft", "bedrooms", "neighborhood"],
+            "algorithms": ["linear_regression"],
+            "test_size": 0.2,
+        },
+    )
+    assert train_res.status_code == 201
+    models_before = client.get("/api/models/", headers=headers).json()
+    assert len(models_before) == 1
+    model_id = models_before[0]["id"]
+
+    # Delete the dataset
+    del_ds = client.delete(f"/api/datasets/{ds_id}", headers=headers)
+    assert del_ds.status_code == 200
+    assert client.get("/api/datasets/", headers=headers).json() == []
+
+    # Saved model and its storage artifact must still exist
+    models_after = client.get("/api/models/", headers=headers).json()
+    assert len(models_after) == 1
+    assert models_after[0]["id"] == model_id
+    assert models_after[0]["dataset_id"] is None
+    assert "housing_keep" in models_after[0]["dataset_name"]
+    assert any(k.startswith("trained_models/") for k in memory_bucket)
+    assert not any(k.startswith("datasets/") for k in memory_bucket)
+
+    # Preserved model can still be downloaded and used for predictions
+    dl_model = client.get(f"/api/models/{model_id}/download", headers=headers)
+    assert dl_model.status_code == 200
+
+    pred_res = client.post(
+        f"/api/predictions/{model_id}",
+        headers=headers,
+        json={"inputs": {"sqft": 1800, "bedrooms": 3, "neighborhood": "Urban"}},
+    )
+    assert pred_res.status_code == 200
+    assert "predicted_result" in pred_res.json()

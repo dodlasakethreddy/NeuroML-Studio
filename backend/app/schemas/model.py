@@ -8,7 +8,7 @@ class TrainedModelResponse(BaseModel):
     algorithm: str
     problem_type: str
     target_column: str
-    dataset_id: str
+    dataset_id: Optional[str] = None
     dataset_name: Optional[str] = None
     training_job_id: Optional[str] = None
     feature_columns: List[str]

@@ -8,6 +8,17 @@ from app.services.storage_service import StorageService
 class ModelService:
 
     @staticmethod
+    def resolve_dataset_name(model: TrainedModel) -> str:
+        if model.dataset and model.dataset.dataset_name:
+            return model.dataset.dataset_name
+        name = model.model_name or ""
+        if name.endswith(")") and "(" in name:
+            extracted = name[name.rfind("(") + 1 : -1].strip()
+            if extracted:
+                return f"{extracted} (Removed)"
+        return "Deleted Dataset"
+
+    @staticmethod
     def get_user_models(user: User, db: Session) -> List[TrainedModel]:
         return (
             db.query(TrainedModel)
