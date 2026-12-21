@@ -437,3 +437,4 @@ def test_dataset_delete_preserves_saved_models_and_predictions(isolated_env):
     )
     assert pred_res.status_code == 200
     assert "predicted_result" in pred_res.json()
+    assert len(pred_res.json().get("explanation", [])) > 0

@@ -9,6 +9,13 @@ class ProbabilityItem(BaseModel):
     value: float
     percent: str
 
+class ExplanationItem(BaseModel):
+    feature: str
+    value: str
+    impact: float
+    direction: str  # "positive" | "negative" | "driver"
+    percent: float
+
 class PredictionResponse(BaseModel):
     id: str
     model_id: str
@@ -19,6 +26,7 @@ class PredictionResponse(BaseModel):
     inputs: Dict[str, Any]
     predicted_result: Union[str, float, int]
     prediction_probability: Optional[Union[float, List[ProbabilityItem]]] = None
+    explanation: Optional[List[ExplanationItem]] = None
     latency_ms: str
     status: str = "Success"
 

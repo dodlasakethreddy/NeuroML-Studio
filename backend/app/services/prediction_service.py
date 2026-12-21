@@ -67,6 +67,96 @@ class PredictionService:
         return decoded
 
     @staticmethod
+    def _compute_local_explanation(
+        pipeline: Any,
+        input_df: pd.DataFrame,
+        expected_features: List[str],
+        input_data: Dict[str, Any],
+        model_metrics: Dict[str, Any],
+        pred_raw: Any,
+    ) -> List[Dict[str, Any]]:
+        """Compute top-5 local feature contributions (exact for linear models, driver-weighted fallback otherwise)."""
+        def _fmt_val(v: Any) -> str:
+            if v is None or (isinstance(v, str) and v.strip() == ""):
+                return "Imputed"
+            return str(v)
+
+        def _map_transformed_to_orig(t_name: str) -> Optional[str]:
+            clean = t_name.split("__", 1)[-1]
+            # Exact match first, then longest prefix match (for one-hot encoded categoricals)
+            if clean in expected_features:
+                return clean
+            for orig in sorted(expected_features, key=len, reverse=True):
+                if clean == orig or clean.startswith(f"{orig}_"):
+                    return orig
+            return None
+
+        try:
+            preprocessor = pipeline.named_steps.get("preprocessor")
+            estimator = pipeline.named_steps.get("model")
+
+            # 1. Exact signed local contribution for linear models (x_i * w_i)
+            if preprocessor is not None and estimator is not None and hasattr(estimator, "coef_"):
+                X_proc = preprocessor.transform(input_df)
+                if hasattr(X_proc, "toarray"):
+                    X_proc = X_proc.toarray()
+                x_vec = np.asarray(X_proc[0], dtype=float)
+                coef = np.asarray(estimator.coef_, dtype=float)
+                if coef.ndim == 2:
+                    if coef.shape[0] == 1:
+                        w_vec = coef[0]
+                    else:
+                        try:
+                            cls_idx = int(pred_raw[0])
+                        except Exception:
+                            cls_idx = 0
+                        cls_idx = max(0, min(cls_idx, coef.shape[0] - 1))
+                        w_vec = coef[cls_idx]
+                else:
+                    w_vec = coef
+
+                if len(x_vec) == len(w_vec):
+                    t_names = list(preprocessor.get_feature_names_out())
+                    grouped: Dict[str, float] = {}
+                    for t_name, contrib in zip(t_names, x_vec * w_vec):
+                        orig = _map_transformed_to_orig(str(t_name)) or str(t_name).split("__", 1)[-1]
+                        grouped[orig] = grouped.get(orig, 0.0) + float(contrib)
+
+                    total_abs = sum(abs(v) for v in grouped.values()) or 1.0
+                    ranked = sorted(grouped.items(), key=lambda kv: abs(kv[1]), reverse=True)[:5]
+                    return [
+                        {
+                            "feature": feat,
+                            "value": _fmt_val(input_data.get(feat)),
+                            "impact": round(val, 4),
+                            "direction": "positive" if val >= 0 else "negative",
+                            "percent": round((abs(val) / total_abs) * 100, 1),
+                        }
+                        for feat, val in ranked
+                        if abs(val) > 0 or len(ranked) <= 5
+                    ]
+
+            # 2. Tree / general model fallback using global feature_importance
+            fi_list = (model_metrics or {}).get("feature_importance") or []
+            if isinstance(fi_list, list) and fi_list:
+                top_fi = fi_list[:5]
+                total_imp = sum(float(item.get("importance", 0) or 0) for item in top_fi) or 1.0
+                return [
+                    {
+                        "feature": str(item.get("feature", "")),
+                        "value": _fmt_val(input_data.get(item.get("feature"))),
+                        "impact": round(float(item.get("importance", 0) or 0), 4),
+                        "direction": "driver",
+                        "percent": round((float(item.get("importance", 0) or 0) / total_imp) * 100, 1),
+                    }
+                    for item in top_fi
+                    if item.get("feature")
+                ]
+        except Exception:
+            pass
+        return []
+
+    @staticmethod
     def run_prediction(
         model_id: str,
         input_data: Dict[str, Any],
@@ -130,6 +220,14 @@ class PredictionService:
                 pass
 
         elapsed_ms = round((time.time() - start_time) * 1000, 1)
+        explanation = PredictionService._compute_local_explanation(
+            pipeline=pipeline,
+            input_df=input_df,
+            expected_features=expected_features,
+            input_data=input_data or {},
+            model_metrics=model.metrics or {},
+            pred_raw=pred_raw,
+        )
 
         if problem_type.lower() == "regression":
             result_str = f"{float(pred_val):,.3f}"
@@ -163,6 +261,7 @@ class PredictionService:
             "predicted_result": result_str,
             "prediction_probability": probability_output,
             "confidence": confidence,
+            "explanation": explanation,
             "latency_ms": latency_str,
             "status": "Success",
         }

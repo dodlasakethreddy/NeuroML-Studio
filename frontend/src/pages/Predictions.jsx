@@ -388,7 +388,7 @@ print(resp.json())`;
                       </div>
                     )}
 
-                    {latestPrediction.probabilities && (
+                    {latestPrediction.probabilities && latestPrediction.probabilities.length > 0 && (
                       <div className="space-y-2">
                         <span className="text-xs font-semibold text-slate-300">Class Probabilities:</span>
                         {latestPrediction.probabilities.map((prob, idx) => (
@@ -400,6 +400,58 @@ print(resp.json())`;
                             <span className="font-mono text-purple-300 font-bold">{prob.percent}</span>
                           </div>
                         ))}
+                      </div>
+                    )}
+
+                    {Array.isArray(latestPrediction.explanation) && latestPrediction.explanation.length > 0 && (
+                      <div className="space-y-2 pt-2 border-t border-[#2E3F66]">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-semibold text-slate-300">Why This Prediction?</span>
+                          <span className="text-[10px] text-slate-400">
+                            {latestPrediction.explanation[0]?.direction === 'driver'
+                              ? 'Top Model Drivers'
+                              : 'Local Feature Impact'}
+                          </span>
+                        </div>
+                        <div className="space-y-1.5">
+                          {latestPrediction.explanation.map((item, idx) => {
+                            const isPos = item.direction === 'positive';
+                            const isNeg = item.direction === 'negative';
+                            const barColor = isPos
+                              ? 'bg-emerald-500'
+                              : isNeg
+                              ? 'bg-rose-500'
+                              : 'bg-purple-500';
+                            const badgeClass = isPos
+                              ? 'text-emerald-400'
+                              : isNeg
+                              ? 'text-rose-400'
+                              : 'text-purple-400';
+                            return (
+                              <div
+                                key={`${item.feature}-${idx}`}
+                                className="p-2 rounded-lg bg-[#10172A] border border-[#2E3F66] space-y-1"
+                              >
+                                <div className="flex items-center justify-between gap-2 text-[11px]">
+                                  <div className="truncate">
+                                    <span className="font-semibold text-slate-200">{item.feature}</span>
+                                    <span className="text-slate-400 ml-1.5 font-mono">= {item.value}</span>
+                                  </div>
+                                  <span className={`font-mono font-bold shrink-0 ${badgeClass}`}>
+                                    {isPos ? '+' : isNeg ? '-' : ''}
+                                    {item.percent}%
+                                  </span>
+                                </div>
+                                <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                                  <div
+                                    className={`h-full rounded-full ${barColor}`}
+                                    style={{ width: `${Math.min(100, Math.max(4, Number(item.percent) || 0))}%` }}
+                                  />
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
                     )}
 
