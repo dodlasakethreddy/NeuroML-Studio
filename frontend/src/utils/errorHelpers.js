@@ -31,6 +31,27 @@ export const getErrorSolutionDetails = (rawMessage, { context = 'training', prob
   }
 
   if (context === 'training') {
+    // 0. Continuous numeric target selected for Classification
+    if (
+      lower.includes('continuous numeric values') ||
+      lower.includes('represents a regression problem') ||
+      lower.includes("select 'regression' as the problem type")
+    ) {
+      return {
+        title: 'Regression Target Selected for Classification',
+        summary: msg,
+        solutions: [
+          'Click "Switch to Regression" below to change the Task Type and load Regression algorithms (Linear, Ridge, Random Forest, XGBoost, etc.).',
+          'Or choose a categorical column (such as a label, status, or category) if you intended to run Classification.',
+        ],
+        quickAction:
+          problemType === 'Classification'
+            ? { label: 'Switch to Regression', targetType: 'Regression' }
+            : null,
+        raw: null,
+      };
+    }
+
     // 1. Stratified split / CV class count too low
     if (
       lower.includes('least populated class') ||

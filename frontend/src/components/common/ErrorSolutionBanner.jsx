@@ -38,15 +38,15 @@ const ErrorSolutionBanner = ({
         )}
       </div>
 
-      <div className="rounded-xl bg-slate-900/60 border border-slate-700/60 p-3.5 space-y-2">
-        <div className="flex items-center gap-1.5 font-semibold text-emerald-400">
+      <div className="rounded-xl bg-emerald-500/[0.07] border border-emerald-500/25 p-3.5 space-y-2">
+        <div className="flex items-center gap-1.5 font-semibold text-emerald-500">
           <Lightbulb className="w-3.5 h-3.5" />
           <span>Recommended Solutions</span>
         </div>
         <ul className="space-y-1.5 text-slate-300 pl-1">
           {errInfo.solutions.map((sol, idx) => (
             <li key={idx} className="flex items-start gap-2 leading-relaxed">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
               <span>{sol}</span>
             </li>
           ))}
@@ -70,7 +70,7 @@ const ErrorSolutionBanner = ({
           <summary className="cursor-pointer hover:text-slate-200 font-medium">
             Technical error details
           </summary>
-          <pre className="mt-1.5 p-2.5 rounded-lg bg-slate-950/60 border border-slate-800 overflow-x-auto whitespace-pre-wrap font-mono text-[11px] text-rose-300/90">
+          <pre className="mt-1.5 p-2.5 rounded-lg bg-rose-500/5 border border-rose-500/20 overflow-x-auto whitespace-pre-wrap font-mono text-[11px] text-rose-400">
             {errInfo.raw}
           </pre>
         </details>
