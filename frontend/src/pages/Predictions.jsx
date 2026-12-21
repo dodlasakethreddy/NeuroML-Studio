@@ -24,6 +24,7 @@ import PredictionForm from '../components/models/PredictionForm';
 import ModelSelector from '../components/models/ModelSelector';
 import Button from '../components/common/Button';
 import Badge from '../components/common/Badge';
+import ErrorSolutionBanner from '../components/common/ErrorSolutionBanner';
 import { sortModelsByRank } from '../utils/formatters';
 
 export const Predictions = () => {
@@ -43,6 +44,7 @@ export const Predictions = () => {
 
   const [mode, setMode] = useState('single'); // 'single' | 'batch'
   const [isPredicting, setIsPredicting] = useState(false);
+  const [predictionError, setPredictionError] = useState(null);
   const [latestPrediction, setLatestPrediction] = useState(predictions[0] || null);
   const [snippetTab, setSnippetTab] = useState('curl'); // 'curl' | 'python'
   const [copiedSnippet, setCopiedSnippet] = useState(false);
@@ -115,11 +117,13 @@ print(resp.json())`;
 
   const handlePredictSubmit = async (formData) => {
     setIsPredicting(true);
+    setPredictionError(null);
     try {
       const result = await makePrediction(activeModel, formData);
       setLatestPrediction(result);
     } catch (err) {
       console.error(err);
+      setPredictionError(err?.message || 'Prediction failed. Please check your input values.');
     } finally {
       setIsPredicting(false);
     }
@@ -131,11 +135,13 @@ print(resp.json())`;
       return;
     }
     setIsBatchPredicting(true);
+    setPredictionError(null);
     try {
       const res = await makeBatchPrediction(activeModel, batchFile);
       setBatchResult(res);
     } catch (err) {
       console.error(err);
+      setPredictionError(err?.message || 'Batch CSV prediction failed. Please check your file.');
     } finally {
       setIsBatchPredicting(false);
     }
@@ -240,11 +246,20 @@ print(resp.json())`;
               onSelect={(id) => {
                 setSelectedModelId(id);
                 setBatchResult(null);
+                setPredictionError(null);
               }}
             />
           </div>
         }
       />
+
+      {predictionError && (
+        <ErrorSolutionBanner
+          error={predictionError}
+          context="prediction"
+          onDismiss={() => setPredictionError(null)}
+        />
+      )}
 
       {mode === 'single' ? (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

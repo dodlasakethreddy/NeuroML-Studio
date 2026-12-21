@@ -9,6 +9,7 @@ import FileUpload from '../components/datasets/FileUpload';
 import DatasetPreview from '../components/datasets/DatasetPreview';
 import Button from '../components/common/Button';
 import Badge from '../components/common/Badge';
+import ErrorSolutionBanner from '../components/common/ErrorSolutionBanner';
 
 export const UploadDataset = () => {
   const navigate = useNavigate();
@@ -16,8 +17,10 @@ export const UploadDataset = () => {
   const [parsedDataset, setParsedDataset] = useState(null);
   const [isSaved, setIsSaved] = useState(false);
   const [loadingStarterId, setLoadingStarterId] = useState(null);
+  const [uploadError, setUploadError] = useState(null);
 
   const handleDatasetParsed = async (datasetInfo) => {
+    setUploadError(null);
     try {
       const saved = await addDataset({
         ...datasetInfo,
@@ -30,6 +33,7 @@ export const UploadDataset = () => {
       setSelectedDatasetId(saved.id);
     } catch (err) {
       console.error('Failed to add dataset:', err);
+      setUploadError(err?.message || 'Dataset upload failed. Please check your CSV file.');
     }
   };
 
@@ -87,6 +91,14 @@ export const UploadDataset = () => {
           </Button>
         }
       />
+
+      {uploadError && (
+        <ErrorSolutionBanner
+          error={uploadError}
+          context="upload"
+          onDismiss={() => setUploadError(null)}
+        />
+      )}
 
       {/* Main Upload Zone */}
       {!parsedDataset ? (
