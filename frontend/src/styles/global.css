@@ -640,6 +640,12 @@ html.light .hero-dark-banner .bg-\[\#0D1323\]\/80,
 html.light .hero-dark-banner .bg-\[\#0D1323\]\/85 {
   background-color: rgba(13, 19, 35, 0.85) !important;
 }
+html.light .hero-dark-banner .bg-white\/5 {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+}
+html.light .hero-dark-banner .border-white\/15 {
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
 html.light .hero-dark-banner .border-\[\#27334A\] {
   border-color: #27334A !important;
 }

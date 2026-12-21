@@ -13,9 +13,10 @@ import {
 export const AccuracyChart = ({
   data,
   height = 240,
-  metricKey = 'accuracy',
+  metricKey = 'value',
   metricLabel = 'Accuracy',
   isPercentage = true,
+  onBarClick,
 }) => {
   const chartData = data && data.length > 0 ? data : [];
 
@@ -26,7 +27,9 @@ export const AccuracyChart = ({
         className="flex flex-col items-center justify-center text-center text-xs text-slate-500 border border-dashed border-[#374B75] rounded-xl"
       >
         <p className="font-semibold text-slate-400">No trained models yet</p>
-        <p className="text-[11px] mt-1">Train a classification model to visualize accuracy metrics here.</p>
+        <p className="text-[11px] mt-1">
+          Train a {isPercentage ? 'classification' : 'regression'} model to visualize performance metrics here.
+        </p>
       </div>
     );
   }
@@ -35,13 +38,53 @@ export const AccuracyChart = ({
 
   const CustomTooltip = ({ active, payload, label }) => {
     if (active && payload && payload.length) {
+      const entry = payload[0]?.payload || {};
       return (
-        <div className="bg-[#151E32] border border-[#374B75] px-3.5 py-2 rounded-xl shadow-xl text-xs">
-          <p className="font-semibold text-white mb-1">{label}</p>
-          <p className="text-purple-400 font-bold text-sm">
-            {metricLabel}: {payload[0].value}
-            {isPercentage ? '%' : ''}
-          </p>
+        <div className="bg-[#151E32] border border-[#374B75] px-3.5 py-2.5 rounded-xl shadow-xl text-xs min-w-[180px]">
+          <p className="font-bold text-white leading-tight">{entry.fullName || label}</p>
+          {entry.datasetName && (
+            <p className="text-[10px] text-slate-400 mt-0.5 truncate max-w-[220px]">
+              {entry.datasetName}
+            </p>
+          )}
+          <div className="mt-2 pt-2 border-t border-[#2E3F66] space-y-1">
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-slate-400">{metricLabel}</span>
+              <span className="text-purple-400 font-bold font-mono">
+                {payload[0].value}
+                {isPercentage ? '%' : ''}
+              </span>
+            </div>
+            {isPercentage && entry.f1Score != null && (
+              <div className="flex items-center justify-between gap-4 text-[11px]">
+                <span className="text-slate-400">F1 Score</span>
+                <span className="text-amber-300 font-semibold font-mono">{entry.f1Score}%</span>
+              </div>
+            )}
+            {isPercentage && entry.rocAuc != null && (
+              <div className="flex items-center justify-between gap-4 text-[11px]">
+                <span className="text-slate-400">ROC-AUC</span>
+                <span className="text-emerald-300 font-semibold font-mono">{entry.rocAuc}%</span>
+              </div>
+            )}
+            {!isPercentage && entry.rmse != null && (
+              <div className="flex items-center justify-between gap-4 text-[11px]">
+                <span className="text-slate-400">RMSE</span>
+                <span className="text-rose-300 font-semibold font-mono">{entry.rmse}</span>
+              </div>
+            )}
+            {entry.duration && (
+              <div className="flex items-center justify-between gap-4 text-[11px]">
+                <span className="text-slate-400">Runtime</span>
+                <span className="text-slate-300 font-mono">{entry.duration}</span>
+              </div>
+            )}
+          </div>
+          {onBarClick && (
+            <p className="text-[10px] text-purple-300/90 mt-2 pt-1.5 border-t border-[#2E3F66] font-medium">
+              Click bar to inspect model →
+            </p>
+          )}
         </div>
       );
     }
@@ -71,8 +114,17 @@ export const AccuracyChart = ({
             tickLine={false}
             axisLine={{ stroke: '#27334A' }}
           />
-          <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255, 255, 255, 0.04)' }} />
-          <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={55}>
+          <Tooltip
+            content={<CustomTooltip />}
+            cursor={{ fill: 'rgba(139, 92, 246, 0.08)' }}
+          />
+          <Bar
+            dataKey={metricKey}
+            radius={[6, 6, 0, 0]}
+            maxBarSize={55}
+            cursor={onBarClick ? 'pointer' : 'default'}
+            onClick={onBarClick ? (barData) => onBarClick(barData?.payload || barData) : undefined}
+          >
             {chartData.map((entry, index) => (
               <Cell
                 key={`cell-${index}`}
