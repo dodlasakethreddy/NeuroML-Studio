@@ -227,10 +227,15 @@ html.light .app-navbar {
   border-bottom-color: #CBD5E1 !important;
   box-shadow: 0 2px 16px -6px rgba(79, 70, 229, 0.09);
 }
+html.light .app-footer {
+  background: linear-gradient(180deg, #F8FAFF 0%, #EEF2FB 100%) !important;
+  border-top-color: #CBD5E1 !important;
+}
 
 /* Main Canvases */
 html.light .bg-\[\#090E1A\],
 html.light .bg-\[\#0B1020\],
+html.light .bg-\[\#0B1020\]\/70,
 html.light .bg-\[\#111019\] {
   background-color: #EEF2FA !important;
 }
