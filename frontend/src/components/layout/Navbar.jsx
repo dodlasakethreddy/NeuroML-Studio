@@ -25,7 +25,7 @@ export const Navbar = ({ onOpenSearch, onToggleMobileSidebar }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-  const { datasets, models, selectedDataset, selectedModel, isSyncing, fetchError, refreshData } = useDataset();
+  const { datasets, models, isSyncing, fetchError, refreshData } = useDataset();
   const { isDark, toggleTheme } = useTheme();
   const [showNotifications, setShowNotifications] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
@@ -157,43 +157,8 @@ export const Navbar = ({ onOpenSearch, onToggleMobileSidebar }) => {
         </button>
       </div>
 
-      {/* Active Workspace Context Pills + Quick Upload */}
-      <div className="hidden xl:flex items-center gap-2 shrink-0">
-        {selectedDataset && (
-          <button
-            type="button"
-            onClick={() => navigate('/data-explorer')}
-            title={`Active Dataset: ${selectedDataset.name}`}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0D1323] hover:bg-[#131B2E] border border-[#2E3F66] hover:border-purple-500/45 text-[11px] text-slate-300 transition-colors max-w-[165px]"
-          >
-            <Database className="w-3 h-3 text-purple-400 shrink-0" />
-            <span className="truncate font-medium">{selectedDataset.name}</span>
-          </button>
-        )}
-        {selectedModel && (
-          <button
-            type="button"
-            onClick={() => navigate('/predictions')}
-            title={`Active Model: ${selectedModel.name}`}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0D1323] hover:bg-[#131B2E] border border-[#2E3F66] hover:border-emerald-500/45 text-[11px] text-slate-300 transition-colors max-w-[155px]"
-          >
-            <Cpu className="w-3 h-3 text-emerald-400 shrink-0" />
-            <span className="truncate font-medium">{selectedModel.name}</span>
-          </button>
-        )}
-      </div>
-
-      {/* Right: Quick Upload + Sync Status + Theme + Bell + User Menu */}
-      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <button
-          type="button"
-          onClick={() => navigate('/upload-dataset')}
-          title="Upload CSV Dataset"
-          className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-[11px] font-semibold shadow-sm transition-colors"
-        >
-          <Upload className="w-3.5 h-3.5" />
-          <span>Upload</span>
-        </button>
+      {/* Right: Sync Status + Theme + Bell + User Menu */}
+      <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
         {/* Live Sync / Refresh Pill */}
         <button
           type="button"
