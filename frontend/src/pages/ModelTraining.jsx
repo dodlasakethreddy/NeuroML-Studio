@@ -16,7 +16,6 @@ import {
   LayoutGrid,
   Table as TableIcon,
   SlidersHorizontal as TuneIcon,
-  ChevronDown,
 } from 'lucide-react';
 import { useDataset } from '../context/DatasetContext';
 import AlgorithmCard from '../components/models/AlgorithmCard';
@@ -70,7 +69,6 @@ export const ModelTraining = () => {
   const [autoTune, setAutoTune] = useState(false);
   const [algoViewMode, setAlgoViewMode] = useState('grid'); // 'grid' | 'table'
   const [activeParamModalAlgo, setActiveParamModalAlgo] = useState(null);
-  const [showAdvancedOptions, setShowAdvancedOptions] = useState(false);
 
   const [isTraining, setIsTraining] = useState(false);
   const [trainingComplete, setTrainingComplete] = useState(false);
@@ -528,160 +526,128 @@ export const ModelTraining = () => {
                 </div>
               )}
 
-              {/* Compact Advanced Options Accordion (Class Balancing, K-Fold CV, Auto-Tune) */}
-              <div className="mt-4 rounded-xl border border-[#2E3F66] bg-[#0D1323]/70 overflow-hidden">
-                <button
-                  type="button"
-                  onClick={() => setShowAdvancedOptions((prev) => !prev)}
-                  className="w-full px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-left hover:bg-white/[0.03] transition-colors"
-                >
-                  <div className="flex items-center gap-2 text-xs font-semibold text-white">
-                    <SlidersHorizontal className="w-3.5 h-3.5 text-purple-400" />
-                    <span>Validation, Tuning &amp; Class Balancing</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    {problemType === 'Classification' && balanceClasses && (
-                      <Badge variant="purple" size="xs">Balanced</Badge>
-                    )}
-                    {enableCv && <Badge variant="blue" size="xs">{cvFolds}-Fold CV</Badge>}
-                    {autoTune && <Badge variant="green" size="xs">Auto-Tune</Badge>}
-                    {!balanceClasses && !enableCv && !autoTune && (
-                      <span className="text-[11px] text-slate-400">Default Holdout</span>
-                    )}
-                    <ChevronDown
-                      className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
-                        showAdvancedOptions ? 'rotate-180' : ''
-                      }`}
-                    />
-                  </div>
-                </button>
-
-                {showAdvancedOptions && (
-                  <div className="p-3.5 pt-2 border-t border-[#263554] space-y-3">
-                    {problemType === 'Classification' && (
-                      <div className="p-3 rounded-xl bg-[#10172A] border border-[#2E3F66] flex items-center justify-between gap-3">
-                        <div className="flex items-start gap-2.5">
-                          <Scale className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-bold text-white">Balance Imbalanced Classes</span>
-                              <Badge variant="purple" size="xs">Fraud / Rare Events</Badge>
-                            </div>
-                            <p className="text-[11px] text-slate-400 mt-0.5">
-                              Applies <code className="text-purple-300">class_weight=&quot;balanced&quot;</code> and XGBoost{' '}
-                              <code className="text-purple-300">scale_pos_weight</code>.
-                            </p>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setBalanceClasses((prev) => !prev)}
-                          aria-pressed={balanceClasses}
-                          className={`w-11 h-6 rounded-full border transition-colors relative p-0.5 shrink-0 ${
-                            balanceClasses
-                              ? 'bg-purple-600 border-purple-400/60'
-                              : 'bg-slate-600/40 border-[#374B75]'
-                          }`}
-                        >
-                          <div
-                            className={`w-[18px] h-[18px] rounded-full bg-white shadow-sm transition-transform ${
-                              balanceClasses ? 'translate-x-5' : 'translate-x-0'
-                            }`}
-                          />
-                        </button>
+              {problemType === 'Classification' && (
+                <div className="mt-4 p-3.5 rounded-xl bg-[#0D1323] border border-[#2E3F66] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-start gap-2.5">
+                    <Scale className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-white">Balance Imbalanced Classes</span>
+                        <Badge variant="purple" size="xs">Fraud / Rare Events</Badge>
                       </div>
-                    )}
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      <div className="p-3 rounded-xl bg-[#10172A] border border-[#2E3F66] flex flex-col justify-between gap-2.5">
-                        <div className="flex items-start justify-between gap-3">
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-bold text-white">K-Fold Cross-Validation</span>
-                              <Badge variant="blue" size="xs">Mean ± Std</Badge>
-                            </div>
-                            <p className="text-[11px] text-slate-400 mt-0.5">
-                              {problemType === 'Classification' ? 'Stratified F1' : 'R²'} across {cvFolds} folds.
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => setEnableCv((prev) => !prev)}
-                            aria-pressed={enableCv}
-                            className={`w-11 h-6 rounded-full border transition-colors relative p-0.5 shrink-0 ${
-                              enableCv
-                                ? 'bg-purple-600 border-purple-400/60'
-                                : 'bg-slate-600/40 border-[#374B75]'
-                            }`}
-                          >
-                            <div
-                              className={`w-[18px] h-[18px] rounded-full bg-white shadow-sm transition-transform ${
-                                enableCv ? 'translate-x-5' : 'translate-x-0'
-                              }`}
-                            />
-                          </button>
-                        </div>
-
-                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#263554] text-[11px]">
-                          <span className="text-slate-400 font-medium">Folds:</span>
-                          <div className="flex items-center gap-1 bg-[#0D1323] p-0.5 rounded-lg border border-[#334670]">
-                            {[3, 5, 10].map((k) => (
-                              <button
-                                key={k}
-                                type="button"
-                                disabled={!enableCv && !autoTune}
-                                onClick={() => setCvFolds(k)}
-                                className={`px-2 py-0.5 rounded-md font-mono text-[11px] font-semibold transition-colors disabled:opacity-45 ${
-                                  cvFolds === k
-                                    ? 'bg-purple-600 text-white'
-                                    : 'text-slate-400 hover:text-white'
-                                }`}
-                              >
-                                {k}-fold
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="p-3 rounded-xl bg-[#10172A] border border-[#2E3F66] flex flex-col justify-between gap-2.5">
-                        <div className="flex items-start justify-between gap-3">
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-bold text-white">Auto-Tune Hyperparameters</span>
-                              <Badge variant="green" size="xs">RandomizedSearch</Badge>
-                            </div>
-                            <p className="text-[11px] text-slate-400 mt-0.5">
-                              Searches up to 6 parameter combinations before final fit.
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => setAutoTune((prev) => !prev)}
-                            aria-pressed={autoTune}
-                            className={`w-11 h-6 rounded-full border transition-colors relative p-0.5 shrink-0 ${
-                              autoTune
-                                ? 'bg-purple-600 border-purple-400/60'
-                                : 'bg-slate-600/40 border-[#374B75]'
-                            }`}
-                          >
-                            <div
-                              className={`w-[18px] h-[18px] rounded-full bg-white shadow-sm transition-transform ${
-                                autoTune ? 'translate-x-5' : 'translate-x-0'
-                              }`}
-                            />
-                          </button>
-                        </div>
-
-                        <div className="pt-2 border-t border-[#263554] text-[10px] text-slate-400">
-                          {autoTune
-                            ? 'Active: adds a few seconds per model.'
-                            : 'Optional: uses defaults or manual Tune settings.'}
-                        </div>
-                      </div>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        Applies <code className="text-purple-300">class_weight="balanced"</code> and XGBoost{' '}
+                        <code className="text-purple-300">scale_pos_weight</code> to improve minority-class recall.
+                      </p>
                     </div>
                   </div>
-                )}
+                  <button
+                    type="button"
+                    onClick={() => setBalanceClasses((prev) => !prev)}
+                    aria-pressed={balanceClasses}
+                    className={`w-12 h-6 rounded-full border transition-colors relative p-0.5 shrink-0 ${
+                      balanceClasses
+                        ? 'bg-purple-600 border-purple-400/60'
+                        : 'bg-slate-600/40 border-[#374B75]'
+                    }`}
+                  >
+                    <div
+                      className={`w-5 h-5 rounded-full bg-white shadow-sm transition-transform ${
+                        balanceClasses ? 'translate-x-6' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+              )}
+
+              {/* K-Fold Cross-Validation & Hyperparameter Auto-Tuning */}
+              <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="p-3.5 rounded-xl bg-[#0D1323] border border-[#2E3F66] flex flex-col justify-between gap-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-white">K-Fold Cross-Validation</span>
+                        <Badge variant="blue" size="xs">Mean ± Std</Badge>
+                      </div>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        Evaluates stability across folds on the training split ({problemType === 'Classification' ? 'Stratified F1' : 'R²'}).
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setEnableCv((prev) => !prev)}
+                      aria-pressed={enableCv}
+                      className={`w-11 h-6 rounded-full border transition-colors relative p-0.5 shrink-0 ${
+                        enableCv
+                          ? 'bg-purple-600 border-purple-400/60'
+                          : 'bg-slate-600/40 border-[#374B75]'
+                      }`}
+                    >
+                      <div
+                        className={`w-[18px] h-[18px] rounded-full bg-white shadow-sm transition-transform ${
+                          enableCv ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#263554] text-[11px]">
+                    <span className="text-slate-400 font-medium">Folds:</span>
+                    <div className="flex items-center gap-1 bg-[#10172A] p-0.5 rounded-lg border border-[#334670]">
+                      {[3, 5, 10].map((k) => (
+                        <button
+                          key={k}
+                          type="button"
+                          disabled={!enableCv && !autoTune}
+                          onClick={() => setCvFolds(k)}
+                          className={`px-2 py-0.5 rounded-md font-mono text-[11px] font-semibold transition-colors disabled:opacity-45 ${
+                            cvFolds === k
+                              ? 'bg-purple-600 text-white'
+                              : 'text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          {k}-fold
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-[#0D1323] border border-[#2E3F66] flex flex-col justify-between gap-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-white">Auto-Tune Hyperparameters</span>
+                        <Badge variant="green" size="xs">RandomizedSearch</Badge>
+                      </div>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        Searches up to 6 parameter combinations per algorithm via cross-validation before final fit.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setAutoTune((prev) => !prev)}
+                      aria-pressed={autoTune}
+                      className={`w-11 h-6 rounded-full border transition-colors relative p-0.5 shrink-0 ${
+                        autoTune
+                          ? 'bg-purple-600 border-purple-400/60'
+                          : 'bg-slate-600/40 border-[#374B75]'
+                      }`}
+                    >
+                      <div
+                        className={`w-[18px] h-[18px] rounded-full bg-white shadow-sm transition-transform ${
+                          autoTune ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  <div className="pt-2 border-t border-[#263554] text-[10px] text-slate-400">
+                    {autoTune
+                      ? 'Active: may add a few seconds per model on larger datasets.'
+                      : 'Optional: uses your selected defaults or manual Tune settings.'}
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -904,49 +870,73 @@ export const ModelTraining = () => {
                 {isAllSelected && <Badge variant="purple" size="xs">Save Best #1</Badge>}
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5 text-xs">
-                <div className="p-2.5 rounded-xl bg-[#0D1323] border border-[#2E3F66]">
-                  <div className="text-[10px] text-slate-400 font-medium">Dataset &amp; Split</div>
-                  <div className="font-semibold text-white truncate mt-0.5" title={selectedDataset.name}>
+              <div className="space-y-3 text-xs">
+                <div className="flex items-center justify-between py-1.5 border-b border-[#263554]">
+                  <span className="text-slate-400">Dataset</span>
+                  <span className="font-semibold text-white truncate max-w-[170px]">
                     {selectedDataset.name}
-                  </div>
-                  <div className="text-[11px] font-mono text-slate-400 mt-0.5">
-                    {selectedDataset.rows?.toLocaleString() || '—'} rows • {activeTrainPct}/{100 - activeTrainPct}
-                  </div>
+                  </span>
                 </div>
-
-                <div className="p-2.5 rounded-xl bg-[#0D1323] border border-[#2E3F66]">
-                  <div className="text-[10px] text-slate-400 font-medium">Task &amp; Target</div>
-                  <div className="font-semibold text-purple-300 truncate mt-0.5">
-                    {problemType}
-                  </div>
-                  <div className="text-[11px] font-mono text-emerald-400 truncate mt-0.5">
-                    → {targetColumn} ({selectedFeatures.length} cols)
-                  </div>
+                <div className="flex items-center justify-between py-1.5 border-b border-[#263554]">
+                  <span className="text-slate-400">Dataset Shape</span>
+                  <span className="font-mono text-slate-200">
+                    {selectedDataset.rows?.toLocaleString() || '—'} × {selectedDataset.columns || '—'}
+                  </span>
                 </div>
-              </div>
-
-              <div className="rounded-xl bg-[#0D1323] border border-[#2E3F66] p-3 space-y-2 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-slate-400">Preprocessing</span>
+                <div className="flex items-center justify-between py-1.5 border-b border-[#263554]">
+                  <span className="text-slate-400">Task &amp; Target</span>
+                  <span className="font-semibold text-purple-300">
+                    {problemType} → {targetColumn}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-1.5 border-b border-[#263554]">
+                  <span className="text-slate-400">Input Features</span>
+                  <span className="font-mono font-bold text-blue-300">
+                    {selectedFeatures.length} columns
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-1.5 border-b border-[#263554]">
+                  <span className="text-slate-400">Train / Test Split</span>
+                  <span className="font-mono text-slate-200">
+                    {activeTrainPct}% / {100 - activeTrainPct}%
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-1.5 border-b border-[#263554]">
+                  <span className="text-slate-400">Preprocessing Recipe</span>
                   <button
                     type="button"
                     onClick={() => navigate('/preprocessing')}
-                    className="font-semibold text-purple-300 hover:text-purple-200 underline-offset-2 hover:underline truncate"
+                    className="text-right font-semibold text-purple-300 hover:text-purple-200 underline-offset-2 hover:underline"
                     title="Customize preprocessing recipe"
                   >
                     {savedPreproc
                       ? `${activeMissingValues} • ${activeEncoding} • ${activeScaling}`
-                      : 'Default (edit)'}
+                      : 'Default (click to edit)'}
                   </button>
                 </div>
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#263554]">
-                  <span className="text-slate-400">Validation</span>
-                  <span className="font-semibold text-slate-200">
-                    {enableCv ? `${cvFolds}-Fold CV` : 'Holdout Split'}
-                    {autoTune ? ' + Auto-Tune' : ''}
-                    {problemType === 'Classification' && balanceClasses ? ' + Balanced' : ''}
+                {problemType === 'Classification' && (
+                  <div className="flex items-center justify-between py-1.5 border-b border-[#263554]">
+                    <span className="text-slate-400">Class Balancing</span>
+                    <span className={`font-semibold ${balanceClasses ? 'text-emerald-400' : 'text-slate-400'}`}>
+                      {balanceClasses ? 'Balanced Weights' : 'Off (Standard)'}
+                    </span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between py-1.5 border-b border-[#263554]">
+                  <span className="text-slate-400">Cross-Validation</span>
+                  <span className={`font-semibold ${enableCv ? 'text-blue-400' : 'text-slate-400'}`}>
+                    {enableCv ? `${cvFolds}-Fold Stratified` : 'Single Holdout'}
                   </span>
+                </div>
+                <div className="flex items-center justify-between py-1.5 border-b border-[#263554]">
+                  <span className="text-slate-400">Auto-Tuning</span>
+                  <span className={`font-semibold ${autoTune ? 'text-purple-400' : 'text-slate-400'}`}>
+                    {autoTune ? 'RandomizedSearchCV' : 'Manual / Defaults'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-1.5">
+                  <span className="text-slate-400">Explainability</span>
+                  <span className="text-emerald-400 font-semibold">Feature Importance + ROC</span>
                 </div>
               </div>
 
