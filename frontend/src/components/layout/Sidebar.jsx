@@ -107,7 +107,12 @@ export const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
         <div className="flex flex-col flex-1 overflow-y-auto">
           {/* Logo Brand */}
           <div className="px-4 h-16 flex items-center justify-between gap-2 border-b border-[#2E3F66] shrink-0 bg-gradient-to-r from-[#131B2E]/60 to-transparent">
-            <div className="flex items-center gap-3 min-w-0">
+            <NavLink
+              to="/"
+              onClick={handleNavClick}
+              title="Go to Overview (Home)"
+              className="flex items-center gap-3 min-w-0 hover:opacity-90 transition-opacity"
+            >
               <BrandLogo size={36} />
               <div className="min-w-0">
                 <div className="font-display text-base font-bold tracking-tight text-white truncate">
@@ -117,7 +122,7 @@ export const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
                   AutoML Workbench
                 </div>
               </div>
-            </div>
+            </NavLink>
             <button
               type="button"
               onClick={() => setIsMobileOpen && setIsMobileOpen(false)}
