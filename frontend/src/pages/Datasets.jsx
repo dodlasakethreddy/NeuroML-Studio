@@ -13,6 +13,8 @@ import {
   Trash2,
   RefreshCw,
   X,
+  CheckCircle2,
+  AlertTriangle,
 } from 'lucide-react';
 import { useDataset } from '../context/DatasetContext';
 import PageHeader from '../components/layout/PageHeader';
@@ -313,24 +315,48 @@ export const Datasets = () => {
         isOpen={!!datasetToDelete}
         onClose={() => setDatasetToDelete(null)}
         title="Delete Dataset"
-        subtitle="This action cannot be undone."
+        subtitle="Remove the CSV dataset from your workspace."
         footer={
           <>
             <Button variant="secondary" size="sm" onClick={() => setDatasetToDelete(null)}>
               Cancel
             </Button>
-            <Button variant="danger" size="sm" onClick={confirmDelete}>
+            <Button variant="danger" size="sm" leftIcon={Trash2} onClick={confirmDelete}>
               Confirm Delete
             </Button>
           </>
         }
       >
-        <p className="text-sm text-slate-300">
-          Are you sure you want to permanently delete{' '}
-          <strong className="text-white">{datasetToDelete?.name}</strong>? Any associated
-          preprocessing configurations will also be removed, while your{' '}
-          <strong className="text-emerald-300">saved models and prediction history will be kept</strong>.
-        </p>
+        <div className="space-y-3.5 text-xs">
+          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+            <div className="min-w-0">
+              <div className="text-[11px] text-slate-400">Selected dataset</div>
+              <div className="font-bold text-white truncate">{datasetToDelete?.name}</div>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[#2E3F66] bg-[#0D1323]/60 divide-y divide-[#2E3F66]">
+            <div className="p-3 flex items-start gap-2.5">
+              <Trash2 className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+              <div>
+                <div className="font-semibold text-rose-300">Permanently Removed</div>
+                <p className="text-slate-400 mt-0.5">
+                  The raw CSV file in cloud storage and its saved preprocessing recipe.
+                </p>
+              </div>
+            </div>
+            <div className="p-3 flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <div>
+                <div className="font-semibold text-emerald-400">Safely Preserved</div>
+                <p className="text-slate-400 mt-0.5">
+                  All saved models trained on this dataset and their prediction history will be kept.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
       </Modal>
     </div>
   );

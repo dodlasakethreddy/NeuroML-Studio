@@ -59,6 +59,7 @@ export const Dashboard = () => {
   const [chartType, setChartType] = useState('Classification');
   const [bottomTab, setBottomTab] = useState('datasets'); // 'datasets' | 'predictions'
   const [loadingStarterId, setLoadingStarterId] = useState(null);
+  const [showAllStarters, setShowAllStarters] = useState(false);
   const [apiStatus, setApiStatus] = useState({ state: 'checking', latencyMs: null });
 
   const runHealthProbe = useCallback(async () => {
@@ -619,11 +620,22 @@ export const Dashboard = () => {
                 </p>
               </div>
             </div>
-            <Badge variant="purple" size="xs">Instant Demo Ready</Badge>
+            <div className="flex items-center gap-2">
+              {STARTER_DATASETS.length > 3 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllStarters((prev) => !prev)}
+                  className="px-2.5 py-1 rounded-lg border border-purple-500/35 bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 text-[11px] font-semibold transition-colors"
+                >
+                  {showAllStarters ? 'Show Less' : `More Datasets (+${STARTER_DATASETS.length - 3})`}
+                </button>
+              )}
+              <Badge variant="purple" size="xs">Instant Demo Ready</Badge>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {STARTER_DATASETS.map((starter) => {
+            {(showAllStarters ? STARTER_DATASETS : STARTER_DATASETS.slice(0, 3)).map((starter) => {
               const isBusy = loadingStarterId === starter.id;
               return (
                 <div
