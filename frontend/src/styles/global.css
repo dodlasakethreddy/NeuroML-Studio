@@ -149,8 +149,8 @@
    Designer Light (White) Theme — activated via html.light
    ============================================================ */
 html.light {
-  --bg-main: #F3F6FC;
-  --bg-sidebar: #FFFFFF;
+  --bg-main: #EEF2FA;
+  --bg-sidebar: #F6F8FE;
   --bg-card: #FFFFFF;
   --border-color: #CBD5E1;
   --border-subtle: #DCE4F0;
@@ -162,10 +162,11 @@ html.light {
 }
 
 html.light body {
-  background-color: #F3F6FC !important;
+  background-color: #EEF2FA !important;
   background-image:
-    radial-gradient(ellipse at top right, rgba(124, 58, 237, 0.06), transparent 45%),
-    radial-gradient(ellipse at top left, rgba(59, 130, 246, 0.05), transparent 45%);
+    radial-gradient(ellipse at top right, rgba(124, 58, 237, 0.12), transparent 48%),
+    radial-gradient(ellipse at top left, rgba(59, 130, 246, 0.10), transparent 48%),
+    radial-gradient(ellipse at bottom center, rgba(16, 185, 129, 0.05), transparent 50%);
   background-attachment: fixed;
   color: #0F172A !important;
 }
@@ -184,12 +185,12 @@ html.light ::-webkit-scrollbar-thumb:hover {
 html.light .neu-card,
 html.light .neu-card-interactive {
   background-color: #FFFFFF !important;
-  border-color: #CBD5E1 !important;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 22px -8px rgba(79, 70, 229, 0.07);
+  border-color: #D2DCF0 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 10px 24px -10px rgba(79, 70, 229, 0.10);
 }
 html.light .neu-card:hover {
-  border-color: #94A3B8 !important;
-  box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.09), 0 8px 24px -8px rgba(79, 70, 229, 0.1);
+  border-color: #A5B4FC !important;
+  box-shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.08), 0 10px 26px -10px rgba(124, 58, 237, 0.14);
 }
 html.light .neu-card-interactive:hover {
   border-color: #8B5CF6 !important;
@@ -217,32 +218,34 @@ html.light .glass-panel {
   border-color: #CBD5E1 !important;
 }
 html.light .app-sidebar {
+  background: linear-gradient(180deg, #F8FAFF 0%, #F1F5FD 100%) !important;
   border-right-color: #CBD5E1 !important;
-  box-shadow: 4px 0 22px -10px rgba(15, 23, 42, 0.09);
+  box-shadow: 4px 0 24px -10px rgba(79, 70, 229, 0.10);
 }
 html.light .app-navbar {
+  background-color: rgba(248, 250, 255, 0.9) !important;
   border-bottom-color: #CBD5E1 !important;
-  box-shadow: 0 2px 14px -6px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 2px 16px -6px rgba(79, 70, 229, 0.09);
 }
 
 /* Main Canvases */
 html.light .bg-\[\#090E1A\],
 html.light .bg-\[\#0B1020\],
 html.light .bg-\[\#111019\] {
-  background-color: #F3F6FC !important;
+  background-color: #EEF2FA !important;
 }
 html.light aside.bg-\[\#0B1020\],
 html.light .bg-\[\#0B1120\],
 html.light .bg-\[\#0B1120\]\/80 {
-  background-color: #FFFFFF !important;
+  background: linear-gradient(180deg, #F8FAFF 0%, #F1F5FD 100%) !important;
 }
 html.light .bg-\[\#090E1A\]\/85,
 html.light .bg-\[\#090E1A\]\/90 {
-  background-color: rgba(255, 255, 255, 0.88) !important;
-  box-shadow: 0 1px 12px rgba(15, 23, 42, 0.04);
+  background-color: rgba(248, 250, 255, 0.9) !important;
+  box-shadow: 0 1px 12px rgba(79, 70, 229, 0.06);
 }
 html.light .bg-\[\#090E1A\]\/80 {
-  background-color: #F8FAFC !important;
+  background-color: #EBF0FA !important;
 }
 
 /* Primary Cards */
@@ -284,7 +287,7 @@ html.light .bg-\[\#10172A\]\/60,
 html.light .bg-\[\#10172A\]\/70,
 html.light .bg-\[\#10172A\]\/80,
 html.light .bg-\[\#302c3b\] {
-  background-color: #F8FAFC !important;
+  background-color: #F4F7FE !important;
 }
 html.light .bg-\[\#18223B\],
 html.light .bg-\[\#18223B\]\/60,
@@ -294,11 +297,11 @@ html.light .bg-\[\#403b4b\],
 html.light .bg-slate-800\/30,
 html.light .bg-slate-800\/40,
 html.light .bg-slate-800\/60 {
-  background-color: #F1F5F9 !important;
+  background-color: #E9EFFB !important;
 }
 html.light thead.bg-\[\#0D1323\],
 html.light thead.bg-\[\#10172A\] {
-  background-color: #F1F5F9 !important;
+  background-color: #EEF2FF !important;
 }
 
 html.light .hover\:bg-\[\#18223B\]:hover,
