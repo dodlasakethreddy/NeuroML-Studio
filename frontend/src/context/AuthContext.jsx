@@ -226,6 +226,16 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const enterDemoMode = async () => {
+    try {
+      await login('demo.engineer@neuroml.ai', 'demo123');
+      return true;
+    } catch {
+      await register('Demo Engineer', 'demo.engineer@neuroml.ai', 'demo123');
+      return true;
+    }
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -237,6 +247,7 @@ export const AuthProvider = ({ children }) => {
         logout,
         deleteAccount,
         updateProfile,
+        enterDemoMode,
         demoMode,
         toggleDemoMode,
       }}

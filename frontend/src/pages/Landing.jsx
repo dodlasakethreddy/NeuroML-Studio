@@ -24,12 +24,16 @@ export const Landing = () => {
   const navigate = useNavigate();
   const { enterDemoMode } = useAuth();
   const [isDemoLoading, setIsDemoLoading] = useState(false);
+  const [demoError, setDemoError] = useState(null);
 
   const handleDemo = async () => {
     setIsDemoLoading(true);
+    setDemoError(null);
     try {
       const ok = await enterDemoMode();
       if (ok) navigate('/');
+    } catch (err) {
+      setDemoError(err?.message || 'Could not launch Demo Workspace. Please try again.');
     } finally {
       setIsDemoLoading(false);
     }
@@ -104,6 +108,10 @@ export const Landing = () => {
               </Button>
             </Link>
           </div>
+
+          {demoError && (
+            <p className="text-xs text-rose-400 font-medium pt-1">{demoError}</p>
+          )}
 
           <div className="flex flex-wrap items-center gap-4 pt-2 text-[11px] text-slate-400">
             <span className="inline-flex items-center gap-1.5">
