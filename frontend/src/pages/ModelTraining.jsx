@@ -397,6 +397,65 @@ export const ModelTraining = () => {
         </div>
       </div>
 
+      {/* 3-Step Configuration Progress Strip */}
+      {!isTraining && !trainingComplete && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {[
+            {
+              step: '1',
+              title: 'Task & Target',
+              detail: `${problemType} → ${targetColumn}`,
+              ready: Boolean(targetColumn),
+              color: 'purple',
+            },
+            {
+              step: '2',
+              title: 'Input Features',
+              detail: `${selectedFeatures.length} columns active`,
+              ready: selectedFeatures.length > 0,
+              color: 'blue',
+            },
+            {
+              step: '3',
+              title: 'Algorithms',
+              detail: `${selectedAlgorithms.length} of ${currentAvailableAlgos.length} selected`,
+              ready: selectedAlgorithms.length > 0,
+              color: 'emerald',
+            },
+          ].map((item) => (
+            <div
+              key={item.step}
+              className="neu-card px-4 py-2.5 flex items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span
+                  className={`w-6 h-6 rounded-lg text-[11px] font-bold flex items-center justify-center shrink-0 border ${
+                    item.color === 'purple'
+                      ? 'bg-purple-500/15 border-purple-500/35 text-purple-300'
+                      : item.color === 'blue'
+                      ? 'bg-blue-500/15 border-blue-500/35 text-blue-300'
+                      : 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+                  }`}
+                >
+                  {item.step}
+                </span>
+                <div className="min-w-0">
+                  <div className="text-[11px] font-bold text-white leading-tight">{item.title}</div>
+                  <div className="text-[11px] text-slate-400 truncate font-mono mt-0.5">
+                    {item.detail}
+                  </div>
+                </div>
+              </div>
+              <CheckCircle2
+                className={`w-4 h-4 shrink-0 ${
+                  item.ready ? 'text-emerald-400' : 'text-slate-600'
+                }`}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Error & Solution Banner if last run failed */}
       {trainingError && !isTraining && !trainingComplete && (
         <ErrorSolutionBanner

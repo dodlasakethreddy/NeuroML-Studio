@@ -129,10 +129,13 @@ export const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
           </div>
 
           {/* Navigation Sections */}
-          <nav className="px-3 py-4 space-y-5">
-            {NAV_SECTIONS.map((section) => (
-              <div key={section.title}>
-                <div className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+          <nav className="px-3 py-4 space-y-4">
+            {NAV_SECTIONS.map((section, sIdx) => (
+              <div
+                key={section.title}
+                className={sIdx > 0 ? 'pt-3 border-t border-[#223152]/70' : ''}
+              >
+                <div className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-500">
                   {section.title}
                 </div>
                 <div className="space-y-0.5">

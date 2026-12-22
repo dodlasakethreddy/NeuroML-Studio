@@ -678,6 +678,37 @@ print(resp.json())`;
                 )}
               </div>
 
+              {/* Visual Distribution Breakdown Bar */}
+              {batchResult.summary?.class_distribution?.length > 0 && (
+                <div className="p-3.5 rounded-xl bg-[#0D1323] border border-[#2E3F66] space-y-2">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-semibold text-slate-300">Predicted Class Breakdown</span>
+                    <span className="text-slate-400 font-mono">
+                      {batchResult.total_rows.toLocaleString()} total rows
+                    </span>
+                  </div>
+                  <div className="w-full h-3 rounded-full bg-slate-800 overflow-hidden flex">
+                    {batchResult.summary.class_distribution.map((item, idx) => {
+                      const colors = [
+                        'bg-purple-500',
+                        'bg-emerald-500',
+                        'bg-blue-500',
+                        'bg-amber-500',
+                        'bg-pink-500',
+                      ];
+                      return (
+                        <div
+                          key={item.label}
+                          title={`${item.label}: ${item.count} (${item.percent}%)`}
+                          className={`h-full ${colors[idx % colors.length]} transition-all`}
+                          style={{ width: `${Math.max(2, Number(item.percent) || 0)}%` }}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {/* Preview Table (First 25 Rows) */}
               <div className="rounded-xl border border-[#2E3F66] overflow-hidden">
                 <div className="px-4 py-2 bg-[#0D1323] border-b border-[#2E3F66] text-[11px] text-slate-400">
