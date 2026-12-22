@@ -457,6 +457,17 @@ def test_support_contact_submission(isolated_env):
     assert data["ticket_id"].startswith("SUP-")
     assert data["status"] == "received"
 
+    reg = client.post(
+        "/api/auth/register",
+        json={"username": "ada_user", "email": "ada@example.com", "password": "password123"},
+    )
+    headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+    tickets_res = client.get("/api/support/tickets", headers=headers)
+    assert tickets_res.status_code == 200
+    tickets = tickets_res.json()
+    assert len(tickets) == 1
+    assert tickets[0]["ticket_id"] == data["ticket_id"]
+
 
 def test_training_progress_fields_and_cancel_endpoint(isolated_env):
     client, _ = isolated_env

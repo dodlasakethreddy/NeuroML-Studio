@@ -50,6 +50,25 @@ export const SavedModels = () => {
   const [sortBy, setSortBy] = useState('rank');
   const [modelToView, setModelToView] = useState(null);
   const [modelToDelete, setModelToDelete] = useState(null);
+  const [compareMode, setCompareMode] = useState(false);
+  const [compareIds, setCompareIds] = useState([]);
+  const [isCompareModalOpen, setIsCompareModalOpen] = useState(false);
+
+  const toggleCompareModel = (id) => {
+    setCompareIds((prev) => {
+      if (prev.includes(id)) return prev.filter((x) => x !== id);
+      if (prev.length >= 3) {
+        addToast({ type: 'warning', message: 'Select up to 3 models to compare side-by-side.' });
+        return prev;
+      }
+      return [...prev, id];
+    });
+  };
+
+  const comparedModels = useMemo(
+    () => models.filter((m) => compareIds.includes(m.id)),
+    [models, compareIds]
+  );
 
   const availableDatasets = useMemo(() => {
     return Array.from(new Set(models.map((m) => m.datasetName || 'Dataset')));
@@ -355,6 +374,35 @@ export const SavedModels = () => {
             </select>
           </div>
 
+          {models.length >= 2 && (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setCompareMode((prev) => !prev);
+                  if (compareMode) setCompareIds([]);
+                }}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-colors ${
+                  compareMode
+                    ? 'bg-purple-600 border-purple-400/50 text-white'
+                    : 'bg-[#10172A] border-[#334670] text-slate-300 hover:border-purple-500/50'
+                }`}
+              >
+                <BarChart3 className="w-3.5 h-3.5" />
+                <span>{compareMode ? `Compare (${compareIds.length}/3)` : 'Compare'}</span>
+              </button>
+              {compareMode && compareIds.length >= 2 && (
+                <Button
+                  variant="primary"
+                  size="xs"
+                  onClick={() => setIsCompareModalOpen(true)}
+                >
+                  View Diff
+                </Button>
+              )}
+            </div>
+          )}
+
           {/* Grid / Table View Toggle */}
           <div className="flex items-center gap-1 bg-[#10172A] p-1 rounded-xl border border-[#334670]">
             <button
@@ -433,8 +481,8 @@ export const SavedModels = () => {
             <ModelCard
               key={m.id}
               model={m}
-              isSelected={selectedModelId === m.id}
-              onSelect={() => setSelectedModelId(m.id)}
+              isSelected={compareMode ? compareIds.includes(m.id) : selectedModelId === m.id}
+              onSelect={() => (compareMode ? toggleCompareModel(m.id) : setSelectedModelId(m.id))}
               onInspect={() => setModelToView(m)}
               onPredict={() => handleUseForPrediction(m)}
               onDownload={() => handleDownloadModel(m)}
@@ -789,6 +837,76 @@ export const SavedModels = () => {
           APIs relying on this model identifier will no longer be available.
         </p>
       </Modal>
+
+      {/* Side-by-Side Model Diff Modal */}
+      {isCompareModalOpen && comparedModels.length >= 2 && (
+        <Modal
+          isOpen={isCompareModalOpen}
+          onClose={() => setIsCompareModalOpen(false)}
+          title="Side-by-Side Model Comparison"
+          subtitle={`Comparing ${comparedModels.length} saved models`}
+          size="lg"
+          footer={
+            <Button variant="secondary" size="sm" onClick={() => setIsCompareModalOpen(false)}>
+              Close
+            </Button>
+          }
+        >
+          <div className="overflow-x-auto text-xs">
+            <table className="w-full text-left border-collapse">
+              <thead className="bg-[#0D1323] border-b border-[#2E3F66] text-slate-400 text-[10px] uppercase">
+                <tr>
+                  <th className="p-2.5">Attribute</th>
+                  {comparedModels.map((cm) => (
+                    <th key={cm.id} className="p-2.5 text-white font-bold">{cm.name}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#263554] text-slate-300">
+                <tr>
+                  <td className="p-2.5 text-slate-400">Dataset</td>
+                  {comparedModels.map((cm) => (
+                    <td key={cm.id} className="p-2.5 truncate max-w-[160px]">{cm.datasetName}</td>
+                  ))}
+                </tr>
+                <tr>
+                  <td className="p-2.5 text-slate-400">Problem / Target</td>
+                  {comparedModels.map((cm) => (
+                    <td key={cm.id} className="p-2.5 font-mono">{cm.problemType} → {cm.target}</td>
+                  ))}
+                </tr>
+                <tr>
+                  <td className="p-2.5 text-slate-400">Primary Score</td>
+                  {comparedModels.map((cm) => (
+                    <td key={cm.id} className="p-2.5 font-mono font-bold text-purple-400">
+                      {cm.problemType === 'Classification'
+                        ? `Acc: ${cm.accuracy ?? '—'}% | F1: ${cm.f1Score ?? '—'}%`
+                        : `R²: ${cm.r2Score ?? '—'} | RMSE: ${cm.rmse ?? '—'}`}
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <td className="p-2.5 text-slate-400">Duration</td>
+                  {comparedModels.map((cm) => (
+                    <td key={cm.id} className="p-2.5 font-mono">{cm.duration || '—'}</td>
+                  ))}
+                </tr>
+                <tr>
+                  <td className="p-2.5 text-slate-400">Top Driver</td>
+                  {comparedModels.map((cm) => {
+                    const top = cm.featureImportance?.[0];
+                    return (
+                      <td key={cm.id} className="p-2.5 font-mono text-emerald-400">
+                        {top ? `${top.feature} (${top.importance}%)` : '—'}
+                      </td>
+                    );
+                  })}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 };

@@ -19,7 +19,7 @@ import { formatAlgorithmName } from '../utils/formatters';
 
 export const TrainingHistory = () => {
   const navigate = useNavigate();
-  const { trainingHistory } = useDataset();
+  const { trainingHistory, setSelectedModelId } = useDataset();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
@@ -187,15 +187,29 @@ export const TrainingHistory = () => {
                         <Badge variant="green" size="xs">Completed</Badge>
                       </td>
                       <td className="p-3.5 text-right">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedRun({ ...run, displayAlgo })}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#10172A] border border-[#334670] hover:border-purple-500/55 hover:bg-purple-600/20 text-slate-300 hover:text-purple-300 text-[11px] font-semibold transition-colors"
-                          title="Inspect Training Run"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          <span>Inspect</span>
-                        </button>
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedModelId(run.id);
+                              navigate('/model-comparison');
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#10172A] border border-[#334670] hover:border-blue-500/55 hover:bg-blue-600/20 text-slate-300 hover:text-blue-300 text-[11px] font-semibold transition-colors"
+                            title="Open in Model Comparison"
+                          >
+                            <BarChart2 className="w-3.5 h-3.5" />
+                            <span>Compare</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedRun({ ...run, displayAlgo })}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#10172A] border border-[#334670] hover:border-purple-500/55 hover:bg-purple-600/20 text-slate-300 hover:text-purple-300 text-[11px] font-semibold transition-colors"
+                            title="Inspect Training Run"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Inspect</span>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -221,7 +235,14 @@ export const TrainingHistory = () => {
           subtitle={`${selectedRun.displayAlgo || formatAlgorithmName(selectedRun.algorithm)} on ${selectedRun.datasetName}`}
           footer={
             <div className="flex items-center gap-2">
-              <Button variant="primary" size="sm" onClick={() => navigate('/model-comparison')}>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  setSelectedModelId(selectedRun.id);
+                  navigate('/model-comparison');
+                }}
+              >
                 Open Comparison
               </Button>
               <Button variant="secondary" size="sm" onClick={() => setSelectedRun(null)}>

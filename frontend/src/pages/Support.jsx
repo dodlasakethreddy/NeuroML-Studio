@@ -15,12 +15,16 @@ import PageHeader from '../components/layout/PageHeader';
 import Button from '../components/common/Button';
 import Badge from '../components/common/Badge';
 import { checkBackendHealth } from '../services/api';
+import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 
 export const Support = () => {
   useDocumentTitle('Help & Support', 'Troubleshooting guides, live backend status checks, and support resources for NeuroML Studio.');
+  const { isAuthenticated } = useAuth();
 
   const [health, setHealth] = useState({ state: 'checking', latencyMs: null });
+  const [tickets, setTickets] = useState([]);
 
   const probe = useCallback(async () => {
     setHealth((prev) => ({ ...prev, state: 'checking' }));
@@ -32,7 +36,13 @@ export const Support = () => {
 
   useEffect(() => {
     probe();
-  }, [probe]);
+    if (isAuthenticated) {
+      api
+        .get('/support/tickets')
+        .then((list) => setTickets(Array.isArray(list) ? list : []))
+        .catch(() => {});
+    }
+  }, [probe, isAuthenticated]);
 
   const guides = [
     {
@@ -122,6 +132,30 @@ export const Support = () => {
           );
         })}
       </div>
+
+      {/* Submitted Support Tickets (signed-in users) */}
+      {isAuthenticated && tickets.length > 0 && (
+        <div className="neu-card p-6 space-y-3">
+          <div className="flex items-center justify-between pb-3 border-b border-[#2E3F66]">
+            <h3 className="text-sm font-bold text-white">Your Submitted Inquiries</h3>
+            <Badge variant="purple" size="xs">{tickets.length} ticket(s)</Badge>
+          </div>
+          <div className="divide-y divide-[#263554] text-xs">
+            {tickets.map((t) => (
+              <div key={t.ticket_id} className="py-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <span className="font-mono font-bold text-purple-400 mr-2">{t.ticket_id}</span>
+                  <span className="font-semibold text-white">{t.subject}</span>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Badge variant="blue" size="xs">{t.category}</Badge>
+                  <Badge variant="green" size="xs">{t.status}</Badge>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Troubleshooting Guides */}
       <div className="neu-card p-6 space-y-4">

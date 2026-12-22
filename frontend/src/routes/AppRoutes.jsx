@@ -1,8 +1,9 @@
 import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import MainLayout from '../components/layout/MainLayout';
-import AdaptiveSaaSLayout from '../components/layout/PublicPageLayout';
+import AdaptiveSaaSLayout, { PublicPageLayout } from '../components/layout/PublicPageLayout';
 import ProtectedRoute from '../components/common/ProtectedRoute';
+import { useAuth } from '../context/AuthContext';
 
 // Lazy-loaded Route Pages for code-splitting
 const Dashboard = lazy(() => import('../pages/Dashboard'));
@@ -18,6 +19,7 @@ const TrainingHistory = lazy(() => import('../pages/TrainingHistory'));
 const Settings = lazy(() => import('../pages/Settings'));
 const Login = lazy(() => import('../pages/Login'));
 const Register = lazy(() => import('../pages/Register'));
+const Landing = lazy(() => import('../pages/Landing'));
 const About = lazy(() => import('../pages/About'));
 const Documentation = lazy(() => import('../pages/Documentation'));
 const FAQ = lazy(() => import('../pages/FAQ'));
@@ -37,6 +39,12 @@ const RouteFallback = () => (
   </div>
 );
 
+const RootEntry = () => {
+  const { isAuthenticated, isInitializing } = useAuth();
+  if (isInitializing) return <RouteFallback />;
+  return isAuthenticated ? <MainLayout /> : <PublicPageLayout><Landing /></PublicPageLayout>;
+};
+
 export const AppRoutes = () => {
   return (
     <Suspense fallback={<RouteFallback />}>
@@ -45,26 +53,29 @@ export const AppRoutes = () => {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
 
-        {/* Protected Dashboard Layout Routes */}
+        {/* Root: Public Landing when signed out, Workspace Dashboard when signed in */}
+        <Route path="/" element={<RootEntry />}>
+          <Route index element={<Dashboard />} />
+        </Route>
+
+        {/* Protected Workspace Routes */}
         <Route
-          path="/"
           element={
             <ProtectedRoute>
               <MainLayout />
             </ProtectedRoute>
           }
         >
-          <Route index element={<Dashboard />} />
-          <Route path="datasets" element={<Datasets />} />
-          <Route path="upload-dataset" element={<UploadDataset />} />
-          <Route path="data-explorer" element={<DataExplorer />} />
-          <Route path="preprocessing" element={<Preprocessing />} />
-          <Route path="model-training" element={<ModelTraining />} />
-          <Route path="model-comparison" element={<ModelComparison />} />
-          <Route path="predictions" element={<Predictions />} />
-          <Route path="saved-models" element={<SavedModels />} />
-          <Route path="training-history" element={<TrainingHistory />} />
-          <Route path="settings" element={<Settings />} />
+          <Route path="/datasets" element={<Datasets />} />
+          <Route path="/upload-dataset" element={<UploadDataset />} />
+          <Route path="/data-explorer" element={<DataExplorer />} />
+          <Route path="/preprocessing" element={<Preprocessing />} />
+          <Route path="/model-training" element={<ModelTraining />} />
+          <Route path="/model-comparison" element={<ModelComparison />} />
+          <Route path="/predictions" element={<Predictions />} />
+          <Route path="/saved-models" element={<SavedModels />} />
+          <Route path="/training-history" element={<TrainingHistory />} />
+          <Route path="/settings" element={<Settings />} />
         </Route>
 
         {/* SaaS Info, Docs & Legal Routes (accessible both signed-in and publicly) */}

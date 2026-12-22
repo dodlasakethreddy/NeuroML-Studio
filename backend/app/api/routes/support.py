@@ -1,10 +1,11 @@
 from datetime import datetime
-from typing import Optional
+from typing import List, Optional
 from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 from app.database.connection import get_db
-from app.database.models import SupportMessage
+from app.database.models import SupportMessage, User
+from app.core.dependencies import get_current_user
 
 router = APIRouter(prefix="/support", tags=["Support"])
 
@@ -21,6 +22,13 @@ class ContactResponse(BaseModel):
     created_at: datetime
     message: str
     model_config = ConfigDict(from_attributes=True)
+
+class SupportTicketItem(BaseModel):
+    ticket_id: str
+    category: str
+    subject: str
+    status: str = "received"
+    created_at: datetime
 
 @router.post("/contact", response_model=ContactResponse, status_code=status.HTTP_201_CREATED)
 def submit_contact_message(req: ContactRequest, db: Session = Depends(get_db)):
@@ -41,3 +49,26 @@ def submit_contact_message(req: ContactRequest, db: Session = Depends(get_db)):
         created_at=entry.created_at,
         message=f"Your message was saved under reference {short_ref}.",
     )
+
+@router.get("/tickets", response_model=List[SupportTicketItem])
+def get_my_support_tickets(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    rows = (
+        db.query(SupportMessage)
+        .filter(SupportMessage.email == current_user.email)
+        .order_by(SupportMessage.created_at.desc())
+        .limit(20)
+        .all()
+    )
+    return [
+        SupportTicketItem(
+            ticket_id=f"SUP-{r.id[:8].upper()}",
+            category=r.category,
+            subject=r.subject,
+            status="received",
+            created_at=r.created_at,
+        )
+        for r in rows
+    ]
