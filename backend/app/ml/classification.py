@@ -10,7 +10,10 @@ from sklearn.naive_bayes import GaussianNB
 import xgboost as xgb
 
 def _worker_jobs() -> int:
-    return min(4, max(1, os.cpu_count() or 2))
+    # Render free tier runs on 0.1 vCPU / 512 MB RAM; multi-process n_jobs>1 thrashes CPU and spikes RAM.
+    if os.getenv("RENDER"):
+        return 1
+    return min(2, max(1, os.cpu_count() or 1))
 
 def get_logistic_regression(params: Dict[str, Any]) -> LogisticRegression:
     c_val = float(params.get("C", 1.0))
@@ -77,9 +80,9 @@ def get_svc(params: Dict[str, Any]) -> SVC:
         gamma=gamma,
         class_weight=class_weight,
         probability=True,
-        cache_size=500,
+        cache_size=200,
         tol=1e-3,
-        max_iter=2000,
+        max_iter=1200,
         random_state=42,
     )
 

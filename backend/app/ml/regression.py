@@ -9,7 +9,9 @@ from sklearn.svm import SVR
 import xgboost as xgb
 
 def _worker_jobs() -> int:
-    return min(4, max(1, os.cpu_count() or 2))
+    if os.getenv("RENDER"):
+        return 1
+    return min(2, max(1, os.cpu_count() or 1))
 
 def _parse_bool(val: Any, default: bool = True) -> bool:
     if isinstance(val, bool):

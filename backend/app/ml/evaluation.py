@@ -218,7 +218,7 @@ def compute_feature_importance(
     if col_scores is None:
         method = "permutation"
         try:
-            sample_n = min(300, len(X_test))
+            sample_n = min(150, len(X_test))
             if sample_n < 2:
                 return []
             X_sample = X_test.iloc[:sample_n] if hasattr(X_test, "iloc") else X_test[:sample_n]
@@ -227,7 +227,7 @@ def compute_feature_importance(
                 full_pipeline,
                 X_sample,
                 y_sample,
-                n_repeats=5,
+                n_repeats=3,
                 random_state=42,
                 n_jobs=1,
             )

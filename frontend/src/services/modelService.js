@@ -143,7 +143,7 @@ export const modelService = {
       const status = (jobDetails.status || '').toLowerCase();
 
       if (onProgress) {
-        const pct = Math.min(20 + attempts * 9, 94);
+        const pct = Math.min(18 + Math.round(77 * (1 - Math.exp(-attempts / 14))), 96);
         onProgress({
           percent: pct,
           stage: `Training ${algorithms.length} models (${jobDetails.status})...`,

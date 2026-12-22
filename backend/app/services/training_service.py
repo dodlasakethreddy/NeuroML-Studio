@@ -419,21 +419,36 @@ class TrainingService:
             if hasattr(X_test_proc, "toarray"):
                 X_test_proc = X_test_proc.toarray()
 
-            # Precompute bounded subsample for O(n^2) kernel SVM/SVR on large datasets
+            # Precompute bounded subsamples for O(n^2) kernel SVM/SVR and KNN on large datasets
             X_train_svm, y_train_svm = X_train_proc, y_train_fit
-            if len(X_train_proc) > 3500:
+            if len(X_train_proc) > 2000:
                 try:
                     strat_arg = y_train_fit if (is_classification and len(np.unique(y_train_fit)) > 1) else None
                     X_train_svm, _, y_train_svm, _ = train_test_split(
                         X_train_proc,
                         y_train_fit,
-                        train_size=3500,
+                        train_size=2000,
                         random_state=req.random_state,
                         stratify=strat_arg,
                     )
                 except Exception:
-                    X_train_svm = X_train_proc[:3500]
-                    y_train_svm = y_train_fit[:3500]
+                    X_train_svm = X_train_proc[:2000]
+                    y_train_svm = y_train_fit[:2000]
+
+            X_train_knn, y_train_knn = X_train_proc, y_train_fit
+            if len(X_train_proc) > 5000:
+                try:
+                    strat_arg = y_train_fit if (is_classification and len(np.unique(y_train_fit)) > 1) else None
+                    X_train_knn, _, y_train_knn, _ = train_test_split(
+                        X_train_proc,
+                        y_train_fit,
+                        train_size=5000,
+                        random_state=req.random_state,
+                        stratify=strat_arg,
+                    )
+                except Exception:
+                    X_train_knn = X_train_proc[:5000]
+                    y_train_knn = y_train_fit[:5000]
 
             # 8-12. Loop through selected algorithms
             for algo_identifier in req.algorithms:
@@ -459,8 +474,13 @@ class TrainingService:
                     "svc", "svm", "support vector machine", "support_vector_machine",
                     "svr", "support_vector_regressor", "support vector regressor",
                 )
-                fit_X = X_train_svm if (is_svm_algo and len(X_train_proc) > 3500) else X_train_proc
-                fit_y = y_train_svm if (is_svm_algo and len(X_train_proc) > 3500) else y_train_fit
+                is_knn_algo = "knn" in algo_key or "nearest" in algo_key
+                if is_svm_algo and len(X_train_proc) > 2000:
+                    fit_X, fit_y = X_train_svm, y_train_svm
+                elif is_knn_algo and len(X_train_proc) > 5000:
+                    fit_X, fit_y = X_train_knn, y_train_knn
+                else:
+                    fit_X, fit_y = X_train_proc, y_train_fit
 
                 scoring_name = "f1_weighted" if is_classification else "r2"
                 tuning_info: Optional[Dict[str, Any]] = None
