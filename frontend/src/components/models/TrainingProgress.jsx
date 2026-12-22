@@ -29,11 +29,11 @@ export const TrainingProgress = ({
   onCancel,
   onReset,
 }) => {
-  const terminalEndRef = useRef(null);
+  const logContainerRef = useRef(null);
 
   useEffect(() => {
-    if (terminalEndRef.current) {
-      terminalEndRef.current.scrollIntoView({ behavior: 'smooth' });
+    if (logContainerRef.current) {
+      logContainerRef.current.scrollTop = logContainerRef.current.scrollHeight;
     }
   }, [logs]);
 
@@ -386,7 +386,10 @@ export const TrainingProgress = ({
             </div>
           </div>
 
-          <div className="p-3.5 font-mono text-[11px] text-slate-300 max-h-40 overflow-y-auto space-y-1">
+          <div
+            ref={logContainerRef}
+            className="p-3.5 font-mono text-[11px] text-slate-300 max-h-40 overflow-y-auto space-y-1"
+          >
             {logs.map((log, index) => (
               <div
                 key={index}
@@ -401,9 +404,26 @@ export const TrainingProgress = ({
                 {log}
               </div>
             ))}
-            <div ref={terminalEndRef} />
           </div>
         </div>
+
+        {!isFinished && onCancel && (
+          <div className="flex items-center justify-between gap-3 pt-1">
+            <span className="text-[11px] text-slate-400">
+              Stops cleanly after the current algorithm finishes.
+            </span>
+            <Button
+              variant="danger"
+              size="sm"
+              leftIcon={XCircle}
+              isLoading={isCancelling}
+              disabled={isCancelling || !progress?.jobId}
+              onClick={onCancel}
+            >
+              {isCancelling ? 'Cancelling...' : 'Cancel Training'}
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );
