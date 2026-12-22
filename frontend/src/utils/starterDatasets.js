@@ -1,3 +1,15 @@
+// Deterministic PRNG so generated high-row datasets are reproducible with realistic noise
+const createRng = (seed) => {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
 export const STARTER_DATASETS = [
   {
     id: 'fraud',
@@ -74,6 +86,128 @@ export const STARTER_DATASETS = [
         const garage = i % 3;
         const price = Math.round(sqft * 195 + beds * 18000 + baths * 12000 - age * 1400 + garage * 11000 + hoodBonus[hood]);
         lines.push([sqft, beds, baths, age, hood, garage, price].join(','));
+      }
+      return lines.join('\n');
+    },
+  },
+  {
+    id: 'telco_churn_8k',
+    title: 'Telco Customer Churn (8k)',
+    filename: 'starter_telco_churn_8000.csv',
+    problemType: 'Classification',
+    target: 'Churn',
+    rows: 8000,
+    cols: 9,
+    description: 'High-row telecom retention dataset (8,000 rows) with contracts, billing, tickets & ~2% missing values.',
+    buildCsv: () => {
+      const rand = createRng(4208);
+      const headers = [
+        'Tenure_Months',
+        'Monthly_Charges',
+        'Contract_Type',
+        'Internet_Service',
+        'Tech_Support',
+        'Payment_Method',
+        'Support_Tickets',
+        'AutoPay',
+        'Churn',
+      ];
+      const contracts = ['Month-to-month', 'One year', 'Two year'];
+      const internets = ['Fiber optic', 'DSL', 'No'];
+      const payments = ['Electronic check', 'Credit card', 'Bank transfer', 'Mailed check'];
+      const lines = [headers.join(',')];
+
+      for (let i = 0; i < 8000; i++) {
+        const contract = contracts[rand() < 0.54 ? 0 : rand() < 0.72 ? 1 : 2];
+        const internet = internets[rand() < 0.46 ? 0 : rand() < 0.8 ? 1 : 2];
+        const tenure =
+          contract === 'Month-to-month'
+            ? Math.max(1, Math.round(1 + rand() * 34))
+            : Math.max(3, Math.round(12 + rand() * 60));
+        const baseCharge = internet === 'Fiber optic' ? 76 : internet === 'DSL' ? 52 : 24;
+        const monthly = (baseCharge + rand() * 38).toFixed(2);
+        const techSupport = internet === 'No' ? 'No' : rand() < 0.42 ? 'Yes' : 'No';
+        const payment = payments[Math.floor(rand() * payments.length)];
+        const autoPay = payment === 'Credit card' || payment === 'Bank transfer' ? 'Yes' : rand() < 0.35 ? 'Yes' : 'No';
+        const tickets = Math.floor(rand() * (contract === 'Month-to-month' ? 6 : 3));
+
+        // Non-linear churn logit with realistic market noise
+        let logit = -1.75;
+        if (contract === 'Month-to-month') logit += 1.45;
+        else if (contract === 'Two year') logit -= 1.25;
+        if (internet === 'Fiber optic') logit += 0.55;
+        if (techSupport === 'No' && internet !== 'No') logit += 0.55;
+        if (payment === 'Electronic check') logit += 0.45;
+        if (autoPay === 'Yes') logit -= 0.35;
+        logit += (Number(monthly) - 65) * 0.018;
+        logit -= tenure * 0.032;
+        logit += tickets * 0.34;
+        logit += (rand() - 0.5) * 1.1;
+
+        const prob = 1 / (1 + Math.exp(-logit));
+        const churn = rand() < prob ? 'Yes' : 'No';
+
+        // Inject ~2% missing values for realistic preprocessing tests
+        const tenureCell = rand() < 0.02 ? '' : tenure;
+        const monthlyCell = rand() < 0.015 ? '' : monthly;
+
+        lines.push(
+          [tenureCell, monthlyCell, contract, internet, techSupport, payment, tickets, autoPay, churn].join(',')
+        );
+      }
+      return lines.join('\n');
+    },
+  },
+  {
+    id: 'used_cars_6k',
+    title: 'Used Car Price Valuation (6k)',
+    filename: 'starter_used_cars_6000.csv',
+    problemType: 'Regression',
+    target: 'price_usd',
+    rows: 6000,
+    cols: 9,
+    description: 'High-row automotive pricing dataset (6,000 rows) with mileage, engine, brand & depreciation.',
+    buildCsv: () => {
+      const rand = createRng(9106);
+      const headers = [
+        'Year',
+        'Mileage_KM',
+        'Engine_CC',
+        'Horsepower',
+        'Brand',
+        'Fuel_Type',
+        'Transmission',
+        'Owner_Count',
+        'price_usd',
+      ];
+      const brands = ['Toyota', 'Honda', 'Ford', 'Hyundai', 'BMW', 'Audi'];
+      const brandMult = { Toyota: 1.08, Honda: 1.05, Ford: 0.96, Hyundai: 0.92, BMW: 1.42, Audi: 1.38 };
+      const fuels = ['Petrol', 'Diesel', 'Hybrid', 'Electric'];
+      const fuelBonus = { Petrol: 0, Diesel: 1400, Hybrid: 3200, Electric: 6800 };
+      const lines = [headers.join(',')];
+
+      for (let i = 0; i < 6000; i++) {
+        const year = 2010 + Math.floor(rand() * 16);
+        const age = 2026 - year;
+        const brand = brands[Math.floor(rand() * brands.length)];
+        const fuel = fuels[rand() < 0.45 ? 0 : rand() < 0.72 ? 1 : rand() < 0.9 ? 2 : 3];
+        const transmission = brand === 'BMW' || brand === 'Audi' || fuel === 'Electric' || rand() < 0.65 ? 'Automatic' : 'Manual';
+        const mileage = Math.round(5000 + age * (9500 + rand() * 8500));
+        const engine = fuel === 'Electric' ? 0 : Math.round(1200 + rand() * 2200);
+        const hp = Math.round(95 + (brand === 'BMW' || brand === 'Audi' ? 75 : 0) + (engine / 30) + rand() * 65);
+        const owners = 1 + Math.floor(rand() * Math.min(4, Math.max(1, Math.ceil(age / 4))));
+
+        const base = (16500 + hp * 92 + fuelBonus[fuel] + (transmission === 'Automatic' ? 1600 : 0)) * brandMult[brand];
+        const depreciated = base * Math.pow(0.925, age) - mileage * 0.045 - (owners - 1) * 950;
+        const noise = (rand() - 0.5) * 2600;
+        const price = Math.max(2400, Math.round(depreciated + noise));
+
+        const mileageCell = rand() < 0.015 ? '' : mileage;
+        const hpCell = rand() < 0.015 ? '' : hp;
+
+        lines.push(
+          [year, mileageCell, engine, hpCell, brand, fuel, transmission, owners, price].join(',')
+        );
       }
       return lines.join('\n');
     },
