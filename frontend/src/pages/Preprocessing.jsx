@@ -213,6 +213,63 @@ export const Preprocessing = () => {
         />
       </div>
 
+      {/* Visual Pipeline Flow & 1-Click Presets */}
+      <div className="neu-card p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          {[
+            { label: 'Raw CSV', val: `${selectedDataset.rows?.toLocaleString() || '—'} rows` },
+            { label: 'Impute', val: missingStrategy },
+            { label: 'Encode', val: encodingMethod === 'one_hot' ? 'One-Hot' : 'Label' },
+            { label: 'Scale', val: scalingMethod },
+            { label: 'Split', val: `${splitRatio}/${100 - splitRatio}` },
+          ].map((node, idx, arr) => (
+            <React.Fragment key={node.label}>
+              <div className="px-2.5 py-1.5 rounded-lg bg-[#0D1323] border border-[#2E3F66] flex items-center gap-1.5">
+                <span className="text-[10px] text-slate-400 uppercase font-semibold">{node.label}:</span>
+                <span className="font-mono font-bold text-purple-300">{node.val}</span>
+              </div>
+              {idx < arr.length - 1 && (
+                <ArrowRight className="w-3.5 h-3.5 text-slate-500 shrink-0 hidden sm:inline" />
+              )}
+            </React.Fragment>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <span className="text-[11px] font-semibold text-slate-400">Presets:</span>
+          {[
+            {
+              label: 'Balanced Default',
+              cfg: { missing: 'median', dedup: true, enc: 'one_hot', scale: 'standard', split: 80 },
+            },
+            {
+              label: 'Tree-Friendly',
+              cfg: { missing: 'median', dedup: true, enc: 'label', scale: 'none', split: 80 },
+            },
+            {
+              label: 'Linear / SVM Ready',
+              cfg: { missing: 'mean', dedup: true, enc: 'one_hot', scale: 'robust', split: 80 },
+            },
+          ].map((p) => (
+            <button
+              key={p.label}
+              type="button"
+              onClick={() => {
+                setMissingStrategy(p.cfg.missing);
+                setRemoveDuplicates(p.cfg.dedup);
+                setEncodingMethod(p.cfg.enc);
+                setScalingMethod(p.cfg.scale);
+                setSplitRatio(p.cfg.split);
+                addToast({ type: 'info', message: `Applied "${p.label}" preprocessing preset.` });
+              }}
+              className="px-2.5 py-1 rounded-lg bg-[#10172A] hover:bg-purple-600/20 border border-[#334670] hover:border-purple-500/50 text-[11px] font-semibold text-slate-300 transition-colors"
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left 2 Cols: Pipeline Configuration Steps */}
         <div className="lg:col-span-2 flex flex-col gap-5">

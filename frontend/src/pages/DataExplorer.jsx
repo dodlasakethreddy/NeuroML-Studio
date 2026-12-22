@@ -48,6 +48,7 @@ export const DataExplorer = () => {
   const [backendStats, setBackendStats] = useState(null);
   const [isLoadingStats, setIsLoadingStats] = useState(false);
   const [statsSearch, setStatsSearch] = useState('');
+  const [schemaFilter, setSchemaFilter] = useState('all'); // 'all' | 'numeric' | 'categorical' | 'missing'
 
   useEffect(() => {
     if (!selectedDataset?.id) return;
@@ -417,16 +418,36 @@ export const DataExplorer = () => {
 
           {/* Right: Feature Schema Breakdown */}
           <div className="neu-card p-5 lg:col-span-8 flex flex-col gap-4">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <div className="p-1.5 rounded-lg bg-blue-500/15 border border-blue-500/30 text-blue-400">
                   <Layers className="w-4 h-4" />
                 </div>
                 <h3 className="text-sm font-bold text-white">Feature Schema Breakdown</h3>
               </div>
-              <span className="px-3 py-1 rounded-full bg-[#10172A] border border-[#334670] text-[11px] font-semibold text-slate-300">
-                {columnsList.length} Total Columns
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-1 bg-[#10172A] p-0.5 rounded-lg border border-[#334670] text-[11px]">
+                  {[
+                    { id: 'all', label: `All (${columnsList.length})` },
+                    { id: 'numeric', label: 'Numeric' },
+                    { id: 'categorical', label: 'Categorical' },
+                    { id: 'missing', label: 'Has Missing' },
+                  ].map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setSchemaFilter(f.id)}
+                      className={`px-2 py-1 rounded-md font-semibold transition-colors ${
+                        schemaFilter === f.id
+                          ? 'bg-purple-600 text-white'
+                          : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
 
             <div className="rounded-xl border border-[#2E3F66] bg-[#10172A]/60 overflow-hidden">
@@ -442,7 +463,17 @@ export const DataExplorer = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#283758] text-slate-300">
-                    {columnsList.map((col, idx) => {
+                    {columnsList
+                      .filter((col) => {
+                        const t = (col.type || '').toLowerCase();
+                        const isNum = t === 'numeric' || t === 'integer' || t === 'float';
+                        const miss = Number(col.missing || 0);
+                        if (schemaFilter === 'numeric') return isNum;
+                        if (schemaFilter === 'categorical') return !isNum;
+                        if (schemaFilter === 'missing') return miss > 0;
+                        return true;
+                      })
+                      .map((col, idx) => {
                       const isNumeric = (col.type || '').toLowerCase() === 'numeric' || (col.type || '').toLowerCase() === 'integer' || (col.type || '').toLowerCase() === 'float';
                       const isTargetCol = col.isTarget || (target && col.name === target);
                       const missingCount = Number(col.missing || 0);

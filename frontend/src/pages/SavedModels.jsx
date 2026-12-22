@@ -27,6 +27,7 @@ import FeatureImportanceChart from '../components/charts/FeatureImportanceChart'
 import Modal from '../components/common/Modal';
 import Button from '../components/common/Button';
 import Badge from '../components/common/Badge';
+import SkeletonGrid from '../components/common/SkeletonGrid';
 import { formatDate, sortModelsByRank } from '../utils/formatters';
 
 export const SavedModels = () => {
@@ -386,13 +387,7 @@ export const SavedModels = () => {
       </div>
 
       {isLoading && models.length === 0 ? (
-        <div className="text-center py-16 neu-card rounded-2xl border border-[#2E3F66] bg-[#131B2E]/90 p-8 max-w-md mx-auto">
-          <Cpu className="w-12 h-12 text-purple-400 mx-auto mb-3 animate-pulse" />
-          <h3 className="text-lg font-bold text-white">Loading Models...</h3>
-          <p className="text-xs text-slate-400 mt-1">
-            Syncing your trained models from Neon &amp; Supabase Storage.
-          </p>
-        </div>
+        <SkeletonGrid count={3} />
       ) : fetchError && models.length === 0 ? (
         <div className="text-center py-16 neu-card rounded-2xl border border-[#2E3F66] bg-[#131B2E]/90 p-8 max-w-md mx-auto">
           <Cpu className="w-12 h-12 text-amber-400 mx-auto mb-3" />

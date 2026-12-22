@@ -22,6 +22,7 @@ import DatasetCard from '../components/datasets/DatasetCard';
 import Button from '../components/common/Button';
 import Modal from '../components/common/Modal';
 import Badge from '../components/common/Badge';
+import SkeletonGrid from '../components/common/SkeletonGrid';
 import { formatDate } from '../utils/formatters';
 
 export const Datasets = () => {
@@ -185,13 +186,7 @@ export const Datasets = () => {
 
       {/* Datasets View */}
       {isLoading && datasets.length === 0 ? (
-        <div className="text-center py-16 neu-card p-8 max-w-md mx-auto">
-          <Database className="w-12 h-12 text-purple-400 mx-auto mb-3 animate-pulse" />
-          <h3 className="text-lg font-bold text-white">Loading Datasets...</h3>
-          <p className="text-xs text-slate-400 mt-1">
-            Syncing your datasets from Neon &amp; Supabase Storage. If Render just woke up, this takes a few seconds.
-          </p>
-        </div>
+        <SkeletonGrid count={3} />
       ) : fetchError && datasets.length === 0 ? (
         <div className="text-center py-16 neu-card p-8 max-w-md mx-auto">
           <Database className="w-12 h-12 text-amber-400 mx-auto mb-3" />

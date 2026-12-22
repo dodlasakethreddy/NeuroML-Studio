@@ -10,21 +10,25 @@ export const ToastContainer = () => {
   const variants = {
     success: {
       accent: 'border-l-4 border-l-emerald-500',
+      bar: 'bg-emerald-500/70',
       iconBox: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400',
       icon: <CheckCircle2 className="w-4 h-4" />,
     },
     error: {
       accent: 'border-l-4 border-l-rose-500',
+      bar: 'bg-rose-500/70',
       iconBox: 'bg-rose-500/15 border-rose-500/30 text-rose-400',
       icon: <AlertCircle className="w-4 h-4" />,
     },
     warning: {
       accent: 'border-l-4 border-l-amber-500',
+      bar: 'bg-amber-500/70',
       iconBox: 'bg-amber-500/15 border-amber-500/30 text-amber-400',
       icon: <AlertTriangle className="w-4 h-4" />,
     },
     info: {
       accent: 'border-l-4 border-l-purple-500',
+      bar: 'bg-purple-500/70',
       iconBox: 'bg-purple-500/15 border-purple-500/30 text-purple-400',
       icon: <Info className="w-4 h-4" />,
     },
@@ -38,7 +42,7 @@ export const ToastContainer = () => {
           <div
             key={toast.id}
             role="status"
-            className={`neu-card pointer-events-auto flex items-start gap-3 p-3.5 shadow-2xl backdrop-blur-md transition-all duration-200 animate-in slide-in-from-right-5 ${style.accent}`}
+            className={`neu-card relative overflow-hidden pointer-events-auto flex items-start gap-3 p-3.5 shadow-2xl backdrop-blur-md transition-all duration-200 animate-in slide-in-from-right-5 ${style.accent}`}
           >
             <div className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 mt-0.5 ${style.iconBox}`}>
               {style.icon}
@@ -61,6 +65,7 @@ export const ToastContainer = () => {
             >
               <X className="w-3.5 h-3.5" />
             </button>
+            <div className={`absolute bottom-0 left-0 right-0 h-0.5 ${style.bar} opacity-75`} />
           </div>
         );
       })}
