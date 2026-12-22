@@ -82,16 +82,28 @@ export const ModelCard = ({
         </div>
 
         {/* Dedicated Dataset Row */}
-        <div
-          className="mb-3 px-3 py-2 rounded-xl bg-[#10172A] border border-[#2E3F66] flex items-center gap-2 text-xs min-w-0"
-          title={model.datasetName || 'Dataset'}
-        >
-          <Database className="w-3.5 h-3.5 text-purple-400 shrink-0" />
-          <span className="text-[11px] text-slate-400 shrink-0">Dataset:</span>
-          <span className="font-semibold text-white truncate">
-            {model.datasetName || 'Dataset'}
-          </span>
-        </div>
+        {(() => {
+          const rawDs = model.datasetName || 'Dataset';
+          const isRemoved = !model.datasetId || rawDs.includes('(Removed)');
+          const cleanDs = rawDs.replace(/\s*\(Removed\)\s*$/i, '').trim() || 'Dataset';
+          return (
+            <div
+              className="mb-3 px-3 py-2 rounded-xl bg-[#10172A] border border-[#2E3F66] flex items-center justify-between gap-2 text-xs min-w-0"
+              title={rawDs}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <Database className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                <span className="text-[11px] text-slate-400 shrink-0">Dataset:</span>
+                <span className="font-semibold text-white truncate">{cleanDs}</span>
+              </div>
+              {isRemoved && (
+                <span className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/35 text-[9px] font-bold text-amber-400 shrink-0">
+                  Removed
+                </span>
+              )}
+            </div>
+          );
+        })()}
 
         {/* 3-Cell Metrics Strip (Matching DatasetCard) */}
         <div className="grid grid-cols-3 gap-2 bg-[#10172A] p-2.5 rounded-xl border border-[#2E3F66] text-center mb-3.5">

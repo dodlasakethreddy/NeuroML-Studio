@@ -17,6 +17,7 @@ import {
   X,
   LayoutGrid,
   Table as TableIcon,
+  FileText,
 } from 'lucide-react';
 import { useDataset } from '../context/DatasetContext';
 import modelService from '../services/modelService';
@@ -95,6 +96,63 @@ export const SavedModels = () => {
   const regressionCount = models.filter(
     (m) => m.problemType === 'Regression'
   ).length;
+
+  const handleExportModelCard = (model) => {
+    if (!model) return;
+    const isCls = (model.problemType || '').toLowerCase() === 'classification';
+    const metricLines = isCls
+      ? [
+          `- **Accuracy:** ${model.accuracy ?? '—'}%`,
+          `- **Precision:** ${model.precision ?? '—'}%`,
+          `- **Recall:** ${model.recall ?? '—'}%`,
+          `- **F1 Score:** ${model.f1Score ?? '—'}%`,
+          model.rocAuc != null ? `- **ROC-AUC:** ${model.rocAuc}%` : null,
+        ].filter(Boolean)
+      : [
+          `- **R² Score:** ${model.r2Score ?? '—'}`,
+          `- **MAE:** ${model.mae ?? '—'}`,
+          `- **RMSE:** ${model.rmse ?? '—'}`,
+        ];
+    const fiLines = (model.featureImportance || [])
+      .slice(0, 8)
+      .map((f, i) => `${i + 1}. \`${f.feature}\` — ${(Number(f.importance || 0) * 100).toFixed(2)}%`);
+
+    const md = [
+      `# Model Card: ${model.name}`,
+      ``,
+      `- **Algorithm:** ${model.algorithm}`,
+      `- **Problem Type:** ${model.problemType}`,
+      `- **Target Column:** \`${model.target || 'Target'}\``,
+      `- **Dataset:** ${model.datasetName || 'Dataset'}`,
+      `- **Training Duration:** ${model.duration || '—'}`,
+      `- **Created:** ${formatDate(model.createdDate || model.trainingDate)}`,
+      ``,
+      `## Evaluation Metrics`,
+      ...metricLines,
+      ``,
+      `## Top Feature Drivers`,
+      ...(fiLines.length > 0 ? fiLines : ['_No feature importance data recorded._']),
+      ``,
+      `## Input Features (${model.features?.length || 0})`,
+      (model.features || []).map((f) => `\`${f}\``).join(', ') || '—',
+      ``,
+      `## Hyperparameters`,
+      '```json',
+      JSON.stringify(model.hyperparameters || {}, null, 2),
+      '```',
+    ].join('\n');
+
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${(model.algorithm || 'model').toLowerCase().replace(/[^a-z0-9]+/g, '_')}_model_card.md`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    addToast({ type: 'success', message: 'Exported Model Card (.md).' });
+  };
 
   const handleUseForPrediction = (model) => {
     setSelectedModelId(model.id);
@@ -562,27 +620,37 @@ export const SavedModels = () => {
           title={`Model Specs: ${modelToView.name}`}
           subtitle={`Trained on ${modelToView.datasetName} (${modelToView.problemType})`}
           footer={
-            <>
+            <div className="flex flex-wrap items-center justify-between gap-2 w-full">
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() => setModelToView(null)}
+                leftIcon={FileText}
+                onClick={() => handleExportModelCard(modelToView)}
               >
-                Close
+                Export Model Card
               </Button>
-
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => {
-                  handleUseForPrediction(modelToView);
-                  setModelToView(null);
-                }}
-                rightIcon={Zap}
-              >
-                Use for Prediction
-              </Button>
-            </>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setModelToView(null)}
+                >
+                  Close
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  leftIcon={Zap}
+                  onClick={() => {
+                    const m = modelToView;
+                    setModelToView(null);
+                    handleUseForPrediction(m);
+                  }}
+                >
+                  Use for Prediction
+                </Button>
+              </div>
+            </div>
           }
         >
           <div className="space-y-4 text-xs">

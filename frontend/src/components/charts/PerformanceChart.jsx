@@ -54,7 +54,7 @@ export const PerformanceChart = ({
 }) => {
   const [chartType, setChartType] = useState('bar'); // 'bar' | 'line' | 'speed'
   const [metricFocus, setMetricFocus] = useState('all'); // 'all' | 'rocAuc' | 'accuracy' | 'f1' | 'r2' | 'rmse' | 'runtime'
-  const [zoomScale, setZoomScale] = useState(false);
+  const [zoomScale, setZoomScale] = useState(true);
 
   const isClassification = problemType === 'Classification';
 
