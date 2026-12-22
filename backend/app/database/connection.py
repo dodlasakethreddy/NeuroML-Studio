@@ -73,6 +73,9 @@ def init_db():
                         "ALTER TABLE trained_models ADD CONSTRAINT trained_models_dataset_id_fkey "
                         "FOREIGN KEY (dataset_id) REFERENCES datasets(id) ON DELETE SET NULL"
                     ))
+                    conn.execute(text("ALTER TABLE training_jobs ADD COLUMN IF NOT EXISTS progress_pct INTEGER NOT NULL DEFAULT 0"))
+                    conn.execute(text("ALTER TABLE training_jobs ADD COLUMN IF NOT EXISTS current_stage VARCHAR(255)"))
+                    conn.execute(text("ALTER TABLE training_jobs ADD COLUMN IF NOT EXISTS completed_algorithms JSON NOT NULL DEFAULT '[]'"))
             logger.info("Database tables verified.")
     except Exception as e:
         logger.warning(f"Could not initialize database on startup: {e}. Check DATABASE_URL.")

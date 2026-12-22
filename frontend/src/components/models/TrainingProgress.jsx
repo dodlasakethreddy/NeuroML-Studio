@@ -8,6 +8,7 @@ import {
   Zap,
   Clock,
   RotateCcw,
+  XCircle,
 } from 'lucide-react';
 import Button from '../common/Button';
 import Badge from '../common/Badge';
@@ -17,6 +18,7 @@ import { formatAlgorithmName } from '../../utils/formatters';
 export const TrainingProgress = ({
   progress,
   isFinished = false,
+  isCancelling = false,
   algorithms = [],
   logs = [],
   trainedModels = [],
@@ -24,6 +26,7 @@ export const TrainingProgress = ({
   problemType = 'Classification',
   onViewComparison,
   onUseModel,
+  onCancel,
   onReset,
 }) => {
   const terminalEndRef = useRef(null);
@@ -87,7 +90,7 @@ export const TrainingProgress = ({
             </div>
           </div>
 
-          {isFinished && (
+          {isFinished ? (
             <div className="flex flex-wrap items-center gap-2.5">
               <Button variant="secondary" size="sm" leftIcon={RotateCcw} onClick={onReset}>
                 New Run
@@ -101,7 +104,18 @@ export const TrainingProgress = ({
                 Full Comparison
               </Button>
             </div>
-          )}
+          ) : onCancel ? (
+            <Button
+              variant="danger"
+              size="sm"
+              leftIcon={XCircle}
+              isLoading={isCancelling}
+              disabled={isCancelling || !progress?.jobId}
+              onClick={onCancel}
+            >
+              {isCancelling ? 'Cancelling...' : 'Cancel Training'}
+            </Button>
+          ) : null}
         </div>
 
         {/* Progress Bar */}
@@ -127,11 +141,22 @@ export const TrainingProgress = ({
 
         {/* Algorithms Status Pills */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-          {algorithms.map((algo, idx) => {
-            const pct = progress?.percent || 0;
-            const threshold = Math.round(((idx + 1) / Math.max(algorithms.length, 1)) * 90);
-            const isDone = isFinished || pct >= threshold + 5;
-            const isCurrent = !isFinished && !isDone && pct >= Math.max(10, threshold - 25);
+          {algorithms.map((algo) => {
+            const completedList = Array.isArray(progress?.completedAlgorithms)
+              ? progress.completedAlgorithms.map((s) => String(s).toLowerCase())
+              : [];
+            const stageLower = String(progress?.currentStage || progress?.stage || '').toLowerCase();
+            const idLower = String(algo.id || '').toLowerCase();
+            const nameLower = String(algo.name || '').toLowerCase();
+
+            const isDone =
+              isFinished ||
+              completedList.includes(idLower) ||
+              completedList.includes(nameLower);
+            const isCurrent =
+              !isFinished &&
+              !isDone &&
+              (stageLower.includes(idLower) || stageLower.includes(nameLower));
 
             return (
               <div

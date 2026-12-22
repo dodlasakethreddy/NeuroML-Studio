@@ -61,3 +61,11 @@ def get_training_job_status(
 ):
     status_dict = TrainingService.get_job_status(job_id, current_user, db)
     return TrainingJobDetailResponse(**status_dict)
+
+@router.post("/{job_id}/cancel")
+def cancel_training_job(
+    job_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    return TrainingService.cancel_training_job(job_id, current_user, db)

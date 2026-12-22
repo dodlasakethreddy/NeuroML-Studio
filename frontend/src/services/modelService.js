@@ -129,11 +129,21 @@ export const modelService = {
       throw new Error('Training job initialization failed.');
     }
 
+    if (onProgress) {
+      onProgress({
+        jobId,
+        percent: 8,
+        stage: 'Queued training job...',
+        completedAlgorithms: [],
+      });
+    }
+
     // Polling loop
     let attempts = 0;
     const maxAttempts = 180;
     let jobDetails = null;
     let jobCompleted = false;
+    let lastStageLogged = null;
 
     while (attempts < maxAttempts) {
       await new Promise((resolve) => setTimeout(resolve, 1200));
@@ -141,22 +151,47 @@ export const modelService = {
 
       jobDetails = await api.get(`/training/${jobId}`);
       const status = (jobDetails.status || '').toLowerCase();
+      const completedAlgorithms = Array.isArray(jobDetails.completed_algorithms)
+        ? jobDetails.completed_algorithms
+        : [];
+      const currentStage =
+        jobDetails.current_stage || `Training ${algorithms.length} models (${jobDetails.status})...`;
+      const backendPct = Number(jobDetails.progress_pct);
+      const pct = Number.isFinite(backendPct) && backendPct > 0
+        ? Math.min(98, backendPct)
+        : Math.min(18 + Math.round(77 * (1 - Math.exp(-attempts / 14))), 96);
 
       if (onProgress) {
-        const pct = Math.min(18 + Math.round(77 * (1 - Math.exp(-attempts / 14))), 96);
+        const shouldLog = currentStage && currentStage !== lastStageLogged;
+        if (shouldLog) lastStageLogged = currentStage;
         onProgress({
+          jobId,
           percent: pct,
-          stage: `Training ${algorithms.length} models (${jobDetails.status})...`,
-          log: `[${new Date().toLocaleTimeString()}] Pipeline state: ${jobDetails.status}...`,
+          stage: currentStage,
+          currentStage,
+          completedAlgorithms,
+          log: shouldLog ? `[${new Date().toLocaleTimeString()}] ${currentStage}` : null,
         });
       }
 
       if (status === 'completed') {
         jobCompleted = true;
         if (onProgress) {
-          onProgress({ percent: 100, stage: 'Completed', log: 'All models trained and evaluated successfully!' });
+          onProgress({
+            jobId,
+            percent: 100,
+            stage: 'Completed',
+            completedAlgorithms,
+            log: 'All models trained and evaluated successfully!',
+          });
         }
         break;
+      }
+
+      if (status === 'cancelled') {
+        const cancelErr = new Error('Training job cancelled by user.');
+        cancelErr.cancelled = true;
+        throw cancelErr;
       }
 
       if (status === 'failed') {
@@ -203,6 +238,11 @@ export const modelService = {
     }
 
     return Object.assign(jobModels, { leaderboard: jobLeaderboard });
+  },
+
+  // Cancel an active training job
+  cancelTraining: async (jobId) => {
+    return await api.post(`/training/${jobId}/cancel`);
   },
 
   // Get training runs history

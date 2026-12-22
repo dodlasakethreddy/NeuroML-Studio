@@ -245,8 +245,17 @@ class TrainingService:
         job = db.query(TrainingJob).filter(TrainingJob.id == job_id).first()
         if not job:
             return []
+        if job.status in ("Cancelling", "Cancelled"):
+            job.status = "Cancelled"
+            job.current_stage = "Cancelled by user"
+            job.completed_at = datetime.now(timezone.utc)
+            db.commit()
+            return []
 
         job.status = "Running"
+        job.progress_pct = 5
+        job.current_stage = "Preparing dataset & preprocessing pipeline..."
+        job.completed_algorithms = []
         db.commit()
 
         try:
@@ -451,7 +460,22 @@ class TrainingService:
                     y_train_knn = y_train_fit[:5000]
 
             # 8-12. Loop through selected algorithms
-            for algo_identifier in req.algorithms:
+            total_algos = max(len(req.algorithms), 1)
+            completed_algos: List[str] = []
+            for algo_idx, algo_identifier in enumerate(req.algorithms):
+                job_check = db.query(TrainingJob).filter(TrainingJob.id == job_id).first()
+                if job_check and job_check.status in ("Cancelling", "Cancelled"):
+                    job_check.status = "Cancelled"
+                    job_check.current_stage = "Cancelled by user"
+                    job_check.completed_at = datetime.now(timezone.utc)
+                    db.commit()
+                    return trained_results
+
+                if job_check:
+                    job_check.current_stage = f"Evaluating {algo_identifier} ({algo_idx + 1}/{total_algos})..."
+                    job_check.progress_pct = max(10, int((algo_idx / total_algos) * 84) + 8)
+                    db.commit()
+
                 start_time = time.time()
                 algo_params = dict((req.hyperparameters or {}).get(algo_identifier, {}))
                 algo_key = algo_identifier.strip().lower()
@@ -681,6 +705,21 @@ class TrainingService:
                     trained_results.append(saved_info)
 
                 evaluated_entries.append(eval_summary)
+                completed_algos.append(algo_identifier)
+                job_prog = db.query(TrainingJob).filter(TrainingJob.id == job_id).first()
+                if job_prog:
+                    job_prog.completed_algorithms = list(completed_algos)
+                    job_prog.progress_pct = min(92, int(((algo_idx + 1) / total_algos) * 84) + 8)
+                    db.commit()
+
+            # Check once more before persisting Top-K models in case user cancelled during the final algorithm
+            job_pre_save = db.query(TrainingJob).filter(TrainingJob.id == job_id).first()
+            if job_pre_save and job_pre_save.status in ("Cancelling", "Cancelled"):
+                job_pre_save.status = "Cancelled"
+                job_pre_save.current_stage = "Cancelled by user"
+                job_pre_save.completed_at = datetime.now(timezone.utc)
+                db.commit()
+                return trained_results
 
             if use_top_k:
                 for _, algo_identifier, full_pipeline, metrics, algo_params, duration_str, eval_summary in top_candidates:
@@ -726,6 +765,8 @@ class TrainingService:
             job_row = db.query(TrainingJob).filter(TrainingJob.id == job_id).first()
             if job_row:
                 job_row.status = "Completed"
+                job_row.progress_pct = 100
+                job_row.current_stage = "Completed"
                 job_row.completed_at = datetime.now(timezone.utc)
                 db.commit()
 
@@ -829,12 +870,37 @@ class TrainingService:
             "problem_type": job.problem_type,
             "target_column": job.target_column,
             "selected_algorithms": job.algorithms,
+            "progress_pct": job.progress_pct or 0,
+            "current_stage": job.current_stage,
+            "completed_algorithms": job.completed_algorithms or [],
             "started_at": job.started_at,
             "completed_at": job.completed_at,
             "error_message": job.error_message,
             "models": models_data,
             "leaderboard": leaderboard,
         }
+
+    @staticmethod
+    def cancel_training_job(
+        job_id: str,
+        user: User,
+        db: Session,
+    ) -> Dict[str, Any]:
+        job = db.query(TrainingJob).filter(TrainingJob.id == job_id).first()
+        if not job:
+            raise HTTPException(status_code=404, detail="Training job not found")
+        if job.user_id != user.id:
+            raise HTTPException(status_code=403, detail="Access denied to this training job")
+
+        if job.status in ("Completed", "Failed", "Cancelled"):
+            return {"job_id": job.id, "status": job.status}
+
+        job.status = "Cancelled" if job.status == "Pending" else "Cancelling"
+        job.current_stage = "Cancelling training job..."
+        if job.status == "Cancelled":
+            job.completed_at = datetime.now(timezone.utc)
+        db.commit()
+        return {"job_id": job.id, "status": job.status}
 
     @staticmethod
     def get_user_training_history(user: User, db: Session) -> List[Dict[str, Any]]:

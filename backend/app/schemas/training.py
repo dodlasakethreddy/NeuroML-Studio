@@ -43,6 +43,9 @@ class TrainingJobDetailResponse(BaseModel):
     problem_type: str
     target_column: str
     selected_algorithms: List[str]
+    progress_pct: int = 0
+    current_stage: Optional[str] = None
+    completed_algorithms: List[str] = []
     started_at: datetime
     completed_at: Optional[datetime] = None
     error_message: Optional[str] = None

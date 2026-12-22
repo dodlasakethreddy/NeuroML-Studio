@@ -65,7 +65,10 @@ class TrainingJob(Base):
     target_column = Column(String(255), nullable=False)
     problem_type = Column(String(50), nullable=False)  # "Classification" or "Regression"
     algorithms = Column(JSON, nullable=False, default=list)
-    status = Column(String(50), nullable=False, default="Pending", index=True)  # Pending, Running, Completed, Failed
+    status = Column(String(50), nullable=False, default="Pending", index=True)  # Pending, Running, Completed, Failed, Cancelling, Cancelled
+    progress_pct = Column(Integer, nullable=False, default=0)
+    current_stage = Column(String(255), nullable=True)
+    completed_algorithms = Column(JSON, nullable=False, default=list)
     started_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
     completed_at = Column(DateTime(timezone=True), nullable=True)
     error_message = Column(Text, nullable=True)

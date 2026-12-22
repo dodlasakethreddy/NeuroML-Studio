@@ -456,3 +456,44 @@ def test_support_contact_submission(isolated_env):
     data = res.json()
     assert data["ticket_id"].startswith("SUP-")
     assert data["status"] == "received"
+
+
+def test_training_progress_fields_and_cancel_endpoint(isolated_env):
+    client, _ = isolated_env
+    reg = client.post(
+        "/api/auth/register",
+        json={"username": "prog_user", "email": "prog@example.com", "password": "password123"},
+    )
+    headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+
+    up = client.post(
+        "/api/datasets/upload",
+        headers=headers,
+        files={"file": ("prog_housing.csv", _make_regression_csv(45), "text/csv")},
+    )
+    ds_id = up.json()["id"]
+
+    train_res = client.post(
+        "/api/training/start",
+        headers=headers,
+        json={
+            "dataset_id": ds_id,
+            "problem_type": "Regression",
+            "target_column": "price",
+            "selected_features": ["sqft", "bedrooms", "neighborhood"],
+            "algorithms": ["linear_regression", "ridge"],
+            "test_size": 0.2,
+        },
+    )
+    assert train_res.status_code == 201
+    job_id = train_res.json()["job_id"]
+
+    detail = client.get(f"/api/training/{job_id}", headers=headers).json()
+    assert detail["status"] == "Completed"
+    assert detail["progress_pct"] == 100
+    assert detail["current_stage"] == "Completed"
+    assert detail["completed_algorithms"] == ["linear_regression", "ridge"]
+
+    cancel_res = client.post(f"/api/training/{job_id}/cancel", headers=headers)
+    assert cancel_res.status_code == 200
+    assert cancel_res.json()["status"] == "Completed"

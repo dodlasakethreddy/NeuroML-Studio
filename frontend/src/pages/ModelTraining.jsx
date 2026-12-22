@@ -28,6 +28,7 @@ import Badge from '../components/common/Badge';
 import ErrorSolutionBanner from '../components/common/ErrorSolutionBanner';
 import { ALGORITHMS } from '../utils/constants';
 import { inferProblemType } from '../services/datasetService';
+import modelService from '../services/modelService';
 
 const ID_NAME_REGEX = /^(id|.*_id|.*id$|transaction_?id|card_?(num|number)|timestamp|date|datetime|uuid)$/i;
 
@@ -71,6 +72,7 @@ export const ModelTraining = () => {
   const [activeParamModalAlgo, setActiveParamModalAlgo] = useState(null);
 
   const [isTraining, setIsTraining] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
   const [trainingComplete, setTrainingComplete] = useState(false);
   const [trainingProgress, setTrainingProgress] = useState(null);
   const [trainingLogs, setTrainingLogs] = useState([]);
@@ -276,6 +278,7 @@ export const ModelTraining = () => {
     setLastTrainedModels([]);
     setLastLeaderboard([]);
     setTrainingError(null);
+    setIsCancelling(false);
     setIsTraining(true);
     setTrainingComplete(false);
     setTrainingProgress({ percent: 8, stage: 'Preparing training job...' });
@@ -330,11 +333,31 @@ export const ModelTraining = () => {
         `[READY] Feature importance & evaluation metrics computed.`,
       ]);
     } catch (err) {
-      setTrainingLogs((prev) => [...prev, `[ERROR] Training interrupted: ${err.message}`]);
-      setTrainingError(err.message || 'Training failed. Please check your configuration and retry.');
-      setIsTraining(false);
+      if (err?.cancelled) {
+        addToast({ type: 'info', message: 'Training job was cancelled.' });
+        setTrainingLogs([]);
+        setIsTraining(false);
+      } else {
+        setTrainingLogs((prev) => [...prev, `[ERROR] Training interrupted: ${err.message}`]);
+        setTrainingError(err.message || 'Training failed. Please check your configuration and retry.');
+        setIsTraining(false);
+      }
     } finally {
+      setIsCancelling(false);
       setIsTraining(false);
+    }
+  };
+
+  const handleCancelTraining = async () => {
+    const jobId = trainingProgress?.jobId;
+    if (!jobId || isCancelling) return;
+    setIsCancelling(true);
+    setTrainingLogs((prev) => [...prev, '[CANCEL] Requesting worker cancellation after current step...']);
+    try {
+      await modelService.cancelTraining(jobId);
+    } catch (err) {
+      addToast({ type: 'error', message: err?.message || 'Could not cancel training job.' });
+      setIsCancelling(false);
     }
   };
 
@@ -475,11 +498,13 @@ export const ModelTraining = () => {
         <TrainingProgress
           progress={trainingProgress}
           isFinished={trainingComplete}
+          isCancelling={isCancelling}
           algorithms={selectedAlgorithms}
           logs={trainingLogs}
           trainedModels={lastTrainedModels}
           leaderboard={lastLeaderboard}
           problemType={problemType}
+          onCancel={handleCancelTraining}
           onViewComparison={() => navigate('/model-comparison')}
           onUseModel={(model) => {
             setSelectedModelId(model.id);
