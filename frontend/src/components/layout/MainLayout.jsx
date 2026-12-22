@@ -7,10 +7,22 @@ import ToastContainer from '../common/Toast';
 import ErrorBoundary from '../common/ErrorBoundary';
 import Footer from './Footer';
 
+const SAAS_INFO_PATHS = new Set([
+  '/about',
+  '/docs',
+  '/faq',
+  '/support',
+  '/contact',
+  '/privacy',
+  '/terms',
+  '/changelog',
+]);
+
 export const MainLayout = () => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const location = useLocation();
+  const showFooter = SAAS_INFO_PATHS.has(location.pathname);
 
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-[#090E1A] text-[#F8FAFC] flex flex-col font-sans">
@@ -32,7 +44,7 @@ export const MainLayout = () => {
           </ErrorBoundary>
         </main>
 
-        <Footer />
+        {showFooter && <Footer />}
       </div>
 
       {/* Global Command Palette (Ctrl + K) */}
