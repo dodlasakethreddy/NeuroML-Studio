@@ -91,16 +91,16 @@ export const STARTER_DATASETS = [
     },
   },
   {
-    id: 'telco_churn_8k',
-    title: 'Telco Customer Churn (8k)',
-    filename: 'starter_telco_churn_8000.csv',
+    id: 'telco_churn_7k',
+    title: 'Telco Customer Churn (7k)',
+    filename: 'starter_telco_churn_7000.csv',
     problemType: 'Classification',
     target: 'Churn',
-    rows: 8000,
+    rows: 7000,
     cols: 9,
-    description: 'High-row telecom retention dataset (8,000 rows) with contracts, billing, tickets & ~2% missing values.',
+    description: 'High-row telecom retention dataset (7,000 rows) with contracts, billing, tickets & ~2% missing values.',
     buildCsv: () => {
-      const rand = createRng(4208);
+      const rand = createRng(4207);
       const headers = [
         'Tenure_Months',
         'Monthly_Charges',
@@ -117,7 +117,7 @@ export const STARTER_DATASETS = [
       const payments = ['Electronic check', 'Credit card', 'Bank transfer', 'Mailed check'];
       const lines = [headers.join(',')];
 
-      for (let i = 0; i < 8000; i++) {
+      for (let i = 0; i < 7000; i++) {
         const contract = contracts[rand() < 0.54 ? 0 : rand() < 0.72 ? 1 : 2];
         const internet = internets[rand() < 0.46 ? 0 : rand() < 0.8 ? 1 : 2];
         const tenure =
@@ -207,6 +207,65 @@ export const STARTER_DATASETS = [
 
         lines.push(
           [year, mileageCell, engine, hpCell, brand, fuel, transmission, owners, price].join(',')
+        );
+      }
+      return lines.join('\n');
+    },
+  },
+  {
+    id: 'loan_default_5k',
+    title: 'Bank Loan Default Risk (5k)',
+    filename: 'starter_loan_default_5000.csv',
+    problemType: 'Classification',
+    target: 'Default',
+    rows: 5000,
+    cols: 9,
+    description: 'High-row credit risk dataset (5,000 rows) with income, DTI ratio, credit score & loan terms.',
+    buildCsv: () => {
+      const rand = createRng(5009);
+      const headers = [
+        'Annual_Income',
+        'Loan_Amount',
+        'Credit_Score',
+        'DTI_Ratio',
+        'Employment_Years',
+        'Home_Ownership',
+        'Loan_Purpose',
+        'Delinquencies_2Y',
+        'Default',
+      ];
+      const homes = ['Rent', 'Mortgage', 'Own'];
+      const purposes = ['Debt_Consolidation', 'Home_Improvement', 'Business', 'Education', 'Medical'];
+      const lines = [headers.join(',')];
+
+      for (let i = 0; i < 5000; i++) {
+        const income = Math.round(24000 + rand() * 145000);
+        const loanAmt = Math.round(3000 + rand() * 42000);
+        const creditScore = Math.round(520 + rand() * 310);
+        const dti = Number((0.06 + rand() * 0.44).toFixed(2));
+        const empYears = Math.floor(rand() * 22);
+        const home = homes[rand() < 0.45 ? 0 : rand() < 0.82 ? 1 : 2];
+        const purpose = purposes[Math.floor(rand() * purposes.length)];
+        const delinq = rand() < 0.72 ? 0 : rand() < 0.9 ? 1 : 2;
+
+        let logit = -1.9;
+        logit += (680 - creditScore) * 0.016;
+        logit += (dti - 0.25) * 4.2;
+        logit += (loanAmt / Math.max(income, 1)) * 2.6;
+        logit += delinq * 0.85;
+        logit -= empYears * 0.04;
+        if (home === 'Rent') logit += 0.35;
+        else if (home === 'Own') logit -= 0.3;
+        logit += (rand() - 0.5) * 1.05;
+
+        const prob = 1 / (1 + Math.exp(-logit));
+        const isDefault = rand() < prob ? 1 : 0;
+
+        const incomeCell = rand() < 0.015 ? '' : income;
+        const creditCell = rand() < 0.015 ? '' : creditScore;
+
+        lines.push(
+          [incomeCell, loanAmt, creditCell, dti, empYears, home, purpose, delinq, isDefault].join(',')
         );
       }
       return lines.join('\n');
