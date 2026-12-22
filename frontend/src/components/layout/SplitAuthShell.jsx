@@ -12,6 +12,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
+import { useAuth } from '../../context/AuthContext';
 import BrandLogo from '../common/BrandLogo';
 
 const FEATURE_KEYWORDS = [
@@ -127,6 +128,7 @@ export const SplitAuthShell = ({
   children,
 }) => {
   const { isDark, toggleTheme } = useTheme();
+  const { isAuthenticated } = useAuth();
 
   return (
     <div
@@ -187,15 +189,24 @@ export const SplitAuthShell = ({
               </Link>
 
               <Link
-                to="/"
+                to={isAuthenticated ? '/' : '/about'}
                 className={`px-4 py-1.5 rounded-full text-xs font-semibold border transition-all inline-flex items-center gap-1.5 shadow-sm ${
                   isDark
                     ? 'text-white bg-white/10 backdrop-blur-md border-white/25 hover:bg-white/20 hover:border-white/40'
                     : 'text-slate-700 bg-white/90 backdrop-blur-md border-slate-300 hover:bg-white hover:border-purple-400'
                 }`}
               >
-                <ChevronLeft size={14} />
-                Back to app
+                {isAuthenticated ? (
+                  <>
+                    <ChevronLeft size={14} />
+                    Back to app
+                  </>
+                ) : (
+                  <>
+                    <Sparkles size={13} className="text-purple-500" />
+                    About Platform
+                  </>
+                )}
               </Link>
             </div>
 
