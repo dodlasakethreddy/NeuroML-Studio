@@ -12,6 +12,7 @@ import {
   Trophy,
   Loader2,
   AlertTriangle,
+  Download,
 } from 'lucide-react';
 import { useDataset } from '../context/DatasetContext';
 import modelService from '../services/modelService';
@@ -109,7 +110,56 @@ export const ModelComparison = () => {
       .finally(() => {
         if (!cancelled) setIsLoadingLeaderboard(false);
       });
-    return () => {
+    const handleExportLeaderboardCsv = () => {
+    if (!displayedLeaderboardModels || displayedLeaderboardModels.length === 0) return;
+    const isCls = activeType === 'Classification';
+    const headers = isCls
+      ? ['Rank', 'Algorithm', 'Dataset', 'Accuracy (%)', 'Precision (%)', 'Recall (%)', 'F1 Score (%)', 'ROC-AUC (%)', 'Duration']
+      : ['Rank', 'Algorithm', 'Dataset', 'R2 Score', 'MAE', 'MSE', 'RMSE', 'Duration'];
+
+    const esc = (v) => {
+      const s = String(v ?? '');
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+
+    const rows = displayedLeaderboardModels.map((m, idx) =>
+      isCls
+        ? [
+            idx + 1,
+            m.name || m.algorithm,
+            m.datasetName || 'Dataset',
+            m.accuracy ?? '',
+            m.precision ?? '',
+            m.recall ?? '',
+            m.f1Score ?? '',
+            m.rocAuc ?? '',
+            m.duration || '',
+          ]
+        : [
+            idx + 1,
+            m.name || m.algorithm,
+            m.datasetName || 'Dataset',
+            m.r2Score ?? '',
+            m.mae ?? '',
+            m.mse ?? '',
+            m.rmse ?? '',
+            m.duration || '',
+          ]
+    );
+
+    const csv = [headers.join(','), ...rows.map((r) => r.map(esc).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `neuroml_${activeType.toLowerCase()}_leaderboard.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  return () => {
       cancelled = true;
     };
   }, [currentInspectedModel?.trainingJobId]);
@@ -161,6 +211,55 @@ export const ModelComparison = () => {
   const handleUseForPrediction = (model) => {
     setSelectedModelId(model.id);
     navigate('/predictions');
+  };
+
+  const handleExportLeaderboardCsv = () => {
+    if (!displayedLeaderboardModels || displayedLeaderboardModels.length === 0) return;
+    const isCls = activeType === 'Classification';
+    const headers = isCls
+      ? ['Rank', 'Algorithm', 'Dataset', 'Accuracy (%)', 'Precision (%)', 'Recall (%)', 'F1 Score (%)', 'ROC-AUC (%)', 'Duration']
+      : ['Rank', 'Algorithm', 'Dataset', 'R2 Score', 'MAE', 'MSE', 'RMSE', 'Duration'];
+
+    const esc = (v) => {
+      const s = String(v ?? '');
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+
+    const rows = displayedLeaderboardModels.map((m, idx) =>
+      isCls
+        ? [
+            idx + 1,
+            m.name || m.algorithm,
+            m.datasetName || 'Dataset',
+            m.accuracy ?? '',
+            m.precision ?? '',
+            m.recall ?? '',
+            m.f1Score ?? '',
+            m.rocAuc ?? '',
+            m.duration || '',
+          ]
+        : [
+            idx + 1,
+            m.name || m.algorithm,
+            m.datasetName || 'Dataset',
+            m.r2Score ?? '',
+            m.mae ?? '',
+            m.mse ?? '',
+            m.rmse ?? '',
+            m.duration || '',
+          ]
+    );
+
+    const csv = [headers.join(','), ...rows.map((r) => r.map(esc).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `neuroml_${activeType.toLowerCase()}_leaderboard.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -401,6 +500,17 @@ export const ModelComparison = () => {
                     {dedupeAlgos ? 'Best per Algorithm' : 'All Saved Runs'}
                   </button>
                 )}
+                {displayedLeaderboardModels.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleExportLeaderboardCsv}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#10172A] border border-[#334670] hover:border-purple-500/50 text-slate-200 text-[11px] font-semibold transition-colors"
+                    title="Download leaderboard as CSV"
+                  >
+                    <Download className="w-3 h-3 text-purple-400" />
+                    <span>Export CSV</span>
+                  </button>
+                )}
                 <Badge variant="blue" size="xs">
                   Click row to inspect
                 </Badge>
@@ -437,7 +547,56 @@ export const ModelComparison = () => {
                 <tbody className="divide-y divide-[#283758] text-slate-200">
                   {displayedLeaderboardModels.map((m, idx) => {
                     const isSelected = currentInspectedModel?.id === m.id;
-                    return (
+                    const handleExportLeaderboardCsv = () => {
+    if (!displayedLeaderboardModels || displayedLeaderboardModels.length === 0) return;
+    const isCls = activeType === 'Classification';
+    const headers = isCls
+      ? ['Rank', 'Algorithm', 'Dataset', 'Accuracy (%)', 'Precision (%)', 'Recall (%)', 'F1 Score (%)', 'ROC-AUC (%)', 'Duration']
+      : ['Rank', 'Algorithm', 'Dataset', 'R2 Score', 'MAE', 'MSE', 'RMSE', 'Duration'];
+
+    const esc = (v) => {
+      const s = String(v ?? '');
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+
+    const rows = displayedLeaderboardModels.map((m, idx) =>
+      isCls
+        ? [
+            idx + 1,
+            m.name || m.algorithm,
+            m.datasetName || 'Dataset',
+            m.accuracy ?? '',
+            m.precision ?? '',
+            m.recall ?? '',
+            m.f1Score ?? '',
+            m.rocAuc ?? '',
+            m.duration || '',
+          ]
+        : [
+            idx + 1,
+            m.name || m.algorithm,
+            m.datasetName || 'Dataset',
+            m.r2Score ?? '',
+            m.mae ?? '',
+            m.mse ?? '',
+            m.rmse ?? '',
+            m.duration || '',
+          ]
+    );
+
+    const csv = [headers.join(','), ...rows.map((r) => r.map(esc).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `neuroml_${activeType.toLowerCase()}_leaderboard.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
                       <tr
                         key={m.id}
                         onClick={() => setSelectedModelForInspection(m)}

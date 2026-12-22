@@ -16,6 +16,7 @@ import {
   Code2,
   Copy,
   Check,
+  Sliders,
 } from 'lucide-react';
 import { useDataset } from '../context/DatasetContext';
 import predictionService from '../services/predictionService';
@@ -45,6 +46,7 @@ export const Predictions = () => {
   const [mode, setMode] = useState('single'); // 'single' | 'batch'
   const [isPredicting, setIsPredicting] = useState(false);
   const [predictionError, setPredictionError] = useState(null);
+  const [whatIfValues, setWhatIfValues] = useState({});
   const [latestPrediction, setLatestPrediction] = useState(predictions[0] || null);
   const [snippetTab, setSnippetTab] = useState('curl'); // 'curl' | 'python'
   const [copiedSnippet, setCopiedSnippet] = useState(false);
@@ -121,6 +123,7 @@ print(resp.json())`;
     try {
       const result = await makePrediction(activeModel, formData);
       setLatestPrediction(result);
+      setWhatIfValues(result?.inputs || formData || {});
     } catch (err) {
       console.error(err);
       setPredictionError(err?.message || 'Prediction failed. Please check your input values.');
@@ -454,6 +457,66 @@ print(resp.json())`;
                         </div>
                       </div>
                     )}
+
+                    {(() => {
+                      const baseInputs = latestPrediction?.inputs || {};
+                      const currentInputs = Object.keys(whatIfValues).length > 0 ? whatIfValues : baseInputs;
+                      const numericEntries = Object.entries(currentInputs)
+                        .filter(([, v]) => v !== '' && v !== null && v !== undefined && !Number.isNaN(Number(v)))
+                        .slice(0, 3);
+                      if (numericEntries.length === 0) return null;
+
+                      return (
+                        <div className="space-y-2.5 pt-2 border-t border-[#2E3F66]">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                              <Sliders className="w-3.5 h-3.5 text-purple-400" />
+                              <span>What-If Simulator</span>
+                            </span>
+                            <button
+                              type="button"
+                              disabled={isPredicting}
+                              onClick={() => handlePredictSubmit(currentInputs)}
+                              className="px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white text-[10px] font-bold transition-colors"
+                            >
+                              {isPredicting ? 'Simulating...' : 'Simulate'}
+                            </button>
+                          </div>
+                          <div className="space-y-2">
+                            {numericEntries.map(([key, val]) => {
+                              const num = Number(val);
+                              const baseNum = Number(baseInputs[key] ?? num);
+                              const absBase = Math.max(Math.abs(baseNum), 10);
+                              const minVal = baseNum >= 0 ? 0 : Math.floor(baseNum - absBase);
+                              const maxVal = Math.ceil(baseNum + absBase * 1.5);
+                              const stepVal = absBase >= 100 ? 1 : 0.1;
+                              return (
+                                <div key={key} className="p-2 rounded-lg bg-[#10172A] border border-[#2E3F66]">
+                                  <div className="flex items-center justify-between text-[11px] mb-1">
+                                    <span className="text-slate-300 font-medium truncate">{key}</span>
+                                    <span className="font-mono text-purple-300 font-bold">{num}</span>
+                                  </div>
+                                  <input
+                                    type="range"
+                                    min={minVal}
+                                    max={maxVal}
+                                    step={stepVal}
+                                    value={num}
+                                    onChange={(e) =>
+                                      setWhatIfValues((prev) => ({
+                                        ...(Object.keys(prev).length > 0 ? prev : baseInputs),
+                                        [key]: Number(e.target.value),
+                                      }))
+                                    }
+                                    className="w-full accent-purple-500 cursor-pointer h-1.5"
+                                  />
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })()}
 
                     <div className="text-[11px] text-slate-400 pt-2 border-t border-[#2E3F66] space-y-1">
                       <div className="flex justify-between gap-2">
