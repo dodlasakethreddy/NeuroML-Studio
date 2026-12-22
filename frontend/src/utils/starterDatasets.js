@@ -14,26 +14,38 @@ export const STARTER_DATASETS = [
   {
     id: 'fraud',
     title: 'Credit Card Fraud Detection',
-    filename: 'starter_credit_fraud_300.csv',
+    filename: 'starter_credit_fraud_5000.csv',
     problemType: 'Classification',
     target: 'Is_Fraud',
-    rows: 300,
+    rows: 5000,
     cols: 7,
-    description: 'Imbalanced transaction dataset with Amount, Hour, Velocity & Foreign flags.',
+    description: 'Imbalanced transaction dataset (5,000 rows) with Amount, Hour, Velocity & Foreign flags.',
     buildCsv: () => {
+      const rand = createRng(1500);
       const headers = ['Amount', 'Transaction_Hour', 'Distance_From_Home_KM', 'Merchant_Category', 'Channel', 'Prior_Failed_Pins', 'Is_Fraud'];
       const cats = ['Grocery', 'Electronics', 'Travel', 'Dining', 'Online_Retail'];
       const channels = ['POS', 'Web', 'Mobile', 'ATM'];
       const lines = [headers.join(',')];
-      for (let i = 0; i < 300; i++) {
-        const isFraud = i % 7 === 0 ? 1 : 0;
-        const amount = isFraud ? (220 + ((i * 53) % 950)).toFixed(2) : (8 + ((i * 19) % 160)).toFixed(2);
-        const hour = isFraud ? (i * 3) % 5 : 8 + ((i * 5) % 14);
-        const dist = isFraud ? (35 + ((i * 17) % 240)).toFixed(1) : (0.5 + ((i * 7) % 18)).toFixed(1);
-        const cat = cats[(i + (isFraud ? 1 : 0)) % cats.length];
-        const ch = channels[(i * 3 + isFraud) % channels.length];
-        const fails = isFraud ? 1 + (i % 3) : (i % 19 === 0 ? 1 : 0);
-        lines.push([amount, hour, dist, cat, ch, fails, isFraud].join(','));
+      for (let i = 0; i < 5000; i++) {
+        const cat = cats[Math.floor(rand() * cats.length)];
+        const ch = channels[Math.floor(rand() * channels.length)];
+        const hour = Math.floor(rand() * 24);
+        const amount = Number((8 + Math.pow(rand(), 1.8) * 1200).toFixed(2));
+        const dist = Number((0.4 + Math.pow(rand(), 1.6) * 260).toFixed(1));
+        const fails = rand() < 0.78 ? 0 : rand() < 0.92 ? 1 : rand() < 0.98 ? 2 : 3;
+
+        let logit = -3.4;
+        logit += (amount - 250) * 0.0035;
+        logit += (dist - 40) * 0.015;
+        logit += fails * 1.15;
+        if (hour <= 5 || hour >= 23) logit += 1.1;
+        if (cat === 'Electronics' || cat === 'Travel') logit += 0.55;
+        if (ch === 'Web' || ch === 'ATM') logit += 0.45;
+        logit += (rand() - 0.5) * 1.1;
+
+        const isFraud = rand() < 1 / (1 + Math.exp(-logit)) ? 1 : 0;
+        const amountCell = rand() < 0.015 ? '' : amount.toFixed(2);
+        lines.push([amountCell, hour, dist, cat, ch, fails, isFraud].join(','));
       }
       return lines.join('\n');
     },
@@ -41,24 +53,36 @@ export const STARTER_DATASETS = [
   {
     id: 'attrition',
     title: 'Employee Attrition Analytics',
-    filename: 'starter_employee_attrition_250.csv',
+    filename: 'starter_employee_attrition_6000.csv',
     problemType: 'Classification',
     target: 'Attrition',
-    rows: 250,
+    rows: 6000,
     cols: 7,
-    description: 'HR retention dataset with Age, Department, MonthlyIncome, OverTime & Tenure.',
+    description: 'HR retention dataset (6,000 rows) with Age, Department, MonthlyIncome, OverTime & Tenure.',
     buildCsv: () => {
+      const rand = createRng(2600);
       const headers = ['Age', 'Department', 'MonthlyIncome', 'JobSatisfaction', 'YearsAtCompany', 'OverTime', 'Attrition'];
       const depts = ['Engineering', 'Sales', 'Finance', 'Operations'];
       const lines = [headers.join(',')];
-      for (let i = 0; i < 250; i++) {
-        const overTime = i % 3 === 0 ? 'Yes' : 'No';
-        const sat = 1 + (i % 4);
-        const tenure = 1 + ((i * 3) % 14);
-        const income = 3200 + ((i * 410) % 9800);
-        const age = 22 + ((i * 7) % 34);
-        const leave = overTime === 'Yes' && sat <= 2 && tenure <= 4 ? 'Yes' : 'No';
-        lines.push([age, depts[i % depts.length], income, sat, tenure, overTime, leave].join(','));
+      for (let i = 0; i < 6000; i++) {
+        const age = Math.round(21 + rand() * 38);
+        const dept = depts[Math.floor(rand() * depts.length)];
+        const overTime = rand() < 0.32 ? 'Yes' : 'No';
+        const sat = 1 + Math.floor(rand() * 4);
+        const tenure = Math.max(0, Math.round(rand() * Math.min(20, age - 20)));
+        const income = Math.round(2800 + tenure * 320 + (dept === 'Engineering' || dept === 'Finance' ? 1400 : 0) + rand() * 6500);
+
+        let logit = -1.6;
+        if (overTime === 'Yes') logit += 1.35;
+        if (dept === 'Sales') logit += 0.45;
+        logit -= sat * 0.45;
+        logit -= tenure * 0.09;
+        logit -= (income - 5000) * 0.00018;
+        logit += (rand() - 0.5) * 1.1;
+
+        const leave = rand() < 1 / (1 + Math.exp(-logit)) ? 'Yes' : 'No';
+        const incomeCell = rand() < 0.015 ? '' : income;
+        lines.push([age, dept, incomeCell, sat, tenure, overTime, leave].join(','));
       }
       return lines.join('\n');
     },
@@ -66,26 +90,32 @@ export const STARTER_DATASETS = [
   {
     id: 'housing',
     title: 'Smart Home Valuation',
-    filename: 'starter_smart_housing_250.csv',
+    filename: 'starter_smart_housing_7000.csv',
     problemType: 'Regression',
     target: 'price_usd',
-    rows: 250,
+    rows: 7000,
     cols: 7,
-    description: 'Real-estate pricing regression dataset with SqFt, Bedrooms, Location & Age.',
+    description: 'Real-estate pricing regression dataset (7,000 rows) with SqFt, Bedrooms, Location & Age.',
     buildCsv: () => {
+      const rand = createRng(3700);
       const headers = ['area_sqft', 'bedrooms', 'bathrooms', 'age_years', 'neighborhood', 'garage_spaces', 'price_usd'];
       const hoods = ['Downtown', 'Suburbs', 'Lakeside', 'TechPark'];
       const hoodBonus = { Downtown: 65000, Suburbs: 25000, Lakeside: 85000, TechPark: 75000 };
       const lines = [headers.join(',')];
-      for (let i = 0; i < 250; i++) {
-        const sqft = 850 + ((i * 97) % 2400);
-        const beds = 1 + (i % 5);
-        const baths = Math.max(1, beds - (i % 2));
-        const age = (i * 3) % 35;
-        const hood = hoods[i % hoods.length];
-        const garage = i % 3;
-        const price = Math.round(sqft * 195 + beds * 18000 + baths * 12000 - age * 1400 + garage * 11000 + hoodBonus[hood]);
-        lines.push([sqft, beds, baths, age, hood, garage, price].join(','));
+      for (let i = 0; i < 7000; i++) {
+        const sqft = Math.round(750 + rand() * 2850);
+        const beds = Math.max(1, Math.min(6, Math.round(sqft / 650 + (rand() - 0.4))));
+        const baths = Math.max(1, Math.min(5, beds - (rand() < 0.45 ? 1 : 0)));
+        const age = Math.floor(rand() * 42);
+        const hood = hoods[Math.floor(rand() * hoods.length)];
+        const garage = Math.floor(rand() * 4);
+        const noise = (rand() - 0.5) * 28000;
+        const price = Math.max(
+          85000,
+          Math.round(sqft * 195 + beds * 18000 + baths * 12000 - age * 1450 + garage * 11000 + hoodBonus[hood] + noise)
+        );
+        const ageCell = rand() < 0.015 ? '' : age;
+        lines.push([sqft, beds, baths, ageCell, hood, garage, price].join(','));
       }
       return lines.join('\n');
     },
