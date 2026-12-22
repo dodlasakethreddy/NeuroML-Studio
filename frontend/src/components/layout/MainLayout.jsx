@@ -5,6 +5,7 @@ import Navbar from './Navbar';
 import CommandPalette from './CommandPalette';
 import ToastContainer from '../common/Toast';
 import ErrorBoundary from '../common/ErrorBoundary';
+import Footer from './Footer';
 
 export const MainLayout = () => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
@@ -30,6 +31,8 @@ export const MainLayout = () => {
             <Outlet />
           </ErrorBoundary>
         </main>
+
+        <Footer />
       </div>
 
       {/* Global Command Palette (Ctrl + K) */}

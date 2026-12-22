@@ -15,6 +15,10 @@ import {
   LogOut,
   Cloud,
   X,
+  BookOpen,
+  HelpCircle,
+  LifeBuoy,
+  Sparkles as ChangelogIcon,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useDataset } from '../../context/DatasetContext';
@@ -49,6 +53,15 @@ const NAV_SECTIONS = [
       { label: 'Saved Models', path: '/saved-models', icon: Bookmark, countKey: 'models' },
       { label: 'Training History', path: '/training-history', icon: History },
       { label: 'Settings', path: '/settings', icon: Settings },
+    ],
+  },
+  {
+    title: 'Resources',
+    items: [
+      { label: 'Documentation', path: '/docs', icon: BookOpen },
+      { label: 'FAQ', path: '/faq', icon: HelpCircle },
+      { label: 'Help & Support', path: '/support', icon: LifeBuoy },
+      { label: 'Changelog', path: '/changelog', icon: ChangelogIcon },
     ],
   },
 ];

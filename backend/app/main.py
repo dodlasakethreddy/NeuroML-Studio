@@ -15,6 +15,7 @@ from app.api.routes.training import router as training_router
 from app.api.routes.comparison import router as comparison_router
 from app.api.routes.saved_models import router as saved_models_router
 from app.api.routes.predictions import router as predictions_router
+from app.api.routes.support import router as support_router
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -110,6 +111,7 @@ app.include_router(training_router, prefix=settings.API_V1_STR)
 app.include_router(comparison_router, prefix=settings.API_V1_STR)
 app.include_router(saved_models_router, prefix=settings.API_V1_STR)
 app.include_router(predictions_router, prefix=settings.API_V1_STR)
+app.include_router(support_router, prefix=settings.API_V1_STR)
 
 @app.api_route("/health", methods=["GET", "HEAD"], tags=["Health"])
 def health_check():

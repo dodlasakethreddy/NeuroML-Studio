@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import MainLayout from '../components/layout/MainLayout';
+import AdaptiveSaaSLayout from '../components/layout/PublicPageLayout';
 import ProtectedRoute from '../components/common/ProtectedRoute';
 
 // Lazy-loaded Route Pages for code-splitting
@@ -17,6 +18,15 @@ const TrainingHistory = lazy(() => import('../pages/TrainingHistory'));
 const Settings = lazy(() => import('../pages/Settings'));
 const Login = lazy(() => import('../pages/Login'));
 const Register = lazy(() => import('../pages/Register'));
+const About = lazy(() => import('../pages/About'));
+const Documentation = lazy(() => import('../pages/Documentation'));
+const FAQ = lazy(() => import('../pages/FAQ'));
+const Support = lazy(() => import('../pages/Support'));
+const Contact = lazy(() => import('../pages/Contact'));
+const Privacy = lazy(() => import('../pages/Privacy'));
+const Terms = lazy(() => import('../pages/Terms'));
+const Changelog = lazy(() => import('../pages/Changelog'));
+const NotFound = lazy(() => import('../pages/NotFound'));
 
 const RouteFallback = () => (
   <div className="min-h-[45vh] flex items-center justify-center">
@@ -57,8 +67,18 @@ export const AppRoutes = () => {
           <Route path="settings" element={<Settings />} />
         </Route>
 
-        {/* Catch-all */}
-        <Route path="*" element={<Navigate to="/" replace />} />
+        {/* SaaS Info, Docs & Legal Routes (accessible both signed-in and publicly) */}
+        <Route element={<AdaptiveSaaSLayout />}>
+          <Route path="/about" element={<About />} />
+          <Route path="/docs" element={<Documentation />} />
+          <Route path="/faq" element={<FAQ />} />
+          <Route path="/support" element={<Support />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/terms" element={<Terms />} />
+          <Route path="/changelog" element={<Changelog />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
       </Routes>
     </Suspense>
   );

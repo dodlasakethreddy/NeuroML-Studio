@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Database, Cpu, LayoutDashboard, Sliders, BarChart3, TrendingUp, Settings, X, ArrowRight } from 'lucide-react';
+import { Search, Database, Cpu, LayoutDashboard, Sliders, BarChart3, TrendingUp, Settings, BookOpen, HelpCircle, LifeBuoy, Info, Mail, Sparkles, X, ArrowRight } from 'lucide-react';
 import { useDataset } from '../../context/DatasetContext';
 
 export const CommandPalette = ({ isOpen, onClose }) => {
@@ -34,6 +34,12 @@ export const CommandPalette = ({ isOpen, onClose }) => {
     { label: 'Model Comparison', path: '/model-comparison', icon: BarChart3 },
     { label: 'Predictions', path: '/predictions', icon: TrendingUp },
     { label: 'Settings', path: '/settings', icon: Settings },
+    { label: 'Documentation', path: '/docs', icon: BookOpen },
+    { label: 'FAQ', path: '/faq', icon: HelpCircle },
+    { label: 'Help & Support', path: '/support', icon: LifeBuoy },
+    { label: 'Changelog', path: '/changelog', icon: Sparkles },
+    { label: 'About Us', path: '/about', icon: Info },
+    { label: 'Contact Us', path: '/contact', icon: Mail },
   ];
 
   const filteredLinks = quickLinks.filter((l) =>

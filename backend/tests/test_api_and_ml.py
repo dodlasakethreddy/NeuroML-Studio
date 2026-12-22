@@ -438,3 +438,21 @@ def test_dataset_delete_preserves_saved_models_and_predictions(isolated_env):
     assert pred_res.status_code == 200
     assert "predicted_result" in pred_res.json()
     assert len(pred_res.json().get("explanation", [])) > 0
+
+
+def test_support_contact_submission(isolated_env):
+    client, _ = isolated_env
+    res = client.post(
+        "/api/support/contact",
+        json={
+            "name": "Ada Lovelace",
+            "email": "ada@example.com",
+            "category": "Feedback",
+            "subject": "AutoML leaderboard export",
+            "message": "The CSV leaderboard export works smoothly across datasets.",
+        },
+    )
+    assert res.status_code == 201
+    data = res.json()
+    assert data["ticket_id"].startswith("SUP-")
+    assert data["status"] == "received"

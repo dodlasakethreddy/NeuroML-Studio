@@ -79,6 +79,22 @@ export const Navbar = ({ onOpenSearch, onToggleMobileSidebar }) => {
         return { title: 'Training History', breadcrumb: 'Experiments' };
       case '/settings':
         return { title: 'Settings', breadcrumb: 'Preferences' };
+      case '/about':
+        return { title: 'About Us', breadcrumb: 'Company' };
+      case '/docs':
+        return { title: 'Documentation', breadcrumb: 'Resources' };
+      case '/faq':
+        return { title: 'FAQ', breadcrumb: 'Resources' };
+      case '/support':
+        return { title: 'Help & Support', breadcrumb: 'Resources' };
+      case '/contact':
+        return { title: 'Contact Us', breadcrumb: 'Company' };
+      case '/privacy':
+        return { title: 'Privacy Policy', breadcrumb: 'Legal' };
+      case '/terms':
+        return { title: 'Terms & Conditions', breadcrumb: 'Legal' };
+      case '/changelog':
+        return { title: 'Changelog', breadcrumb: 'Resources' };
       default:
         return { title: 'NeuroML Studio', breadcrumb: 'Workspace' };
     }

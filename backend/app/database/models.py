@@ -115,6 +115,17 @@ class Prediction(Base):
     user = relationship("User", back_populates="predictions")
     model = relationship("TrainedModel", back_populates="predictions")
 
+class SupportMessage(Base):
+    __tablename__ = "support_messages"
+
+    id = Column(String(64), primary_key=True, default=generate_uuid, index=True)
+    name = Column(String(100), nullable=False)
+    email = Column(String(120), nullable=False, index=True)
+    category = Column(String(60), nullable=False, default="General")
+    subject = Column(String(200), nullable=False)
+    message = Column(Text, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
+
 # Indexes
 Index("idx_user_datasets", Dataset.user_id, Dataset.uploaded_at.desc())
 Index("idx_user_models", TrainedModel.user_id, TrainedModel.created_at.desc())
