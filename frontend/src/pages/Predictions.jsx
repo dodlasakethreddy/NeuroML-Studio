@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Cpu,
@@ -17,6 +17,8 @@ import {
   Copy,
   Check,
   Sliders,
+  AlertTriangle,
+  ShieldCheck,
 } from 'lucide-react';
 import { useDataset } from '../context/DatasetContext';
 import predictionService from '../services/predictionService';
@@ -53,6 +55,7 @@ export const Predictions = () => {
 
   // Batch CSV state
   const [batchFile, setBatchFile] = useState(null);
+  const [batchPreflight, setBatchPreflight] = useState(null);
   const [isBatchPredicting, setIsBatchPredicting] = useState(false);
   const [batchResult, setBatchResult] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
@@ -78,6 +81,64 @@ export const Predictions = () => {
   const activeModel = selectedModel || rankedModels[0];
   const activeDataset =
     datasets.find((d) => d.id === activeModel?.datasetId) || selectedDataset;
+
+  useEffect(() => {
+    if (!batchFile || !activeModel) {
+      setBatchPreflight(null);
+      return;
+    }
+    let cancelled = false;
+    batchFile
+      .text()
+      .then((text) => {
+        if (cancelled) return;
+        const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
+        if (lines.length === 0) {
+          setBatchPreflight({
+            error: 'The selected CSV file is empty.',
+            matched: [],
+            missing: activeModel.features || [],
+            extra: [],
+            rowCount: 0,
+          });
+          return;
+        }
+        // Parse header row respecting quotes
+        const headerLine = lines[0];
+        const headers = [];
+        let cur = '';
+        let inQuotes = false;
+        for (let i = 0; i < headerLine.length; i += 1) {
+          const ch = headerLine[i];
+          if (ch === '"') {
+            inQuotes = !inQuotes;
+          } else if (ch === ',' && !inQuotes) {
+            headers.push(cur.trim());
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+        headers.push(cur.trim());
+        const cleanHeaders = headers.filter(Boolean);
+        const headerSet = new Set(cleanHeaders);
+        const required = activeModel.features || [];
+        const requiredSet = new Set(required);
+
+        const matched = required.filter((f) => headerSet.has(f));
+        const missing = required.filter((f) => !headerSet.has(f));
+        const extra = cleanHeaders.filter((h) => !requiredSet.has(h));
+        const rowCount = Math.max(0, lines.length - 1);
+
+        setBatchPreflight({ matched, missing, extra, rowCount, error: null });
+      })
+      .catch(() => {
+        if (!cancelled) setBatchPreflight(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [batchFile, activeModel?.id]);
 
   const apiBaseUrl =
     import.meta.env.VITE_API_BASE_URL || 'https://neuroml-studio-backend.onrender.com';
@@ -575,14 +636,24 @@ print(resp.json())`;
                 Required CSV Columns ({activeModel.features?.length || 0}):
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {(activeModel.features || []).map((feat) => (
-                  <span
-                    key={feat}
-                    className="px-2 py-0.5 rounded-md bg-[#0D1323] border border-[#334670] text-[11px] font-mono text-slate-300"
-                  >
-                    {feat}
-                  </span>
-                ))}
+                {(activeModel.features || []).map((feat) => {
+                  const isPresent = batchPreflight?.matched?.includes(feat);
+                  const isMissing = batchPreflight?.missing?.includes(feat);
+                  return (
+                    <span
+                      key={feat}
+                      className={`px-2 py-0.5 rounded-md border text-[11px] font-mono ${
+                        isMissing
+                          ? 'bg-rose-500/15 border-rose-500/45 text-rose-300 font-semibold'
+                          : isPresent
+                          ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                          : 'bg-[#0D1323] border-[#334670] text-slate-300'
+                      }`}
+                    >
+                      {feat}
+                    </span>
+                  );
+                })}
               </div>
             </div>
 
@@ -649,6 +720,7 @@ print(resp.json())`;
                       onClick={(e) => {
                         e.stopPropagation();
                         setBatchFile(null);
+                        setBatchPreflight(null);
                         setBatchResult(null);
                         if (batchInputRef.current) batchInputRef.current.value = '';
                       }}
@@ -662,6 +734,7 @@ print(resp.json())`;
                       size="sm"
                       leftIcon={Zap}
                       isLoading={isBatchPredicting}
+                      disabled={Boolean(batchPreflight?.missing?.length > 0 || batchPreflight?.rowCount === 0 || batchPreflight?.error)}
                       onClick={(e) => {
                         e.stopPropagation();
                         handleBatchRun();
@@ -673,6 +746,73 @@ print(resp.json())`;
                 </div>
               )}
             </div>
+
+            {/* Pre-Flight Schema Check Card */}
+            {batchFile && batchPreflight && (
+              <div
+                className={`p-4 rounded-xl border text-xs space-y-2.5 ${
+                  batchPreflight.error || batchPreflight.missing.length > 0 || batchPreflight.rowCount === 0
+                    ? 'bg-rose-500/10 border-rose-500/35'
+                    : batchPreflight.rowCount > 50000
+                    ? 'bg-amber-500/10 border-amber-500/35'
+                    : 'bg-emerald-500/10 border-emerald-500/35'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 font-bold">
+                    {batchPreflight.error || batchPreflight.missing.length > 0 || batchPreflight.rowCount === 0 ? (
+                      <>
+                        <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                        <span className="text-rose-300">
+                          {batchPreflight.error
+                            ? batchPreflight.error
+                            : batchPreflight.missing.length > 0
+                            ? `Schema Mismatch: ${batchPreflight.missing.length} Missing Column(s)`
+                            : 'CSV has header only (0 data rows)'}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                        <span className="text-emerald-300">
+                          Pre-Flight Check Passed — Ready to Score
+                        </span>
+                      </>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                    <span className="px-2 py-0.5 rounded bg-[#0D1323] border border-[#2E3F66] text-slate-300">
+                      {batchPreflight.rowCount.toLocaleString()} rows
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-[#0D1323] border border-[#2E3F66] text-emerald-300">
+                      {batchPreflight.matched.length}/{(activeModel.features || []).length} features matched
+                    </span>
+                    {batchPreflight.extra.length > 0 && (
+                      <span className="px-2 py-0.5 rounded bg-[#0D1323] border border-[#2E3F66] text-slate-400">
+                        +{batchPreflight.extra.length} extra col(s)
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {batchPreflight.missing.length > 0 && (
+                  <p className="text-slate-300 leading-relaxed">
+                    Missing required feature(s):{' '}
+                    <span className="font-mono text-rose-300 font-semibold">
+                      {batchPreflight.missing.join(', ')}
+                    </span>
+                    . Click <strong className="text-white">Download CSV Template</strong> above to get the exact headers.
+                  </p>
+                )}
+
+                {batchPreflight.rowCount > 50000 && (
+                  <p className="text-amber-300">
+                    Warning: CSV has {batchPreflight.rowCount.toLocaleString()} rows (batch limit is 50,000 rows).
+                  </p>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Batch Results Display */}
