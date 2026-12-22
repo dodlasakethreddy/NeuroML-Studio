@@ -8,6 +8,7 @@ import {
   ResponsiveContainer,
   Cell,
   CartesianGrid,
+  LabelList,
 } from 'recharts';
 
 export const AccuracyChart = ({
@@ -91,12 +92,30 @@ export const AccuracyChart = ({
     return null;
   };
 
+  const values = chartData
+    .map((d) => Number(d[metricKey]))
+    .filter((v) => Number.isFinite(v));
+  const minVal = values.length > 0 ? Math.min(...values) : 0;
+  const maxVal = values.length > 0 ? Math.max(...values) : 100;
+
+  let yDomain = isPercentage ? [0, 100] : [0, 'auto'];
+  if (isPercentage && values.length > 0) {
+    if (minVal >= 40) {
+      const floorTick = Math.max(0, Math.floor((minVal - 5) / 5) * 5);
+      const ceilTick = Math.min(100, Math.ceil((maxVal + 1) / 2) * 2);
+      yDomain = [floorTick, Math.max(ceilTick, floorTick + 5)];
+    }
+  } else if (!isPercentage && values.length > 0) {
+    const pad = Math.max(0.05, (maxVal - minVal) * 0.2);
+    yDomain = [Math.max(0, Number((minVal - pad).toFixed(2))), Number(Math.min(1.05, maxVal + pad * 0.5).toFixed(2))];
+  }
+
   return (
     <div style={{ width: '100%', height }}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={chartData}
-          margin={{ top: 15, right: 10, left: -20, bottom: 5 }}
+          margin={{ top: 24, right: 10, left: -12, bottom: 5 }}
         >
           <CartesianGrid strokeDasharray="3 3" stroke="#27334A" vertical={false} opacity={0.5} />
           <XAxis
@@ -109,8 +128,8 @@ export const AccuracyChart = ({
           <YAxis
             stroke="#94A3B8"
             fontSize={11}
-            domain={isPercentage ? [0, 100] : [0, 'auto']}
-            ticks={isPercentage ? [0, 20, 40, 60, 80, 100] : undefined}
+            domain={yDomain}
+            tickFormatter={(v) => (isPercentage ? `${v}%` : v)}
             tickLine={false}
             axisLine={{ stroke: '#27334A' }}
           />
@@ -125,6 +144,12 @@ export const AccuracyChart = ({
             cursor={onBarClick ? 'pointer' : 'default'}
             onClick={onBarClick ? (barData) => onBarClick(barData?.payload || barData) : undefined}
           >
+            <LabelList
+              dataKey={metricKey}
+              position="top"
+              formatter={(v) => (isPercentage ? `${Number(v).toFixed(1)}%` : Number(v).toFixed(3))}
+              style={{ fill: '#94A3B8', fontSize: 11, fontWeight: 700 }}
+            />
             {chartData.map((entry, index) => (
               <Cell
                 key={`cell-${index}`}
