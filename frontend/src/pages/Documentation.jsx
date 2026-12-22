@@ -11,6 +11,7 @@ import {
   TrendingUp,
   ShieldCheck,
   ArrowRight,
+  ArrowLeft,
   X,
 } from 'lucide-react';
 import PageHeader from '../components/layout/PageHeader';
@@ -118,6 +119,8 @@ export const Documentation = () => {
   );
 
   const [query, setQuery] = useState('');
+  const [activeId, setActiveId] = useState(DOC_SECTIONS[0].id);
+  const [viewAll, setViewAll] = useState(false);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -129,6 +132,11 @@ export const Documentation = () => {
         s.steps.some((st) => st.toLowerCase().includes(q))
     );
   }, [query]);
+
+  const isSearching = query.trim().length > 0;
+  const activeIdx = Math.max(0, filtered.findIndex((s) => s.id === activeId));
+  const visibleSections =
+    isSearching || viewAll ? filtered : filtered.length > 0 ? [filtered[activeIdx]] : [];
 
   return (
     <div className="flex flex-col gap-6">
@@ -159,33 +167,55 @@ export const Documentation = () => {
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Quick Jump Index */}
+        {/* Guide Sections Selector */}
         <aside className="lg:col-span-4 neu-card p-4 space-y-2 lg:sticky lg:top-20">
-          <div className="flex items-center gap-2 pb-2.5 border-b border-[#2E3F66]">
-            <BookOpen className="w-4 h-4 text-purple-400" />
-            <span className="text-xs font-bold text-white">Guide Sections</span>
+          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#2E3F66]">
+            <div className="flex items-center gap-2">
+              <BookOpen className="w-4 h-4 text-purple-400" />
+              <span className="text-xs font-bold text-white">Guide Sections</span>
+            </div>
+            {!isSearching && (
+              <button
+                type="button"
+                onClick={() => setViewAll((prev) => !prev)}
+                className="text-[11px] font-semibold text-purple-400 hover:text-purple-300 transition-colors"
+              >
+                {viewAll ? 'Single View' : 'View All'}
+              </button>
+            )}
           </div>
           <div className="space-y-1">
-            {filtered.map((s) => (
-              <a
-                key={s.id}
-                href={`#${s.id}`}
-                className="block px-3 py-2 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-[#131B2E] transition-colors font-medium"
-              >
-                {s.title}
-              </a>
-            ))}
+            {filtered.map((s) => {
+              const isSelected = !isSearching && !viewAll && filtered[activeIdx]?.id === s.id;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveId(s.id);
+                    setViewAll(false);
+                  }}
+                  className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-colors font-medium border ${
+                    isSelected
+                      ? 'bg-purple-600/15 border-purple-500/45 text-purple-300 font-semibold'
+                      : 'border-transparent text-slate-300 hover:text-white hover:bg-[#131B2E]'
+                  }`}
+                >
+                  {s.title}
+                </button>
+              );
+            })}
           </div>
         </aside>
 
         {/* Documentation Cards */}
         <div className="lg:col-span-8 space-y-5">
-          {filtered.length === 0 ? (
+          {visibleSections.length === 0 ? (
             <div className="neu-card p-8 text-center text-xs text-slate-400">
               No documentation sections matched &quot;{query}&quot;.
             </div>
           ) : (
-            filtered.map((sec) => {
+            visibleSections.map((sec) => {
               const Icon = sec.icon;
               return (
                 <section id={sec.id} key={sec.id} className="neu-card p-5 space-y-3.5 scroll-mt-24">
@@ -207,7 +237,7 @@ export const Documentation = () => {
                       </li>
                     ))}
                   </ul>
-                  <div className="pt-1">
+                  <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-[#263554]">
                     <Link
                       to={sec.link.to}
                       className="inline-flex items-center gap-1.5 text-xs font-semibold text-purple-400 hover:text-purple-300 transition-colors"
@@ -215,6 +245,29 @@ export const Documentation = () => {
                       <span>{sec.link.label}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
+
+                    {!isSearching && !viewAll && filtered.length > 1 && (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={activeIdx === 0}
+                          onClick={() => setActiveId(filtered[activeIdx - 1].id)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0D1323] border border-[#334670] text-xs font-semibold text-slate-300 hover:border-purple-500/50 disabled:opacity-40 transition-colors"
+                        >
+                          <ArrowLeft className="w-3 h-3" />
+                          <span>Prev</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={activeIdx === filtered.length - 1}
+                          onClick={() => setActiveId(filtered[activeIdx + 1].id)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0D1323] border border-[#334670] text-xs font-semibold text-slate-300 hover:border-purple-500/50 disabled:opacity-40 transition-colors"
+                        >
+                          <span>Next</span>
+                          <ArrowRight className="w-3 h-3" />
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </section>
               );
